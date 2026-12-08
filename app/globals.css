@@ -1,26 +1,306 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Terracotta & Bark — design tokens v1
+ *
+ * Base colours
+ *   Terracotta #D97757  primary: main actions, focus ring, key highlights
+ *   Crail      #C15F3C  primary edge, glow and pressed shadow, chart 3
+ *   Bark       #6B4F3B  brand accent: secondary-emphasis buttons, badges
+ *   Blush      #F6E7DF  secondary surfaces in light mode, soft highlights
+ *   Charcoal   #141413  text in light mode, background in dark mode
+ *
+ * Rules
+ *   - Terracotta means action: use `primary` only for the ONE main action per
+ *     screen (Buy, Pay, Confirm). Everything else is secondary, outline or ghost.
+ *   - Charcoal on Terracotta, never white: white on #D97757 is 3.1:1 and fails;
+ *     Charcoal gives 5.9:1, so primary-foreground is Charcoal in both modes.
+ *   - Crail is edge and glow: it draws the primary button's border, focus glow
+ *     and pressed shadow. Bark is the `brand` token for dark, secondary-emphasis
+ *     buttons.
+ */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-newsreader), ui-serif, Georgia, serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-edge: var(--primary-edge);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-link: var(--link);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-glass: var(--glass-bg);
+  --color-glass-border: var(--glass-border);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --animate-pulse-ring: pulse-ring 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------- Light ---------- */
+:root {
+  --radius: 0.75rem;
+
+  --background: #fbf7f4;
+  --foreground: #141413;
+  --card: #ffffff;
+  --card-foreground: #141413;
+  --popover: #ffffff;
+  --popover-foreground: #141413;
+
+  --primary: #d97757; /* Terracotta */
+  --primary-foreground: #141413; /* Charcoal: 5.9:1. Never white (3.1:1) */
+  --primary-edge: #c15f3c; /* Crail: border, glow, pressed shadow */
+  --secondary: #f6e7df; /* Blush */
+  --secondary-foreground: #6b4f3b;
+  --muted: #f4ede8;
+  --muted-foreground: #6b5e55;
+  --accent: #efdfd5;
+  --accent-foreground: #6b4f3b;
+  --brand: #6b4f3b; /* Bark */
+  --brand-foreground: #f5efea;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --link: #a84e2f;
+
+  --border: #e8dcd3;
+  --input: #e2d4ca;
+  --ring: #d97757;
+
+  --chart-1: #d97757;
+  --chart-2: #6b4f3b;
+  --chart-3: #e8b49a;
+  --chart-4: #3f6e78;
+  --chart-5: #d9a441;
+
+  --sidebar: #f4ede8;
+  --sidebar-foreground: #141413;
+  --sidebar-primary: #d97757;
+  --sidebar-primary-foreground: #141413;
+  --sidebar-accent: #efdfd5;
+  --sidebar-accent-foreground: #6b4f3b;
+  --sidebar-border: #e8dcd3;
+  --sidebar-ring: #d97757;
+
+  /* Liquid glass */
+  --glass-bg: rgb(255 255 255 / 0.58);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 10px 40px -8px rgb(107 79 59 / 0.35);
+  --glass-blur: 22px;
+}
+
+/* ---------- Dark ---------- */
+.dark {
+  --background: #141413;
+  --foreground: #f5efea;
+  --card: #1b1917;
+  --card-foreground: #f5efea;
+  --popover: #1b1917;
+  --popover-foreground: #f5efea;
+
+  --primary: #d97757;
+  --primary-foreground: #141413;
+  --primary-edge: #c15f3c;
+  --secondary: #2e2723;
+  --secondary-foreground: #e8dcd3;
+  --muted: #25211e;
+  --muted-foreground: #a99d94;
+  --accent: #3a2c23;
+  --accent-foreground: #f2c4ae;
+  --brand: #6b4f3b;
+  --brand-foreground: #f5efea;
+  --destructive: #c4402f;
+  --destructive-foreground: #ffffff;
+  --link: #e5947a;
+
+  --border: #332c27;
+  --input: #3a322c;
+  --ring: #e5947a;
+
+  --sidebar: #1b1917;
+  --sidebar-foreground: #f5efea;
+  --sidebar-primary: #d97757;
+  --sidebar-primary-foreground: #141413;
+  --sidebar-accent: #3a2c23;
+  --sidebar-accent-foreground: #f2c4ae;
+  --sidebar-border: #332c27;
+  --sidebar-ring: #e5947a;
+
+  --glass-bg: rgb(27 25 23 / 0.55);
+  --glass-border: rgb(255 255 255 / 0.14);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --glass-shadow: 0 10px 40px -8px rgb(0 0 0 / 0.6);
+}
+
+/* ---------- Liquid glass ----------
+ * Use only over something with colour or texture behind it: nav bars,
+ * floating order cards, modals over the hero. Keep glass opacity at 55%+ in
+ * light mode so text stays readable on the busiest part of the backdrop.
+ */
+@utility glass {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  /* Write only the standard property: the CSS pipeline adds -webkit- for
+   * Safari. Listing -webkit- after it makes the minifier drop the standard
+   * one, which leaves Chrome with no blur at all. */
+  backdrop-filter: blur(var(--glass-blur, 22px)) saturate(180%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background-color: var(--card);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: var(--card);
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- Button motion ---------- */
+@utility btn-motion {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    background-size 0.35s ease,
+    filter 0.18s ease;
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+}
+
+/* Primary: lift + Crail edge + light sweep */
+@utility btn-shine {
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 10px 24px -8px rgb(193 95 60 / 0.65),
+      0 0 0 1px var(--primary-edge);
+  }
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(0) scale(0.97);
+    box-shadow: inset 0 2px 0 0 var(--primary-edge);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.5) 50%,
+      transparent 70%
+    );
+    transform: translateX(-120%);
+  }
+  &:hover:not(:disabled):not([aria-disabled="true"])::after {
+    transform: translateX(120%);
+    transition: transform 0.7s ease;
+  }
+}
+
+/* Hero CTA: pulse ring (use once per page, landing only) */
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(217 119 87 / 0.6);
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 16px rgb(217 119 87 / 0);
+  }
+}
+
+/* Secondary: fill sweep from the left */
+@utility btn-sweep {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-size: 100% 100%;
+  }
+}
+
+/* Brand: arrow nudge — put the icon in an <svg> child */
+@utility btn-arrow {
+  & svg {
+    transition: transform 0.2s ease;
+  }
+  &:hover:not(:disabled):not([aria-disabled="true"]) svg {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-motion,
+  .btn-motion::after,
+  .animate-pulse-ring,
+  .btn-arrow svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
 }

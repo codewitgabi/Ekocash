@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 
+import { UsernameInput } from "@/components/common/UsernameInput"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -70,17 +71,7 @@ export function WelcomeForm({ next }: { next: string | null }) {
           <FieldLabel htmlFor="username">
             Your game username <span className="font-normal text-muted-foreground">(optional)</span>
           </FieldLabel>
-          <Input
-            id="username"
-            name="username"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={32}
-            className={`data ${inputClass}`}
-            {...err("username")}
-          />
+          <UsernameInput id="username" name="username" {...err("username")} />
           {errors.username ? (
             <FieldError id="username-error">{errors.username}</FieldError>
           ) : (

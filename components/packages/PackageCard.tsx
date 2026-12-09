@@ -3,7 +3,7 @@ import { cva } from "class-variance-authority"
 import { Badge } from "@/components/ui/badge"
 import { Price } from "@/components/order/Price"
 import { Units } from "@/components/order/Units"
-import type { GamePackage } from "@/lib/packages"
+import { koboPerThousand, type GamePackage } from "@/lib/packages"
 import { cn } from "@/lib/utils"
 
 const cardVariants = cva(
@@ -65,6 +65,9 @@ export function PackageCard({
         <div>
           <span className="block text-xs text-muted-foreground">You pay</span>
           <Price kobo={pkg.priceKobo} className="text-xl" />
+          <span className="block text-xs text-muted-foreground">
+            <Price kobo={koboPerThousand(pkg)} className="font-medium" /> per 1,000
+          </span>
         </div>
         {pkg.available ? (
           children

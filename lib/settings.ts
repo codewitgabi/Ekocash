@@ -6,8 +6,17 @@
  * hard-code real values here.
  */
 
+/** Order caps in kobo. null = no cap set, so nothing is shown or enforced. */
+export type OrderLimits = {
+  firstOrderMaxKobo: number | null
+  perOrderMaxKobo: number | null
+  dailyMaxKobo: number | null
+}
+
 export type SiteSettings = {
   brandName: string
+  /** The game the cash is for (shown in confirmations, never as our brand). */
+  gameName: string
   registeredName: string
   cacNo: string
   supportEmail: string
@@ -20,10 +29,12 @@ export type SiteSettings = {
   averageDeliveryMinutes: number | null
   /** Optional closed / low-stock banner message. */
   notice: string | null
+  limits: OrderLimits
 }
 
 const FIXTURE: SiteSettings = {
   brandName: "Ekocash",
+  gameName: "Lagos Life",
   registeredName: "[REGISTERED NAME]",
   cacNo: "[CAC_NO]",
   supportEmail: "[SUPPORT_EMAIL]",
@@ -32,6 +43,7 @@ const FIXTURE: SiteSettings = {
   closesAt: "21:00",
   averageDeliveryMinutes: null,
   notice: null,
+  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null },
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {

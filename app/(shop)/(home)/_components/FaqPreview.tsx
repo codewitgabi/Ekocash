@@ -8,31 +8,11 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { buttonVariants } from "@/components/ui/button"
+import { pickFaq } from "@/lib/faq"
 import type { SiteSettings } from "@/lib/settings"
 import { cn } from "@/lib/utils"
 
 import { SectionHeading } from "./SectionHeading"
-
-function questions({ brandName, hoursLabel }: SiteSettings) {
-  return [
-    {
-      q: "Is this official?",
-      a: `No. ${brandName} is an independent service. We're not affiliated with, endorsed by or operated by Lagos Life or Vatar Inc.`,
-    },
-    {
-      q: "How long does delivery take?",
-      a: `We deliver during ${hoursLabel}. Your order page shows every step as it happens, and we email you when it's delivered.`,
-    },
-    {
-      q: "Which payment methods can I use?",
-      a: "Card, USSD, or a bank transfer to a one-time account number. Flutterwave processes and verifies every payment, so we never see your card details.",
-    },
-    {
-      q: "Do you ever need my game password?",
-      a: "Never. We only need your in-game username. Anyone asking for your password is not us.",
-    },
-  ]
-}
 
 /** Four common questions plus a link to the full FAQ. */
 export function FaqPreview({ settings }: { settings: SiteSettings }) {
@@ -53,8 +33,8 @@ export function FaqPreview({ settings }: { settings: SiteSettings }) {
         </div>
 
         <Accordion className="border-t">
-          {questions(settings).map(({ q, a }) => (
-            <AccordionItem key={q} value={q} className="border-b">
+          {pickFaq(settings, ["official", "delivery-time", "payment-methods", "password"]).map(({ id, q, a }) => (
+            <AccordionItem key={id} value={id} className="border-b">
               <AccordionTrigger className="items-center py-6 font-heading text-xl hover:no-underline sm:text-2xl">
                 {q}
               </AccordionTrigger>

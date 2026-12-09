@@ -28,3 +28,13 @@ export async function getPackages(): Promise<GamePackage[]> {
   "use cache"
   return FIXTURE
 }
+
+/** One package by id, or null if there's no such package. */
+export async function getPackage(id: string): Promise<GamePackage | null> {
+  return (await getPackages()).find((pkg) => pkg.id === id) ?? null
+}
+
+/** Price per 1,000 Game Naira, in kobo, for comparing packages. */
+export function koboPerThousand(pkg: Pick<GamePackage, "priceKobo" | "units">): number {
+  return Math.round((pkg.priceKobo * 1000) / pkg.units)
+}

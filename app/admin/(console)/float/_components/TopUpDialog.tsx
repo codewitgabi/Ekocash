@@ -75,6 +75,12 @@ export function TopUpDialog({ accounts }: { accounts: { id: string; label: strin
             </NativeSelect>
           </Field>
 
+          <Field data-invalid={invalid("cost")}>
+            <FieldLabel htmlFor="topup-cost">What it cost (₦, optional)</FieldLabel>
+            <Input id="topup-cost" name="cost" inputMode="decimal" autoComplete="off" placeholder="450,000" className="data" defaultValue={state.values?.cost} {...fieldProps("cost", "topup-cost-hint")} />
+            <FieldDescription id="topup-cost-hint">Needed to show margin in reports.</FieldDescription>
+          </Field>
+
           <Field data-invalid={invalid("reference")}>
             <FieldLabel htmlFor="topup-reference">Reference</FieldLabel>
             <Input id="topup-reference" name="reference" maxLength={FLOAT_REF_MAX} autoComplete="off" defaultValue={state.values?.reference} {...fieldProps("reference", "topup-reference-hint")} />

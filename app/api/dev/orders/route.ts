@@ -1,10 +1,11 @@
 import { randomInt } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { backdateTopUp } from "@/lib/admin/float"
 import { blockMatches } from "@/lib/admin/blocklist"
 import { normaliseOrderRef } from "@/lib/order-ref"
 import type { ReviewReason } from "@/lib/order-types"
-import { createOrder, findOrder, setStatus, type Order } from "@/lib/orders"
+import { createOrder, findOrder, setStatus, updateOrder, type Order } from "@/lib/orders"
 import { getPackages } from "@/lib/packages"
 
 /**
@@ -17,6 +18,7 @@ import { getPackages } from "@/lib/packages"
  * Paid orders matching the blocklist are held, as the backend will do.
  *   POST /api/dev/orders?pay=EK-ABC234    marks an existing order paid
  *   POST /api/dev/orders?refunded=EK-ABC234   Flutterwave confirms a pending refund
+ *   POST /api/dev/orders?history=30       finished orders on each of the last 30 days, for reports
  */
 
 const NAMES = ["lagosking", "ada_b", "Tunde.O", "naija_racer", "Chiamaka22", "big_femi", "Kemi_x", "ibk.drift"]
@@ -54,6 +56,9 @@ export async function POST(request: NextRequest) {
   const flag: ReviewReason | null =
     flagParam === "1" ? REASONS[randomInt(REASONS.length)] : REASONS.includes(flagParam as ReviewReason) ? (flagParam as ReviewReason) : null
 
+  const historyDays = Math.min(92, Math.max(0, Number(params.get("history")) || 0))
+  if (historyDays) return NextResponse.json({ created: await backfill(historyDays) })
+
   const refundRef = params.get("refunded")
   if (refundRef) {
     const order = findOrder(normaliseOrderRef(refundRef))
@@ -88,4 +93,71 @@ export async function POST(request: NextRequest) {
     return markPaid(order, flag).ref
   })
   return NextResponse.json({ paid: refs })
+}
+
+/** Finished orders spread over the last `days` days: mostly delivered, some failed or refunded. */
+async function backfill(days: number): Promise<number> {
+  const packages = (await getPackages()).filter((p) => p.available)
+  const DAY = 24 * 60 * 60_000
+  const MIN = 60_000
+  const start = Date.now() - days * DAY
+  // Stock bought before the first order, at ₦200 per 1,000 Game Naira.
+  backdateTopUp(5_000_000, 5_000_000 * 20, start - DAY)
+
+  let created = 0
+  for (let d = days; d >= 1; d--) {
+    for (let i = 0, n = randomInt(3, 13); i < n; i++) {
+      const pkg = packages[randomInt(packages.length)]
+      const order = createOrder({
+        email: `customer${randomInt(1000)}@example.com`,
+        phone: null,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        units: pkg.units,
+        priceKobo: pkg.priceKobo,
+        username: NAMES[randomInt(NAMES.length)],
+      })
+      const createdAt = Date.now() - d * DAY + randomInt(8 * 60, 21 * 60) * MIN
+      const paidAt = createdAt + randomInt(1, 6) * MIN
+      const doneAt = paidAt + randomInt(2, 30) * MIN
+      const roll = randomInt(100)
+      const staff = { staffId: "history", staffName: "Earlier staff" }
+      const base = {
+        createdAt,
+        paidKobo: order.totalKobo,
+        paymentMethod: "card" as const,
+        events: [
+          { status: "CREATED" as const, at: createdAt },
+          { status: "PAID" as const, at: paidAt },
+          { status: "QUEUED" as const, at: paidAt },
+          { status: "DELIVERING" as const, at: paidAt + MIN },
+        ],
+      }
+      if (roll < 6) {
+        updateOrder(order.ref, {
+          ...base,
+          status: "DELIVERY_FAILED",
+          events: [...base.events, { status: "DELIVERY_FAILED", at: doneAt }],
+          failure: { ...staff, reason: "username_not_found", note: null, at: doneAt },
+        })
+      } else if (roll < 12) {
+        updateOrder(order.ref, {
+          ...base,
+          status: "REFUNDED",
+          events: [...base.events, { status: "DELIVERY_FAILED", at: doneAt }, { status: "REFUND_PENDING", at: doneAt + 30 * MIN }, { status: "REFUNDED", at: doneAt + DAY }],
+          failure: { ...staff, reason: "username_not_found", note: null, at: doneAt },
+          refund: { amountKobo: order.totalKobo, reason: "Wrong username", staffName: "Earlier staff", requestedAt: doneAt + 30 * MIN, gatewayRef: `RF-${randomInt(1_000_000, 9_999_999)}`, completedAt: doneAt + DAY },
+        })
+      } else {
+        updateOrder(order.ref, {
+          ...base,
+          status: "DELIVERED",
+          events: [...base.events, { status: "DELIVERED", at: doneAt }],
+          delivery: { ...staff, proofRef: `TXN-${randomInt(10000, 99999)}`, proofImageId: null, unitsSent: order.units, at: doneAt },
+        })
+      }
+      created++
+    }
+  }
+  return created
 }

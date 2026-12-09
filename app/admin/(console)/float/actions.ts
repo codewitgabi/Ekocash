@@ -51,7 +51,10 @@ export async function topUp(prev: FloatFormState, formData: FormData): Promise<F
   if (amount > FLOAT_UNITS_MAX) return fail(prev, formData, `That's more than ${formatUnits(FLOAT_UNITS_MAX)}. Check for an extra zero.`, "units")
   if (!TOPUP_SOURCES.some((s) => s.value === source)) return fail(prev, formData, "Choose where it came from.", "source")
   if (!reference) return fail(prev, formData, "Add a reference, like the seller's receipt or transfer ID.", "reference")
-  if (!recordTopUp(staff, String(formData.get("account") ?? ""), amount, source as TopUpSource, reference)) {
+  const costRaw = String(formData.get("cost") ?? "").replace(/[₦,\s]/g, "")
+  if (costRaw && !/^\d+(\.\d{1,2})?$/.test(costRaw)) return fail(prev, formData, "Enter what it cost in naira, like 450,000.", "cost")
+  const costKobo = costRaw ? Math.round(Number(costRaw) * 100) : null
+  if (!recordTopUp(staff, String(formData.get("account") ?? ""), amount, source as TopUpSource, reference, costKobo)) {
     return fail(prev, formData, "That account doesn't exist any more. Reload the page.", "account")
   }
   return ok(prev)

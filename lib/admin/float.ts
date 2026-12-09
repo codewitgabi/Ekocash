@@ -26,6 +26,9 @@ const store: FloatStore = ((globalThis as { __ekFloat?: FloatStore }).__ekFloat 
   ledger: [],
 })
 
+// Entries kept across a dev reload may predate the cost field.
+for (const entry of store.ledger) entry.costKobo ??= null
+
 /** Cache tag for package availability, which follows the float. */
 export const PACKAGES_TAG = "packages"
 
@@ -36,7 +39,12 @@ if (process.env.NODE_ENV !== "production" && store.accounts.size === 0) {
   move(account, "topup", 1_000_000, { note: "Opening balance", staffName: null })
 }
 
-function move(account: FloatAccount, type: LedgerType, units: number, extra: { orderRef?: string; note?: string | null; staffName: string | null }) {
+function move(
+  account: FloatAccount,
+  type: LedgerType,
+  units: number,
+  extra: { orderRef?: string; note?: string | null; staffName: string | null; costKobo?: number | null }
+) {
   if (type === "topup" || type === "adjustment") account.balance += units
   if (type === "delivery") account.balance -= units
   store.ledger.push({
@@ -49,6 +57,7 @@ function move(account: FloatAccount, type: LedgerType, units: number, extra: { o
     orderRef: extra.orderRef ?? null,
     note: extra.note ?? null,
     staffName: extra.staffName,
+    costKobo: extra.costKobo ?? null,
   })
 }
 
@@ -64,6 +73,11 @@ function view(account: FloatAccount): FloatAccountView {
     deliveringCount: held.length,
     lastReconciled: account.lastReconciled,
   }
+}
+
+/** Every ledger entry, oldest first (for reports). */
+export function ledgerEntries(): readonly LedgerEntry[] {
+  return store.ledger
 }
 
 /** Accounts in the order they were added. */
@@ -149,6 +163,31 @@ export function spendForOrder(order: Order, staffName: string) {
   })
 }
 
+/**
+ * Local development only: a dated top-up with a cost, slotted into the
+ * ledger in time order, so reports have history to show.
+ */
+export function backdateTopUp(units: number, costKobo: number, at: number) {
+  if (process.env.NODE_ENV === "production") return
+  const account = store.accounts.values().next().value
+  if (!account) return
+  account.balance += units
+  const entry: LedgerEntry = {
+    id: randomUUID(),
+    at,
+    accountId: account.id,
+    accountLabel: account.label,
+    type: "topup",
+    units,
+    orderRef: null,
+    note: "Earlier stock",
+    staffName: null,
+    costKobo,
+  }
+  const index = store.ledger.findIndex((e) => e.at > at)
+  store.ledger.splice(index === -1 ? store.ledger.length : index, 0, entry)
+}
+
 // ── Admin actions ──────────────────────────────────────────────────────
 
 const actor = (staff: Staff) => ({ id: staff.id, name: staff.name })
@@ -161,16 +200,23 @@ export function addFloatAccount(staff: Staff, label: string): "ok" | "duplicate"
   return "ok"
 }
 
-export function recordTopUp(staff: Staff, accountId: string, units: number, source: TopUpSource, reference: string): boolean {
+export function recordTopUp(
+  staff: Staff,
+  accountId: string,
+  units: number,
+  source: TopUpSource,
+  reference: string,
+  costKobo: number | null
+): boolean {
   const account = store.accounts.get(accountId)
   if (!account) return false
   const sourceLabel = TOPUP_SOURCES.find((s) => s.value === source)?.label ?? source
-  changingStock(() => move(account, "topup", units, { note: `${sourceLabel} · ${reference}`, staffName: staff.name }))
+  changingStock(() => move(account, "topup", units, { note: `${sourceLabel} · ${reference}`, staffName: staff.name, costKobo }))
   recordAudit({
     actor: actor(staff),
     action: "float.topup",
     summary: `Topped up ${account.label} by ${formatUnits(units)}`,
-    detail: { account: account.label, units, source, reference, balanceAfter: account.balance },
+    detail: { account: account.label, units, source, reference, costKobo, balanceAfter: account.balance },
   })
   return true
 }

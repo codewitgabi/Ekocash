@@ -33,6 +33,8 @@ export type LedgerEntry = {
   note: string | null
   /** null for automatic entries. */
   staffName: string | null
+  /** What a top-up cost, in kobo, when recorded. Used for margin in reports. */
+  costKobo: number | null
 }
 
 export type FloatAccountView = {

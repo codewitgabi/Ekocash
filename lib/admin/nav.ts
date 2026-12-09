@@ -1,5 +1,6 @@
 import {
   BanIcon,
+  ChartColumnIcon,
   CoinsIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
@@ -24,6 +25,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/orders", label: "Orders", icon: ReceiptTextIcon, roles: ["admin", "operator"] },
   { href: "/admin/refunds", label: "Refunds", icon: RotateCcwIcon, roles: ["admin"] },
   { href: "/admin/float", label: "Float", icon: CoinsIcon, roles: ["admin"] },
+  { href: "/admin/reports", label: "Reports", icon: ChartColumnIcon, roles: ["admin", "reporting"] },
   { href: "/admin/blocklist", label: "Blocklist", icon: BanIcon, roles: ["admin"] },
   { href: "/admin/audit", label: "Audit log", icon: ScrollTextIcon, roles: ["admin"] },
   { href: "/admin/staff", label: "Staff", icon: UsersIcon, roles: ["admin"] },

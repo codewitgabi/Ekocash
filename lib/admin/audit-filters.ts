@@ -10,7 +10,8 @@ export const AUDIT_AREAS = [
   { value: "shop.", label: "Shop open/closed" },
   { value: "blocklist.", label: "Blocklist" },
   { value: "staff.", label: "Staff sign-in and 2FA" },
-  { value: "orders.", label: "Exports" },
+  { value: "orders.", label: "Order exports" },
+  { value: "reports.", label: "Report exports" },
 ] as const
 
 export type AuditFilters = { actor: string; action: string; order: string; from: string; to: string; page: number }

@@ -17,9 +17,10 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+import { ThemeToggle } from "@/components/layout/ThemeToggle"
+
 import {
   LoadingDemo,
-  ThemeToggle,
   ToastDemo,
   TooltipDemo,
 } from "./_components/showcase-client"
@@ -151,14 +152,14 @@ export default function Home() {
             Terracotta &amp; Bark
           </h1>
           <p className="max-w-xl text-muted-foreground">
-            Every button, surface and token on this page reads from{" "}
+            Internal reference page. Every button, surface and token on this page reads from{" "}
             <code className="font-mono text-sm text-foreground">
               app/globals.css
             </code>
             . Switch modes to check both palettes.
           </p>
         </div>
-        <ThemeToggle className="self-start sm:self-auto" />
+        <ThemeToggle className="self-start border sm:self-auto" />
       </header>
 
       {/* Buttons + glass */}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Newsreader } from "next/font/google";
+import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -19,20 +20,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ekocash",
-  description: "Ekocash design system",
+  title: "Ekocash · Game cash, delivered to your username",
+  description:
+    "Buy Game Naira and get it delivered to your in-game username by real people. Pay by card, USSD or bank transfer.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${newsreader.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <TooltipProvider>
-          <Toaster>{children}</Toaster>
-        </TooltipProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <Toaster>{children}</Toaster>
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { InfoIcon, MoonIcon, SunIcon } from "lucide-react"
+import { InfoIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
@@ -10,44 +10,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { cn } from "@/lib/utils"
-
-/** Light / Dark segmented switch. Toggles the `.dark` class on <html>. */
-export function ThemeToggle({ className }: { className?: string }) {
-  const [dark, setDark] = React.useState(false)
-
-  function choose(next: boolean) {
-    setDark(next)
-    document.documentElement.classList.toggle("dark", next)
-  }
-
-  return (
-    <div
-      role="group"
-      aria-label="Colour mode"
-      className={cn(
-        "inline-flex rounded-full border bg-card p-1 shadow-xs",
-        className
-      )}
-    >
-      {[
-        { label: "Light", value: false, Icon: SunIcon },
-        { label: "Dark", value: true, Icon: MoonIcon },
-      ].map(({ label, value, Icon }) => (
-        <button
-          key={label}
-          type="button"
-          aria-pressed={dark === value}
-          onClick={() => choose(value)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-foreground aria-pressed:text-background"
-        >
-          <Icon className="size-4" aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 /** Primary button that shows the loading state for 2s when pressed. */
 export function LoadingDemo() {

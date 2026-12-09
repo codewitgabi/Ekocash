@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "lenis/dist/lenis.css";
 
 @custom-variant dark (&:is(.dark *));
+
 
 /*
  * Terracotta & Bark — design tokens v1
@@ -61,6 +63,10 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-link: var(--link);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -103,6 +109,10 @@
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --link: #a84e2f;
+  --success: #1e6b3c; /* 5.6:1 on success-soft */
+  --success-soft: #e3f1e7;
+  --warning: #7d5100; /* 6.0:1 on warning-soft */
+  --warning-soft: #fbefd3;
 
   --border: #e8dcd3;
   --input: #e2d4ca;
@@ -154,6 +164,10 @@
   --destructive: #c4402f;
   --destructive-foreground: #ffffff;
   --link: #e5947a;
+  --success: #86d4a1;
+  --success-soft: #1c2e22;
+  --warning: #f0c163;
+  --warning-soft: #352a14;
 
   --border: #332c27;
   --input: #3a322c;
@@ -289,7 +303,23 @@
   }
 }
 
+/* Data style: amounts, refs and usernames. Same font, tabular figures. */
+@utility data {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Film grain for dark hero panels. */
+@utility bg-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 @layer base {
+  html {
+    /* Keep anchored sections clear of the floating header. */
+    scroll-padding-top: 6rem;
+  }
   * {
     @apply border-border outline-ring/50;
   }

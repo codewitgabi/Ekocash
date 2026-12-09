@@ -1,0 +1,55 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+
+import { buttonVariants } from "@/components/ui/button"
+import { MainNav } from "@/components/layout/MainNav"
+import { MobileNav } from "@/components/layout/MobileNav"
+import { ThemeToggle } from "@/components/layout/ThemeToggle"
+import { Wordmark } from "@/components/layout/Wordmark"
+import { useHeaderScrollState } from "@/hooks/useHeaderScrollState"
+import { cn } from "@/lib/utils"
+
+type HeaderProps = {
+  brandName: string
+}
+
+/**
+ * Full-width sticky header with a solid background, so nothing ever shows
+ * through it. Once the page scrolls it gains a hairline border and a soft
+ * shadow to separate it from the content passing underneath.
+ */
+export function Header({ brandName }: HeaderProps) {
+  const barRef = React.useRef<HTMLElement>(null)
+  useHeaderScrollState(barRef)
+
+  return (
+    <header
+      ref={barRef}
+      className={cn(
+        "sticky top-0 z-50 border-b border-transparent bg-background text-foreground",
+        "transition-[border-color,box-shadow] duration-300",
+        "data-scrolled:border-border data-scrolled:shadow-[0_10px_30px_-20px_rgb(107_79_59/0.45)]",
+        "dark:data-scrolled:shadow-[0_10px_30px_-20px_rgb(0_0_0/0.9)]"
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 sm:h-18 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <Wordmark brandName={brandName} className="justify-self-start" />
+
+        <MainNav className="hidden md:block" />
+
+        <div className="ml-auto flex items-center gap-1 justify-self-end">
+          <ThemeToggle className="hidden md:inline-flex" />
+          <Link
+            href="/login"
+            className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-full px-5")}
+          >
+            Log in
+          </Link>
+          <MobileNav brandName={brandName} className="-mr-2 md:hidden" />
+        </div>
+      </div>
+    </header>
+  )
+}

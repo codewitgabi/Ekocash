@@ -1,0 +1,30 @@
+/**
+ * Game cash packages (GET /packages).
+ *
+ * SANDBOX FIXTURE: the values below are sample data so the UI can be built.
+ * Replace the body of getPackages() with the API call. Prices are in kobo.
+ */
+
+export type PackageTag = "popular" | "best-value"
+
+export type GamePackage = {
+  id: string
+  name: string
+  units: number
+  priceKobo: number
+  tag: PackageTag | null
+  available: boolean
+}
+
+const FIXTURE: GamePackage[] = [
+  { id: "regular", name: "Regular", units: 25_000, priceKobo: 600_000, tag: "popular", available: true },
+  { id: "big", name: "Big", units: 50_000, priceKobo: 1_100_000, tag: "best-value", available: true },
+  { id: "starter", name: "Starter", units: 10_000, priceKobo: 250_000, tag: null, available: true },
+  { id: "mega", name: "Mega", units: 100_000, priceKobo: 2_150_000, tag: null, available: false },
+]
+
+/** All active packages, most popular first. */
+export async function getPackages(): Promise<GamePackage[]> {
+  "use cache"
+  return FIXTURE
+}

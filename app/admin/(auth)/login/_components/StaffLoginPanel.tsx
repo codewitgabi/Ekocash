@@ -12,11 +12,16 @@ export async function StaffLoginPanel({ searchParams }: { searchParams: Promise<
   if (staff) redirect(ROLE_HOME[staff.role])
 
   const notice = params.reason === "expired" ? "Your sign-in timed out. Enter your password again." : null
+  const invited = params.reason === "invited"
 
   return (
     <>
       <AdminAuthHeading title="Staff sign-in">
-        <p>Use your work email and password. You&apos;ll confirm with your authenticator app next.</p>
+        <p>
+          {invited
+            ? "Your password is set. Sign in with it, then set up your authenticator app."
+            : "Use your work email and password. You'll confirm with your authenticator app next."}
+        </p>
       </AdminAuthHeading>
       <StaffLoginForm notice={notice} />
     </>

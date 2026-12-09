@@ -72,6 +72,34 @@ function seed(): Promise<void> {
   })())
 }
 
+/** A new account with a password; two-step verification is set up at first sign-in. */
+export async function createStaff(input: { name: string; email: string; role: StaffRole; password: string }): Promise<Staff> {
+  await seed()
+  const id = randomUUID()
+  const staff: Staff = {
+    id,
+    name: input.name,
+    email: input.email,
+    role: input.role,
+    passwordHash: await hashPassword(input.password),
+    totpSecret: null,
+    pendingTotpSecret: null,
+    lastTotpStep: null,
+    backupCodeHashes: [],
+    setupNonce: null,
+    active: true,
+    lastLoginAt: null,
+    sessionVersion: 0,
+    failedPasswords: 0,
+    passwordLockedUntil: null,
+    failedCodes: 0,
+    codeLockedUntil: null,
+    createdAt: Date.now(),
+  }
+  store.set(id, staff)
+  return staff
+}
+
 export async function findStaffByEmail(email: string): Promise<Staff | null> {
   await seed()
   return [...store.values()].find((s) => s.email === email) ?? null

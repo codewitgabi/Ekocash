@@ -7,6 +7,7 @@ import {
   ScrollTextIcon,
   SettingsIcon,
   ShieldAlertIcon,
+  UsersIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -23,6 +24,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/float", label: "Float", icon: CoinsIcon, roles: ["admin"] },
   { href: "/admin/blocklist", label: "Blocklist", icon: BanIcon, roles: ["admin"] },
   { href: "/admin/audit", label: "Audit log", icon: ScrollTextIcon, roles: ["admin"] },
+  { href: "/admin/staff", label: "Staff", icon: UsersIcon, roles: ["admin"] },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon, roles: ["admin"] },
 ]
 

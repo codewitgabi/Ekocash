@@ -66,14 +66,20 @@ export function startRefund(staff: Staff, order: Order, reason: string): boolean
     refund: { amountKobo, reason, staffName: staff.name, requestedAt: Date.now(), gatewayRef: null, completedAt: null },
   })
   releaseForOrder(order.ref, "Refund started", staff.name)
-  recordAudit({ actor: actor(staff), action: "order.refund_started", summary: `Started a refund of ${formatKobo(amountKobo)}`, orderRef: order.ref })
+  recordAudit({
+    actor: actor(staff),
+    action: "order.refund_started",
+    summary: `Started a refund of ${formatKobo(amountKobo)}`,
+    orderRef: order.ref,
+    detail: { amountKobo, reason, fromStatus: order.events.at(-2)?.status ?? null },
+  })
   return true
 }
 
 export function markDisputed(staff: Staff, order: Order, reason: string): boolean {
   if (!orderActions(staff, order).dispute) return false
   setStatus(order, "DISPUTED", { dispute: { reason, staffName: staff.name, at: Date.now() } })
-  recordAudit({ actor: actor(staff), action: "order.disputed", summary: "Marked disputed", orderRef: order.ref })
+  recordAudit({ actor: actor(staff), action: "order.disputed", summary: "Marked disputed", orderRef: order.ref, detail: { reason } })
   return true
 }
 

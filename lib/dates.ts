@@ -33,3 +33,9 @@ export function formatClockLabel(hhmm: string) {
   const hour = h % 12 === 0 ? 12 : h % 12
   return m === 0 ? `${hour}${suffix}` : `${hour}:${String(m).padStart(2, "0")}${suffix}`
 }
+
+/** "2026-12-09" → midnight that day in Lagos (UTC+1, no daylight saving), as a timestamp. */
+export function lagosDayStart(date: string): number {
+  const [y, m, d] = date.split("-").map(Number)
+  return Date.UTC(y, m - 1, d) - 60 * 60_000
+}

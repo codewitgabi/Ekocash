@@ -166,7 +166,12 @@ export function recordTopUp(staff: Staff, accountId: string, units: number, sour
   if (!account) return false
   const sourceLabel = TOPUP_SOURCES.find((s) => s.value === source)?.label ?? source
   changingStock(() => move(account, "topup", units, { note: `${sourceLabel} · ${reference}`, staffName: staff.name }))
-  recordAudit({ actor: actor(staff), action: "float.topup", summary: `Topped up ${account.label} by ${formatUnits(units)}` })
+  recordAudit({
+    actor: actor(staff),
+    action: "float.topup",
+    summary: `Topped up ${account.label} by ${formatUnits(units)}`,
+    detail: { account: account.label, units, source, reference, balanceAfter: account.balance },
+  })
   return true
 }
 
@@ -196,6 +201,7 @@ export function reconcile(staff: Staff, accountId: string, counted: number, expe
       difference === 0
         ? `Reconciled ${account.label}: matches`
         : `Reconciled ${account.label}: adjusted ${sign}${formatUnits(Math.abs(difference))}`,
+    detail: { account: account.label, expected: expectedBalance, counted, difference, reason: reason || null },
   })
   return "ok"
 }

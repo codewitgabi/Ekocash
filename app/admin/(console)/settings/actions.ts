@@ -59,12 +59,14 @@ function text(formData: FormData, name: string, label: string, max: number, opti
   return value
 }
 
+type Change = { summary: string; detail?: Record<string, unknown> } | null
+
 /** Validates, saves and records one section. Turns validation errors into form state. */
-async function save(prev: SettingsState, run: (staff: Awaited<ReturnType<typeof requireStaff>>) => Promise<string | null>): Promise<SettingsState> {
+async function save(prev: SettingsState, run: (staff: Awaited<ReturnType<typeof requireStaff>>) => Promise<Change>): Promise<SettingsState> {
   const staff = await requireStaff(["admin"])
   try {
-    const summary = await run(staff)
-    if (summary) recordAudit({ actor: { id: staff.id, name: staff.name }, action: "settings.changed", summary })
+    const change = await run(staff)
+    if (change) recordAudit({ actor: { id: staff.id, name: staff.name }, action: "settings.changed", ...change })
     refresh()
     return { error: null, done: prev.done + 1 }
   } catch (error) {
@@ -73,10 +75,14 @@ async function save(prev: SettingsState, run: (staff: Awaited<ReturnType<typeof 
   }
 }
 
-/** "Changed daily cap, review threshold", or null if nothing changed. */
-function changes(section: string, before: Record<string, unknown>, after: Record<string, unknown>, labels: Record<string, string>) {
+/** "Limits: changed daily cap, review threshold" with each value before and after, or null if nothing changed. */
+function changes(section: string, before: Record<string, unknown>, after: Record<string, unknown>, labels: Record<string, string>): Change {
   const changed = Object.keys(labels).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
-  return changed.length ? `${section}: changed ${changed.map((key) => labels[key]).join(", ")}` : null
+  if (changed.length === 0) return null
+  return {
+    summary: `${section}: changed ${changed.map((key) => labels[key]).join(", ")}`,
+    detail: Object.fromEntries(changed.map((key) => [key, { from: before[key] ?? null, to: after[key] ?? null }])),
+  }
 }
 
 // ── Packages ────────────────────────────────────────────────────────────
@@ -95,9 +101,12 @@ export async function savePackageAction(id: string | null, prev: SettingsState, 
     const result = savePackage(id, { name, units, priceKobo, tag: tag || null, active })
     if (result === "duplicate_name") throw new Invalid("Another package already has that name.", "name")
     if (result === "not_found") throw new Invalid("That package doesn't exist any more. Reload the page.", "name")
-    return id
-      ? `Packages: updated ${name} (${formatUnits(units)} for ${formatKobo(priceKobo)}${active ? "" : ", hidden"})`
-      : `Packages: added ${name} (${formatUnits(units)} for ${formatKobo(priceKobo)})`
+    return {
+      summary: id
+        ? `Packages: updated ${name} (${formatUnits(units)} for ${formatKobo(priceKobo)}${active ? "" : ", hidden"})`
+        : `Packages: added ${name} (${formatUnits(units)} for ${formatKobo(priceKobo)})`,
+      detail: { packageId: id, name, units, priceKobo, tag: tag || null, active },
+    }
   })
 }
 

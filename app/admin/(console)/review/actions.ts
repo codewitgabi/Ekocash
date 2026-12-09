@@ -21,7 +21,8 @@ export async function watchOrBlock(ref: string, prev: WatchState, formData: Form
 
   const kind = formData.get("kind") === "block" ? "block" : "watch"
   const reason = String(formData.get("reason") ?? "").trim().slice(0, REASON_MAX)
-  const values: Record<BlockField, string | null> = { email: order.email, phone: order.phone, username: order.username }
+  // The order doesn't carry an IP or device hash here; the backend adds that when it has one.
+  const values: Record<BlockField, string | null> = { email: order.email, phone: order.phone, username: order.username, device: null }
   const fields = BLOCK_FIELDS.map((f) => f.value).filter((field) => formData.get(field) === "on" && values[field])
 
   if (fields.length === 0) return { error: "Choose at least one detail.", field: "fields", done: prev.done }

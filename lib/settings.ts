@@ -45,6 +45,8 @@ export type SiteSettings = {
   /** Optional closed / low-stock banner message. */
   notice: string | null
   limits: OrderLimits
+  /** Warn staff when a float account has less than this available. */
+  lowFloatUnits: number
   /** null while the shop is open. */
   closure: ShopClosure | null
 }
@@ -62,6 +64,7 @@ const FIXTURE: SiteSettings = {
   averageDeliveryMinutes: null,
   notice: null,
   limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null },
+  lowFloatUnits: 200_000,
   closure: null,
 }
 
@@ -70,6 +73,7 @@ export const SETTINGS_TAG = "site-settings"
 
 /** Server memory until the settings API is connected; resets on restart. */
 const store = ((globalThis as { __ekSettings?: SiteSettings }).__ekSettings ??= { ...FIXTURE })
+store.lowFloatUnits ??= FIXTURE.lowFloatUnits
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache"

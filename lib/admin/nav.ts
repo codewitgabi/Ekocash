@@ -1,4 +1,4 @@
-import { LayoutDashboardIcon, ListChecksIcon, ReceiptTextIcon, type LucideIcon } from "lucide-react"
+import { CoinsIcon, LayoutDashboardIcon, ListChecksIcon, ReceiptTextIcon, type LucideIcon } from "lucide-react"
 
 import type { StaffRole } from "@/lib/admin/roles"
 
@@ -9,6 +9,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboardIcon, roles: ["admin"] },
   { href: "/admin/queue", label: "Delivery queue", icon: ListChecksIcon, roles: ["admin", "operator"] },
   { href: "/admin/orders", label: "Orders", icon: ReceiptTextIcon, roles: ["admin", "operator"] },
+  { href: "/admin/float", label: "Float", icon: CoinsIcon, roles: ["admin"] },
 ]
 
 export function navFor(role: StaffRole): AdminNavItem[] {

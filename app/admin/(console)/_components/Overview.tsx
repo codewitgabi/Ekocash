@@ -1,10 +1,14 @@
 import { ActivityIcon, BanknoteIcon, ListOrderedIcon, ReceiptTextIcon, TimerIcon, TriangleAlertIcon } from "lucide-react"
 
+import Link from "next/link"
+
 import { AuditList } from "@/components/admin/AuditList"
+import { FloatAccountCard } from "@/components/admin/FloatAccountCard"
 import { KpiTile } from "@/components/admin/KpiTile"
 import { PageHeader } from "@/components/admin/PageHeader"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { recentAudit } from "@/lib/admin/audit"
+import { floatAccounts } from "@/lib/admin/float"
 import { startOfLagosDay, todayStats } from "@/lib/admin/overview"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDate } from "@/lib/dates"
@@ -20,6 +24,7 @@ export async function Overview() {
   const now = await requestTime()
   const [settings, stats] = [await getSiteSettings(), todayStats(now)]
   const activity = recentAudit(10)
+  const float = floatAccounts()
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6">
@@ -48,6 +53,24 @@ export async function Overview() {
           tone={stats.needsAttention > 0 ? "warning" : "default"}
         />
       </section>
+
+      {float.length > 0 && (
+        <section aria-labelledby="float-heading" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="float-heading" className="text-sm font-semibold">
+              Float
+            </h2>
+            <Link href="/admin/float" className="text-sm text-link underline-offset-4 hover:underline">
+              Top up or count
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {float.map((account) => (
+              <FloatAccountCard key={account.id} account={account} lowUnits={settings.lowFloatUnits} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <ShopStatusCard closure={settings.closure} hoursLabel={settings.hoursLabel} />

@@ -133,6 +133,11 @@ export function DeliveryPanel({ order, lapsed, waitingCount, now, pending, run, 
       <BigValue label="Game Naira to send" value={String(order.units)} shortcut="A" onCopy={() => copy("Amount", String(order.units))} />
       <p className="-mt-2 text-xs text-muted-foreground">
         {order.packageName} · customer paid {formatKobo(order.totalKobo)}
+        {order.sendFrom && (
+          <>
+            {" · "}send from <span className="font-medium text-foreground">{order.sendFrom}</span>
+          </>
+        )}
       </p>
 
       <ProofForm key={order.ref} formRef={proofForm} order={order} pending={pending} run={run} />

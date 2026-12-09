@@ -1,3 +1,7 @@
+import { cacheTag } from "next/cache"
+
+import { PACKAGES_TAG, largestAvailable } from "@/lib/admin/float"
+
 /**
  * Game cash packages (GET /packages).
  *
@@ -23,10 +27,12 @@ const FIXTURE: GamePackage[] = [
   { id: "mega", name: "Mega", units: 100_000, priceKobo: 2_150_000, tag: null, available: false },
 ]
 
-/** All active packages, most popular first. */
+/** All active packages, most popular first. Sold out when no float account can cover one. */
 export async function getPackages(): Promise<GamePackage[]> {
   "use cache"
-  return FIXTURE
+  cacheTag(PACKAGES_TAG)
+  const stock = largestAvailable()
+  return FIXTURE.map((pkg) => ({ ...pkg, available: pkg.available && (stock === null || pkg.units <= stock) }))
 }
 
 /** One package by id, or null if there's no such package. */

@@ -14,7 +14,7 @@ export async function signOut() {
   redirect("/admin/login")
 }
 
-export type CloseShopState = { error: string | null; field?: "reopens" }
+export type CloseShopState = { error: string | null; field?: "reopens"; reopens?: string; ordering?: "queue" | "block" }
 
 const REOPENS_MAX = 60
 
@@ -24,8 +24,10 @@ export async function closeShop(_prev: CloseShopState, formData: FormData): Prom
   const reopensLabel = String(formData.get("reopens") ?? "").trim().replace(/\s+/g, " ")
   const ordering = formData.get("ordering") === "block" ? "block" : "queue"
 
-  if (!reopensLabel) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens" }
-  if (reopensLabel.length > REOPENS_MAX) return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens" }
+  if (!reopensLabel) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens", ordering }
+  if (reopensLabel.length > REOPENS_MAX) {
+    return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
+  }
 
   changeSiteSettings({ closure: { reopensLabel, ordering } })
   updateTag(SETTINGS_TAG)

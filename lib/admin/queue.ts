@@ -1,6 +1,7 @@
 import "server-only"
 
 import { recordAudit } from "@/lib/admin/audit"
+import { releaseForOrder, reservationFor, reserveForOrder, spendForOrder } from "@/lib/admin/float"
 import { startOfLagosDay } from "@/lib/admin/overview"
 import { CLAIM_MINUTES, type QueueOrder, type QueueSnapshot } from "@/lib/admin/queue-types"
 import type { Staff } from "@/lib/admin/staff"
@@ -10,7 +11,8 @@ import { allOrders, findOrder, setStatus, updateOrder, type Order } from "@/lib/
 /**
  * The delivery queue: claim an order, send the game cash, record proof.
  * Works on the orders stand-in; the backend's queue API will take over
- * these rules (and reserve float on claim).
+ * these rules. Claiming holds the order's units in a float account; a
+ * lapsed claim keeps the hold, since the units may already have been sent.
  */
 
 const CLAIM_MS = CLAIM_MINUTES * 60_000
@@ -58,6 +60,7 @@ function toQueueOrder(order: Order, firstPaidRefs: Set<string>): QueueOrder {
     claimedAt: order.claim?.at ?? null,
     flagReason: order.status === "FLAGGED_FOR_REVIEW" && order.reviewReason ? REVIEW_LABELS[order.reviewReason] : null,
     finishedAt: order.delivery?.at ?? order.failure?.at ?? null,
+    sendFrom: reservationFor(order.ref)?.accountLabel ?? null,
   }
 }
 
@@ -100,28 +103,40 @@ export function queueSnapshot(staff: Staff, now: number): QueueSnapshot {
 
 export type QueueResult =
   | { ok: true }
-  | { ok: false; reason: "busy" | "empty" | "not_found" | "not_waiting" | "not_yours" | "no_proof" | "amount_mismatch" | "note_needed"; claimedBy?: string }
+  | {
+      ok: false
+      reason: "busy" | "empty" | "no_float" | "not_found" | "not_waiting" | "not_yours" | "no_proof" | "amount_mismatch" | "note_needed"
+      claimedBy?: string
+    }
 
-function claim(staff: Staff, order: Order, now: number) {
+/** Holds the units, then claims. False if no float account can cover the order. */
+function claim(staff: Staff, order: Order, now: number): boolean {
+  if (!reserveForOrder(order, staff.name)) return false
   setStatus(order, "DELIVERING", { claim: { staffId: staff.id, staffName: staff.name, at: now }, lapsedClaimStaffId: null })
   recordAudit({ actor: actor(staff), action: "order.claimed", summary: "Claimed for delivery", orderRef: order.ref })
+  return true
 }
 
-/** Claims the oldest waiting order, or `ref` if given. One claim per operator at a time. */
+/**
+ * Claims `ref`, or else the oldest waiting order the float can cover (so one
+ * big order doesn't hold up the rest). One claim per operator at a time.
+ */
 export function claimOrder(staff: Staff, ref: string | null): QueueResult {
   const now = Date.now()
   releaseLapsedClaims(now)
   const orders = allOrders()
   if (orders.some((order) => order.status === "DELIVERING" && order.claim?.staffId === staff.id)) return { ok: false, reason: "busy" }
 
-  const order = ref
-    ? findOrder(ref)
-    : orders.filter((o) => WAITING.includes(o.status) && !o.claim).sort((a, b) => paidAt(a) - paidAt(b))[0]
-  if (!order) return { ok: false, reason: ref ? "not_found" : "empty" }
-  if (!WAITING.includes(order.status) || order.claim) return { ok: false, reason: "not_waiting", claimedBy: order.claim?.staffName }
+  if (!ref) {
+    const waiting = orders.filter((o) => WAITING.includes(o.status) && !o.claim).sort((a, b) => paidAt(a) - paidAt(b))
+    if (waiting.length === 0) return { ok: false, reason: "empty" }
+    return waiting.some((order) => claim(staff, order, now)) ? { ok: true } : { ok: false, reason: "no_float" }
+  }
 
-  claim(staff, order, now)
-  return { ok: true }
+  const order = findOrder(ref)
+  if (!order) return { ok: false, reason: "not_found" }
+  if (!WAITING.includes(order.status) || order.claim) return { ok: false, reason: "not_waiting", claimedBy: order.claim?.staffName }
+  return claim(staff, order, now) ? { ok: true } : { ok: false, reason: "no_float" }
 }
 
 /** The order this staff member may finish: their live claim, or their lapsed one nobody else took. */
@@ -141,8 +156,7 @@ export function extendClaim(staff: Staff, ref: string): QueueResult {
   const { order } = found
   const now = Date.now()
   if (order.status !== "DELIVERING") {
-    claim(staff, order, now)
-    return { ok: true }
+    return claim(staff, order, now) ? { ok: true } : { ok: false, reason: "no_float" }
   }
   updateOrder(order.ref, { claim: { staffId: staff.id, staffName: staff.name, at: now } })
   recordAudit({ actor: actor(staff), action: "order.claim_extended", summary: "Kept the claim", orderRef: order.ref })
@@ -156,6 +170,7 @@ export function releaseClaim(staff: Staff, ref: string): QueueResult {
   if (order.claim.staffId !== staff.id && staff.role !== "admin") return { ok: false, reason: "not_yours", claimedBy: order.claim.staffName }
   const owner = order.claim.staffName
   setStatus(order, "QUEUED", { claim: null, lapsedClaimStaffId: null })
+  releaseForOrder(order.ref, owner === staff.name ? "Claim released" : `${owner}'s claim released`, staff.name)
   recordAudit({
     actor: actor(staff),
     action: "order.released",
@@ -181,6 +196,7 @@ export function markDelivered(staff: Staff, ref: string, input: DeliveryInput): 
     lapsedClaimStaffId: null,
     delivery: { staffId: staff.id, staffName: staff.name, ...input, at },
   })
+  spendForOrder(order, staff.name)
   recordAudit({ actor: actor(staff), action: "order.delivered", summary: "Marked delivered", orderRef: order.ref })
   return { ok: true }
 }
@@ -195,6 +211,7 @@ export function markFailed(staff: Staff, ref: string, reason: string, reasonLabe
     lapsedClaimStaffId: null,
     failure: { staffId: staff.id, staffName: staff.name, reason, note, at: Date.now() },
   })
+  releaseForOrder(ref, "Delivery failed", staff.name)
   recordAudit({ actor: actor(staff), action: "order.delivery_failed", summary: `Delivery failed: ${reasonLabel}`, orderRef: ref })
   return { ok: true }
 }

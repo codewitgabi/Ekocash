@@ -34,6 +34,8 @@ export type QueueOrder = {
   /** Why it's held, for flagged orders. */
   flagReason: string | null
   finishedAt: number | null
+  /** The float account holding this order's units. */
+  sendFrom: string | null
 }
 
 export type QueueSnapshot = {

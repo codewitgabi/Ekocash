@@ -26,6 +26,8 @@ function message(result: QueueResult, units?: number): string | null {
       return "Finish or release the order you're delivering first."
     case "empty":
       return "Nothing waiting right now."
+    case "no_float":
+      return "Not enough game cash in any float account for this order. Ask an admin to record a top-up."
     case "not_found":
       return "That order isn't in the queue any more."
     case "not_waiting":

@@ -53,6 +53,7 @@ export function CloseShopDialog() {
               id="reopens"
               name="reopens"
               placeholder="Monday at 9am"
+              defaultValue={state.reopens}
               maxLength={60}
               autoComplete="off"
               aria-invalid={state.field === "reopens" || undefined}
@@ -67,7 +68,7 @@ export function CloseShopDialog() {
 
           <FieldSet>
             <FieldLegend variant="label">While closed</FieldLegend>
-            <RadioGroup name="ordering" defaultValue="queue" className="gap-3">
+            <RadioGroup key={state.ordering} name="ordering" defaultValue={state.ordering ?? "queue"} className="gap-3">
               <div className="flex items-start gap-3">
                 <RadioGroupItem id="ordering-queue" value="queue" className="mt-0.5" />
                 <Label htmlFor="ordering-queue" className="flex flex-col items-start gap-0.5 font-normal">

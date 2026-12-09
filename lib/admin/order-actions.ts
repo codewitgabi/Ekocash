@@ -3,6 +3,7 @@ import "server-only"
 import { randomUUID } from "node:crypto"
 
 import { recordAudit } from "@/lib/admin/audit"
+import { releaseForOrder } from "@/lib/admin/float"
 import type { Staff } from "@/lib/admin/staff"
 import { formatKobo } from "@/lib/money"
 import type { OrderStatus } from "@/lib/order-status"
@@ -54,6 +55,7 @@ export function startRefund(staff: Staff, order: Order, reason: string): boolean
   setStatus(order, "REFUND_PENDING", {
     refund: { amountKobo, reason, staffName: staff.name, requestedAt: Date.now(), gatewayRef: null, completedAt: null },
   })
+  releaseForOrder(order.ref, "Refund started", staff.name)
   recordAudit({ actor: actor(staff), action: "order.refund_started", summary: `Started a refund of ${formatKobo(amountKobo)}`, orderRef: order.ref })
   return true
 }

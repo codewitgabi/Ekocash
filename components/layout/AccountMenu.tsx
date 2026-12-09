@@ -15,16 +15,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { logOut } from "@/lib/auth/logout"
+import { cn } from "@/lib/utils"
 
 /** Signed-in avatar (the email's first letter) with My orders, Profile and Log out. */
-export function AccountMenu({ email }: { email: string }) {
+export function AccountMenu({ email, className }: { email: string; className?: string }) {
   const [pending, startTransition] = useTransition()
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" aria-label="Your account" className="size-11 rounded-full p-0" />
+          <Button variant="ghost" size="icon" aria-label="Your account" className={cn("size-11 rounded-full p-0", className)} />
         }
       >
         <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-brand text-base font-semibold text-brand-foreground uppercase">

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
+import * as Sentry from "@sentry/nextjs"
 import { CloudAlertIcon } from "lucide-react"
 
 import { StatusPage } from "@/components/common/StatusPage"
@@ -17,8 +18,8 @@ export function ErrorContent({ error, retry }: { error: unknown; retry: () => vo
   const digest = error instanceof Error && "digest" in error ? String(error.digest) : null
 
   useEffect(() => {
-    // Error tracking (Sentry) hooks in here once it's set up.
-    console.error(error)
+    // React error boundaries swallow render errors, so report them here.
+    Sentry.captureException(error)
   }, [error])
 
   return (

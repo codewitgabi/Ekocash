@@ -21,7 +21,7 @@ export function ShopStatusCard({ closure, hoursLabel }: { closure: ShopClosure |
             : `Taking orders. Delivery hours: ${hoursLabel}.`}
         </p>
       </div>
-      {closure ? <ReopenShopButton /> : <CloseShopDialog />}
+      <div className="flex flex-col sm:items-start">{closure ? <ReopenShopButton /> : <CloseShopDialog />}</div>
     </section>
   )
 }

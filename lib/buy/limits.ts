@@ -2,6 +2,7 @@ import "server-only"
 
 import { io } from "next/cache"
 
+import { startOfLagosDay } from "@/lib/admin/overview"
 import { formatKobo } from "@/lib/money"
 import { ordersFor } from "@/lib/orders"
 import type { OrderLimits } from "@/lib/settings"
@@ -17,7 +18,7 @@ const NEAR = 0.8
 export async function checkOrderLimits(email: string, priceKobo: number, limits: OrderLimits): Promise<LimitCheck> {
   await io() // "today" is per request, never prerendered
   const orders = ordersFor(email)
-  const startOfDay = new Date().setHours(0, 0, 0, 0)
+  const startOfDay = startOfLagosDay(Date.now())
   const spentToday = orders.filter((o) => o.createdAt >= startOfDay).reduce((sum, o) => sum + o.priceKobo, 0)
 
   const caps = [

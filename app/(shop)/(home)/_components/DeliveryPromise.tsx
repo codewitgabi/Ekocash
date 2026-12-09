@@ -16,7 +16,7 @@ const PROMISES = [
  * data exists in settings; until then, only the hours.
  */
 export function DeliveryPromise({ settings }: { settings: SiteSettings }) {
-  const { averageDeliveryMinutes: avg, hoursLabel } = settings
+  const { averageDeliveryMinutes: avg, hoursLabel, deliveryPromise } = settings
 
   return (
     <section aria-labelledby="promise-title" className="py-20 sm:py-28">
@@ -37,10 +37,7 @@ export function DeliveryPromise({ settings }: { settings: SiteSettings }) {
                 We deliver during <span className="data">{hoursLabel}</span>
               </p>
             )}
-            <p className="max-w-md text-pretty text-muted-foreground">
-              Orders placed outside these hours are delivered as soon as we open. Your order page
-              always shows where things stand.
-            </p>
+            <p className="max-w-md text-pretty text-muted-foreground">{deliveryPromise}</p>
           </div>
 
           <ul className="flex flex-col justify-center gap-5 border-t p-8 sm:p-10 lg:border-t-0 lg:border-l">

@@ -25,3 +25,11 @@ export function formatDateTime(ms: number): string {
 export function formatDate(ms: number): string {
   return date.format(ms)
 }
+
+/** "09:00" → "9am", "21:30" → "9:30pm" */
+export function formatClockLabel(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number)
+  const suffix = h < 12 ? "am" : "pm"
+  const hour = h % 12 === 0 ? 12 : h % 12
+  return m === 0 ? `${hour}${suffix}` : `${hour}:${String(m).padStart(2, "0")}${suffix}`
+}

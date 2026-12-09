@@ -13,6 +13,10 @@ export type OrderLimits = {
   firstOrderMaxKobo: number | null
   perOrderMaxKobo: number | null
   dailyMaxKobo: number | null
+  /** Paid orders above this are held for review (backend). */
+  reviewOverKobo: number | null
+  /** More than `maxOrders` paid orders within `perHours` are held for review (backend). */
+  velocity: { maxOrders: number; perHours: number } | null
 }
 
 /**
@@ -42,8 +46,10 @@ export type SiteSettings = {
   closesAt: string
   /** Only set once real delivery data exists (from reports). */
   averageDeliveryMinutes: number | null
-  /** Optional closed / low-stock banner message. */
+  /** Optional banner shown above every shop page. */
   notice: string | null
+  /** Under the delivery hours on the home page. */
+  deliveryPromise: string
   limits: OrderLimits
   /** Warn staff when a float account has less than this available. */
   lowFloatUnits: number
@@ -63,7 +69,8 @@ const FIXTURE: SiteSettings = {
   closesAt: "21:00",
   averageDeliveryMinutes: null,
   notice: null,
-  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null },
+  deliveryPromise: "Orders placed outside these hours are delivered as soon as we open. Your order page always shows where things stand.",
+  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
   lowFloatUnits: 200_000,
   closure: null,
 }
@@ -73,7 +80,10 @@ export const SETTINGS_TAG = "site-settings"
 
 /** Server memory until the settings API is connected; resets on restart. */
 const store = ((globalThis as { __ekSettings?: SiteSettings }).__ekSettings ??= { ...FIXTURE })
+// Settings kept across a dev reload may predate newer fields.
 store.lowFloatUnits ??= FIXTURE.lowFloatUnits
+store.deliveryPromise ??= FIXTURE.deliveryPromise
+store.limits = { ...FIXTURE.limits, ...store.limits }
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache"

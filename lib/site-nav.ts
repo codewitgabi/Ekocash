@@ -33,3 +33,11 @@ export const FOOTER_NAV: { title: string; links: NavLink[] }[] = [
     ],
   },
 ]
+
+/** The few links kept in the compact footer on signed-in pages. */
+export const COMPACT_FOOTER_NAV: NavLink[] = [
+  { href: "/support", label: "Support" },
+  { href: "/legal/refunds", label: "Refund policy" },
+  { href: "/legal/terms", label: "Terms" },
+  { href: "/legal/privacy", label: "Privacy" },
+]

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation"
 import { requireBuyer } from "@/lib/auth/customer"
 import { savedUsernames } from "@/lib/auth/profiles"
 import { getDraft } from "@/lib/buy/draft"
+import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { checkOrderLimits } from "@/lib/buy/limits"
 import { getPackage } from "@/lib/packages"
 import { formatLocalPhone } from "@/lib/phone"
@@ -19,6 +20,7 @@ export async function BuyPanel({ params }: { params: Promise<{ packageId: string
   if (!pkg) notFound()
 
   const { email, profile } = await requireBuyer(`/buy/${pkg.id}`)
+  await requireOrderingOpen()
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
   const [{ limits }, draft] = await Promise.all([getSiteSettings(), getDraft()])

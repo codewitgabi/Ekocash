@@ -13,6 +13,17 @@ export type OrderLimits = {
   dailyMaxKobo: number | null
 }
 
+/**
+ * Set when an admin closes the shop (outside normal hours handling).
+ * "queue": orders still go through and are delivered on reopening.
+ * "block": no new orders until reopening.
+ */
+export type ShopClosure = {
+  /** Shown to customers, e.g. "Monday at 9am". */
+  reopensLabel: string
+  ordering: "queue" | "block"
+}
+
 export type SiteSettings = {
   brandName: string
   /** The game the cash is for (shown in confirmations, never as our brand). */
@@ -30,6 +41,8 @@ export type SiteSettings = {
   /** Optional closed / low-stock banner message. */
   notice: string | null
   limits: OrderLimits
+  /** null while the shop is open. */
+  closure: ShopClosure | null
 }
 
 const FIXTURE: SiteSettings = {
@@ -44,6 +57,7 @@ const FIXTURE: SiteSettings = {
   averageDeliveryMinutes: null,
   notice: null,
   limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null },
+  closure: null,
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {

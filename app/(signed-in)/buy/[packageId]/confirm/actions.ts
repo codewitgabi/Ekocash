@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { requireBuyer } from "@/lib/auth/customer"
 import { clearDraft, getDraft } from "@/lib/buy/draft"
+import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { checkOrderLimits } from "@/lib/buy/limits"
 import { createOrder } from "@/lib/orders"
 import { getPackage } from "@/lib/packages"
@@ -16,6 +17,7 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
   const pkg = await getPackage(packageId)
   if (!pkg) redirect("/packages")
   const { email } = await requireBuyer(`/buy/${pkg.id}`)
+  await requireOrderingOpen()
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
   const draft = await getDraft()

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { requireBuyer } from "@/lib/auth/customer"
 import { saveDraft } from "@/lib/buy/draft"
+import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { checkOrderLimits } from "@/lib/buy/limits"
 import { getPackage } from "@/lib/packages"
 import { normalisePhone, PHONE_ERROR } from "@/lib/phone"
@@ -22,6 +23,7 @@ export async function saveOrderDetails(packageId: string, _prev: DetailsState, f
   const pkg = await getPackage(packageId)
   if (!pkg) redirect("/packages")
   const { email } = await requireBuyer(`/buy/${pkg.id}`)
+  await requireOrderingOpen()
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
   const username = normaliseUsername(formData.get("username"))

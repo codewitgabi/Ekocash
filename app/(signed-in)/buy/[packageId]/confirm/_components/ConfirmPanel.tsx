@@ -5,6 +5,7 @@ import { Price } from "@/components/order/Price"
 import { Units } from "@/components/order/Units"
 import { requireBuyer } from "@/lib/auth/customer"
 import { getDraft } from "@/lib/buy/draft"
+import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { getPackage } from "@/lib/packages"
 import { getSiteSettings } from "@/lib/settings"
 
@@ -17,6 +18,7 @@ export async function ConfirmPanel({ params }: { params: Promise<{ packageId: st
   if (!pkg) notFound()
 
   const { email } = await requireBuyer(`/buy/${pkg.id}`)
+  await requireOrderingOpen()
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
   const [draft, { gameName }] = await Promise.all([getDraft(), getSiteSettings()])

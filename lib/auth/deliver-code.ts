@@ -13,6 +13,8 @@ export async function deliverLoginCode(email: string, code: string): Promise<voi
       throw new Error("LOGIN_CODE_WEBHOOK_URL is not set, so login codes can't be emailed.")
     }
     console.info(`[login] code for ${email}: ${code}`)
+    // Kept for the local end-to-end tests (GET /api/dev/login-code).
+    ;((globalThis as { __ekDevCodes?: Map<string, string> }).__ekDevCodes ??= new Map()).set(email, code)
     return
   }
 

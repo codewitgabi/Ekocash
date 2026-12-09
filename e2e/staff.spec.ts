@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test"
+
+import { createPaidOrder, createStaff, signInNewStaff } from "./helpers"
+
+test("a new operator sets up two-step sign-in and only reaches their pages", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "operator"))
+  await expect(page).toHaveURL(/\/admin\/queue$/)
+  await expect(page.getByRole("heading", { name: "Delivery queue" })).toBeVisible()
+
+  // Admin-only pages send them back to their own home.
+  await page.goto("/admin/settings")
+  await expect(page).toHaveURL(/\/admin\/queue$/)
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0)
+})
+
+test("an operator claims a paid order and delivers it with proof", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "operator"))
+  const ref = await createPaidOrder(request)
+
+  await page.goto("/admin/queue")
+  const row = page.getByRole("listitem").filter({ hasText: ref })
+  await expect(row).toBeVisible()
+  await row.getByRole("button", { name: "Claim" }).click()
+
+  // The panel shows the amount to send; send exactly that.
+  const panel = page.locator("section", { hasText: "Now delivering" })
+  await expect(panel.getByText(ref)).toBeVisible()
+  const units = (await panel.getByText("Game Naira to send").locator("..").first().innerText()).match(/\d[\d,]*/)![0].replace(/,/g, "")
+  await page.getByLabel("In-game transaction ID").fill("TXN-E2E-1")
+  await page.getByLabel("Game Naira you sent").fill(units)
+  await page.getByRole("button", { name: "Mark delivered" }).click()
+  await expect(page.getByText("Marked delivered")).toBeVisible()
+
+  await page.goto(`/admin/orders/${ref}`)
+  await expect(page.getByText("TXN-E2E-1")).toBeVisible()
+})
+
+test("an admin approves an order held for review", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  const ref = await createPaidOrder(request, "underpaid")
+
+  await page.goto("/admin/review")
+  const card = page.getByRole("article").filter({ hasText: ref })
+  await expect(card.getByText("Paid less than the total")).toBeVisible()
+  await card.getByRole("button", { name: "Approve" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Approve" }).click()
+  await expect(page.getByText("Approved. It's in the queue")).toBeVisible()
+  await expect(page.getByRole("article").filter({ hasText: ref })).toHaveCount(0)
+})
+
+test("reporting staff land on reports and can't open orders", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "reporting"))
+  await expect(page).toHaveURL(/\/admin\/reports/)
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible()
+
+  // The first visit compiles the page in development, so allow it time.
+  await page.goto("/admin/orders")
+  await page.waitForURL(/\/admin\/reports/, { timeout: 60_000 })
+})

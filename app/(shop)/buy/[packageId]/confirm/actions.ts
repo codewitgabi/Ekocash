@@ -32,6 +32,7 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
   const order = createOrder({
     email,
     packageId: pkg.id,
+    packageName: pkg.name,
     units: pkg.units,
     priceKobo: pkg.priceKobo,
     username: draft.username,

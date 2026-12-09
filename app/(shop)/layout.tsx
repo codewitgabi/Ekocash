@@ -1,5 +1,9 @@
+import { Suspense } from "react"
+
 import { Footer } from "@/components/layout/Footer"
 import { Header } from "@/components/layout/Header"
+import { HeaderAccount } from "@/components/layout/HeaderAccount"
+import { MobileAccount } from "@/components/layout/MobileAccount"
 import { NoticeBanner } from "@/components/layout/NoticeBanner"
 import { getSiteSettings } from "@/lib/settings"
 
@@ -19,7 +23,19 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         Skip to content
       </a>
       <NoticeBanner message={settings.notice} />
-      <Header brandName={settings.brandName} />
+      <Header
+        brandName={settings.brandName}
+        account={
+          <Suspense fallback={<span aria-hidden="true" className="h-11 w-[5.5rem]" />}>
+            <HeaderAccount />
+          </Suspense>
+        }
+        mobileAccount={
+          <Suspense fallback={<span aria-hidden="true" className="block h-12" />}>
+            <MobileAccount />
+          </Suspense>
+        }
+      />
       <main id="main" className="flex-1">
         {children}
       </main>

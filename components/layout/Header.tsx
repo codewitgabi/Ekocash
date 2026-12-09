@@ -1,9 +1,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 
-import { buttonVariants } from "@/components/ui/button"
 import { MainNav } from "@/components/layout/MainNav"
 import { MobileNav } from "@/components/layout/MobileNav"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
@@ -13,6 +11,10 @@ import { cn } from "@/lib/utils"
 
 type HeaderProps = {
   brandName: string
+  /** "Log in" or the account menu (rendered on the server from the session). */
+  account: React.ReactNode
+  /** The same, laid out for the bottom of the mobile menu. */
+  mobileAccount: React.ReactNode
 }
 
 /**
@@ -20,7 +22,7 @@ type HeaderProps = {
  * through it. Once the page scrolls it gains a hairline border and a soft
  * shadow to separate it from the content passing underneath.
  */
-export function Header({ brandName }: HeaderProps) {
+export function Header({ brandName, account, mobileAccount }: HeaderProps) {
   const barRef = React.useRef<HTMLElement>(null)
   useHeaderScrollState(barRef)
 
@@ -41,13 +43,8 @@ export function Header({ brandName }: HeaderProps) {
 
         <div className="ml-auto flex items-center gap-1 justify-self-end">
           <ThemeToggle className="hidden md:inline-flex" />
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-full px-5")}
-          >
-            Log in
-          </Link>
-          <MobileNav brandName={brandName} className="-mr-2 md:hidden" />
+          {account}
+          <MobileNav brandName={brandName} account={mobileAccount} className="-mr-2 md:hidden" />
         </div>
       </div>
     </header>

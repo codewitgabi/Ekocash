@@ -1,0 +1,100 @@
+"use client"
+
+import { useActionState, useState } from "react"
+import Script from "next/script"
+import { CreditCardIcon, LandmarkIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { formatKobo } from "@/lib/money"
+import type { PublicOrder } from "@/lib/order-types"
+
+import { startBankTransfer, type TransferState } from "../actions"
+import { FLUTTERWAVE_INLINE_SRC } from "./flutterwave-inline"
+
+type Method = "card" | "transfer"
+
+const PUBLIC_KEY = process.env.NEXT_PUBLIC_FLUTTERWAVE_PUBLIC_KEY
+
+/** Card / USSD (Flutterwave's pop-up) or bank transfer, then one Pay button. */
+export function PaymentChoice({ order, email, brandName, failed }: { order: PublicOrder; email: string; brandName: string; failed: boolean }) {
+  const [method, setMethod] = useState<Method>(PUBLIC_KEY ? "card" : "transfer")
+  const [scriptReady, setScriptReady] = useState(false)
+  const [message, setMessage] = useState<string | null>(
+    failed ? "Your payment didn't go through. Try again, or pick another way to pay." : null
+  )
+  const [transfer, transferAction, transferPending] = useActionState<TransferState>(
+    startBankTransfer.bind(null, order.ref),
+    { error: null }
+  )
+
+  function payByCard() {
+    if (!PUBLIC_KEY || !window.FlutterwaveCheckout) {
+      setMessage("Card and USSD payments aren't available right now. Pay by bank transfer instead.")
+      return
+    }
+    setMessage(null)
+    window.FlutterwaveCheckout({
+      public_key: PUBLIC_KEY,
+      tx_ref: order.ref,
+      amount: order.totalKobo / 100,
+      currency: "NGN",
+      payment_options: "card, ussd",
+      redirect_url: `${window.location.origin}/checkout/${order.ref}/return`,
+      customer: { email },
+      customizations: { title: brandName, description: `${order.packageName} package · ${order.ref}` },
+      onclose: (incomplete) => {
+        if (incomplete) setMessage("Payment not completed. You can try again whenever you're ready.")
+      },
+    })
+  }
+
+  return (
+    <form
+      action={transferAction}
+      onSubmit={(event) => {
+        if (method === "card") {
+          event.preventDefault()
+          payByCard()
+        }
+      }}
+      className="flex flex-col gap-5"
+    >
+      {PUBLIC_KEY && <Script src={FLUTTERWAVE_INLINE_SRC} strategy="afterInteractive" onReady={() => setScriptReady(true)} />}
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 font-medium">How would you like to pay?</legend>
+        <RadioGroup value={method} onValueChange={(value) => setMethod(value as Method)} className="gap-3">
+          <MethodCard value="card" icon={CreditCardIcon} title="Card or USSD" hint="Pay in a secure Flutterwave window." disabled={!PUBLIC_KEY} />
+          <MethodCard value="transfer" icon={LandmarkIcon} title="Bank transfer" hint="Send the exact amount to a one-time account number." />
+        </RadioGroup>
+      </fieldset>
+
+      <p role="alert" className="text-sm text-destructive empty:hidden">
+        {transfer.error ?? message}
+      </p>
+
+      <Button
+        type="submit"
+        size="lg"
+        loading={transferPending || (method === "card" && !!PUBLIC_KEY && !scriptReady)}
+        className="w-full rounded-full"
+      >
+        {method === "card" ? `Pay ${formatKobo(order.totalKobo)}` : "Get account details"}
+      </Button>
+    </form>
+  )
+}
+
+function MethodCard({ value, icon: Icon, title, hint, disabled }: { value: Method; icon: typeof CreditCardIcon; title: string; hint: string; disabled?: boolean }) {
+  return (
+    <label className="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border px-5 py-4 transition-colors has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50">
+      <RadioGroupItem value={value} disabled={disabled} />
+      <Icon aria-hidden="true" className="size-5 shrink-0 text-brand" />
+      <span className="flex flex-col">
+        <span className="font-medium">{title}</span>
+        <span className="text-sm text-muted-foreground">{disabled ? "Not available right now" : hint}</span>
+      </span>
+    </label>
+  )
+}

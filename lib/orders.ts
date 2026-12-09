@@ -2,26 +2,25 @@ import "server-only"
 
 import { randomInt } from "node:crypto"
 
+import type { OrderStatus } from "@/lib/order-status"
+import type { OrderEvent, PublicOrder, TransferAccount } from "@/lib/order-types"
+
 /**
  * Orders (POST /orders, GET /orders/[ref]).
- * Kept in server memory until the orders API is connected, so they reset
- * when the server restarts. Prices are copied from the server's package
- * list at creation; nothing here trusts a price from the browser.
+ * Kept in server memory until the backend's orders API is ready, so they
+ * reset when the server restarts. The backend owns payments: it verifies
+ * them with Flutterwave and moves orders to PAID / QUEUED / FLAGGED. This
+ * app only ever reads that status. Prices are copied from the server's
+ * package list at creation; nothing here trusts a price from the browser.
  */
 
-export type OrderStatus = "AWAITING_PAYMENT"
-
-export type Order = {
-  ref: string
+export type Order = Omit<PublicOrder, "status" | "events"> & {
   email: string
-  packageId: string
-  units: number
-  priceKobo: number
-  username: string
   phone: string | null
   status: OrderStatus
-  createdAt: number
-  expiresAt: number
+  events: OrderEvent[]
+  /** The one-time account the backend gets from Flutterwave for bank transfer. */
+  transfer: TransferAccount | null
 }
 
 const PAY_WITHIN_MS = 30 * 60_000
@@ -37,14 +36,74 @@ function newRef(): string {
   return ref
 }
 
-export function createOrder(input: Omit<Order, "ref" | "status" | "createdAt" | "expiresAt">): Order {
+type NewOrder = Pick<Order, "email" | "phone" | "packageId" | "packageName" | "units" | "priceKobo" | "username">
+
+export function createOrder(input: NewOrder): Order {
   const now = Date.now()
-  const order: Order = { ...input, ref: newRef(), status: "AWAITING_PAYMENT", createdAt: now, expiresAt: now + PAY_WITHIN_MS }
+  const order: Order = {
+    ...input,
+    ref: newRef(),
+    feeKobo: 0,
+    totalKobo: input.priceKobo,
+    status: "AWAITING_PAYMENT",
+    createdAt: now,
+    expiresAt: now + PAY_WITHIN_MS,
+    events: [{ status: "CREATED", at: now }],
+    paymentMethod: null,
+    paidKobo: null,
+    reviewReason: null,
+    lastAttemptFailed: false,
+    transfer: null,
+  }
   store.set(order.ref, order)
   return order
+}
+
+export function findOrder(ref: string): Order | null {
+  return store.get(ref.toUpperCase()) ?? null
 }
 
 /** Orders this customer has placed, newest first. */
 export function ordersFor(email: string): Order[] {
   return [...store.values()].filter((o) => o.email === email).sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export function updateOrder(ref: string, change: Partial<Order>): Order | null {
+  const order = store.get(ref)
+  if (!order) return null
+  const next = { ...order, ...change }
+  store.set(ref, next)
+  return next
+}
+
+/** Moves to a new status and records when it happened. */
+export function setStatus(order: Order, status: OrderStatus, change: Partial<Order> = {}): Order {
+  const at = Date.now()
+  return updateOrder(order.ref, { ...change, status, events: [...order.events, { status, at }] }) ?? order
+}
+
+/** Unpaid and past its pay-by time: closed. (The backend will do this itself.) */
+export function expireIfDue(order: Order, now: number): Order {
+  return order.status === "AWAITING_PAYMENT" && now >= order.expiresAt ? setStatus(order, "EXPIRED") : order
+}
+
+export function toPublicOrder(order: Order): PublicOrder {
+  return {
+    ref: order.ref,
+    packageId: order.packageId,
+    packageName: order.packageName,
+    units: order.units,
+    priceKobo: order.priceKobo,
+    feeKobo: order.feeKobo,
+    totalKobo: order.totalKobo,
+    username: order.username,
+    status: order.status,
+    createdAt: order.createdAt,
+    expiresAt: order.expiresAt,
+    events: order.events,
+    paymentMethod: order.paymentMethod,
+    paidKobo: order.paidKobo,
+    reviewReason: order.reviewReason,
+    lastAttemptFailed: order.lastAttemptFailed,
+  }
 }

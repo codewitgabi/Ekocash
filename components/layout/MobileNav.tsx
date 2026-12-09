@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { MenuIcon, XIcon } from "lucide-react"
 
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { Wordmark } from "@/components/layout/Wordmark"
@@ -12,7 +12,15 @@ import { MAIN_NAV } from "@/lib/site-nav"
 import { cn } from "@/lib/utils"
 
 /** Hamburger menu for small screens: a sheet that drops down from the top. */
-export function MobileNav({ brandName, className }: { brandName: string; className?: string }) {
+export function MobileNav({
+  brandName,
+  account,
+  className,
+}: {
+  brandName: string
+  account: React.ReactNode
+  className?: string
+}) {
   const [open, setOpen] = React.useState(false)
   const close = () => setOpen(false)
 
@@ -72,14 +80,14 @@ export function MobileNav({ brandName, className }: { brandName: string; classNa
             ))}
           </ul>
         </nav>
-        <div className="flex flex-col gap-4 border-t p-5">
-          <Link
-            href="/login"
-            onClick={close}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full rounded-full")}
-          >
-            Log in
-          </Link>
+        {/* Account links come from the server; close the menu when one is followed. */}
+        <div
+          className="border-t p-5"
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest("a")) close()
+          }}
+        >
+          {account}
         </div>
       </SheetContent>
     </Sheet>

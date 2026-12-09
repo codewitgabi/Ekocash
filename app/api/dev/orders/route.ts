@@ -16,6 +16,7 @@ import { getPackages } from "@/lib/packages"
  *   POST /api/dev/orders?flag=underpaid   held for a given reason (see ReviewReason)
  * Paid orders matching the blocklist are held, as the backend will do.
  *   POST /api/dev/orders?pay=EK-ABC234    marks an existing order paid
+ *   POST /api/dev/orders?refunded=EK-ABC234   Flutterwave confirms a pending refund
  */
 
 const NAMES = ["lagosking", "ada_b", "Tunde.O", "naija_racer", "Chiamaka22", "big_femi", "Kemi_x", "ibk.drift"]
@@ -52,6 +53,17 @@ export async function POST(request: NextRequest) {
   const flagParam = params.get("flag")
   const flag: ReviewReason | null =
     flagParam === "1" ? REASONS[randomInt(REASONS.length)] : REASONS.includes(flagParam as ReviewReason) ? (flagParam as ReviewReason) : null
+
+  const refundRef = params.get("refunded")
+  if (refundRef) {
+    const order = findOrder(normaliseOrderRef(refundRef))
+    if (!order || order.status !== "REFUND_PENDING" || !order.refund) {
+      return NextResponse.json({ error: "No pending refund with that ref." }, { status: 404 })
+    }
+    const at = Date.now()
+    setStatus(order, "REFUNDED", { refund: { ...order.refund, gatewayRef: `RF-${randomInt(1_000_000, 9_999_999)}`, completedAt: at } })
+    return NextResponse.json({ refunded: order.ref })
+  }
 
   const payRef = params.get("pay")
   if (payRef) {

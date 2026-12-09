@@ -1,4 +1,5 @@
 import { FAIL_REASONS } from "@/lib/admin/queue-types"
+import { OUTCOME_LABELS } from "@/lib/admin/refunds"
 import { formatDateTime } from "@/lib/dates"
 import { formatKobo, formatUnits } from "@/lib/money"
 import type { Order } from "@/lib/orders"
@@ -7,7 +8,7 @@ import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
 
 /** Delivery (with proof), failure, refund and dispute details, whichever apply. */
 export function DeliveryInfoPanel({ order }: { order: Order }) {
-  const { delivery, failure, claim, refund, dispute } = order
+  const { delivery, failure, claim, refund, dispute, evidence } = order
 
   return (
     <DetailPanel title="Delivery">
@@ -72,6 +73,33 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
               {formatDateTime(dispute.at)} by {dispute.staffName}
             </DetailRow>
             <DetailRow label="Details">{dispute.reason}</DetailRow>
+            <DetailRow label="Outcome">
+              {dispute.outcome ? (
+                <>
+                  {OUTCOME_LABELS[dispute.outcome.result]}
+                  <span className="block text-muted-foreground">
+                    {dispute.outcome.note} ({dispute.outcome.staffName}, {formatDateTime(dispute.outcome.at)})
+                  </span>
+                </>
+              ) : (
+                <a href="/admin/refunds?tab=disputed" className="text-link underline-offset-4 hover:underline">
+                  Open: handle it in Refunds
+                </a>
+              )}
+            </DetailRow>
+            {evidence.length > 0 && (
+              <DetailRow label="Evidence">
+                <ul className="flex flex-col gap-1">
+                  {evidence.map((file) => (
+                    <li key={file.id}>
+                      <a href={`/admin/evidence/${file.id}`} target="_blank" rel="noopener" className="text-link underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+                        {file.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </DetailRow>
+            )}
           </DetailRows>
         </div>
       )}

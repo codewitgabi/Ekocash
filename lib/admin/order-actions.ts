@@ -78,7 +78,7 @@ export function startRefund(staff: Staff, order: Order, reason: string): boolean
 
 export function markDisputed(staff: Staff, order: Order, reason: string): boolean {
   if (!orderActions(staff, order).dispute) return false
-  setStatus(order, "DISPUTED", { dispute: { reason, staffName: staff.name, at: Date.now() } })
+  setStatus(order, "DISPUTED", { dispute: { reason, staffName: staff.name, at: Date.now(), outcome: null } })
   recordAudit({ actor: actor(staff), action: "order.disputed", summary: "Marked disputed", orderRef: order.ref, detail: { reason } })
   return true
 }

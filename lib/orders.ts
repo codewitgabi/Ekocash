@@ -30,7 +30,9 @@ export type Order = Omit<PublicOrder, "status" | "events"> & {
   /** Set by the backend once Flutterwave confirms the payment. */
   payment: PaymentRecord | null
   refund: RefundRecord | null
-  dispute: { reason: string; staffName: string; at: number } | null
+  dispute: Dispute | null
+  /** Files staff attached for a dispute or chargeback (screenshots, chats, PDFs). */
+  evidence: EvidenceRef[]
   /** Staff-only notes, oldest first. */
   notes: OrderNote[]
 }
@@ -55,6 +57,17 @@ export type RefundRecord = {
   gatewayRef: string | null
   completedAt: number | null
 }
+
+export type DisputeOutcome = "delivered" | "refunded" | "chargeback_lost"
+
+export type Dispute = {
+  reason: string
+  staffName: string
+  at: number
+  outcome: { result: DisputeOutcome; note: string; staffName: string; at: number } | null
+}
+
+export type EvidenceRef = { id: string; name: string; type: string; size: number; note: string | null; staffName: string; at: number }
 
 export type OrderNote = { id: string; staffName: string; text: string; at: number }
 
@@ -92,6 +105,8 @@ for (const order of store.values()) {
   order.payment ??= null
   order.refund ??= null
   order.dispute ??= null
+  if (order.dispute) order.dispute.outcome ??= null
+  order.evidence ??= []
   order.notes ??= []
 }
 
@@ -128,6 +143,7 @@ export function createOrder(input: NewOrder): Order {
     payment: null,
     refund: null,
     dispute: null,
+    evidence: [],
     notes: [],
   }
   store.set(order.ref, order)

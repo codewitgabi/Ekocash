@@ -31,3 +31,8 @@ export function recordAudit(entry: Omit<AuditEntry, "id" | "at" | "orderRef"> & 
 export function recentAudit(limit: number): AuditEntry[] {
   return log.slice(-limit).reverse()
 }
+
+/** Everything recorded about one order, newest first. */
+export function auditForOrder(ref: string): AuditEntry[] {
+  return log.filter((entry) => entry.orderRef === ref).reverse()
+}

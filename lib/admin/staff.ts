@@ -77,6 +77,12 @@ export async function findStaffByEmail(email: string): Promise<Staff | null> {
   return [...store.values()].find((s) => s.email === email) ?? null
 }
 
+/** Everyone, by name. */
+export async function allStaff(): Promise<Staff[]> {
+  await seed()
+  return [...store.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
 export async function findStaff(id: string): Promise<Staff | null> {
   await seed()
   return store.get(id) ?? null

@@ -17,7 +17,22 @@ import { getPackages } from "@/lib/packages"
 const NAMES = ["lagosking", "ada_b", "Tunde.O", "naija_racer", "Chiamaka22", "big_femi", "Kemi_x", "ibk.drift"]
 
 function markPaid(order: Order, flag: boolean): Order {
-  const paid = setStatus(order, "PAID", { paidKobo: order.totalKobo, paymentMethod: "card" })
+  const gatewayRef = String(randomInt(10_000_000, 99_999_999))
+  const verifiedAt = Date.now()
+  const paid = setStatus(order, "PAID", {
+    paidKobo: order.totalKobo,
+    paymentMethod: "card",
+    payment: {
+      gatewayRef,
+      channel: "card",
+      amountKobo: order.totalKobo,
+      verifiedAt,
+      rawEvent: {
+        event: "charge.completed",
+        data: { id: Number(gatewayRef), tx_ref: order.ref, amount: order.totalKobo / 100, currency: "NGN", status: "successful", payment_type: "card" },
+      },
+    },
+  })
   return flag ? setStatus(paid, "FLAGGED_FOR_REVIEW", { reviewReason: "late_payment" }) : setStatus(paid, "QUEUED")
 }
 

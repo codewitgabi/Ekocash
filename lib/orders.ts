@@ -27,7 +27,36 @@ export type Order = Omit<PublicOrder, "status" | "events"> & {
   lapsedClaimStaffId: string | null
   delivery: Delivery | null
   failure: DeliveryFailure | null
+  /** Set by the backend once Flutterwave confirms the payment. */
+  payment: PaymentRecord | null
+  refund: RefundRecord | null
+  dispute: { reason: string; staffName: string; at: number } | null
+  /** Staff-only notes, oldest first. */
+  notes: OrderNote[]
 }
+
+export type PaymentRecord = {
+  /** Flutterwave's transaction ID. */
+  gatewayRef: string
+  /** card, ussd, bank_transfer… as Flutterwave reports it. */
+  channel: string
+  amountKobo: number
+  verifiedAt: number
+  /** The webhook payload as received, for checking disputes. */
+  rawEvent: unknown
+}
+
+export type RefundRecord = {
+  amountKobo: number
+  reason: string
+  staffName: string
+  requestedAt: number
+  /** Flutterwave's refund ID, once the backend has made it. */
+  gatewayRef: string | null
+  completedAt: number | null
+}
+
+export type OrderNote = { id: string; staffName: string; text: string; at: number }
 
 /** What the operator recorded when the game cash was sent. */
 export type Delivery = {
@@ -53,6 +82,18 @@ const PAY_WITHIN_MS = 30 * 60_000
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O, 1/I
 
 const store = ((globalThis as { __ekOrders?: Map<string, Order> }).__ekOrders ??= new Map())
+
+// Orders kept across a dev reload may predate newer fields.
+for (const order of store.values()) {
+  order.claim ??= null
+  order.lapsedClaimStaffId ??= null
+  order.delivery ??= null
+  order.failure ??= null
+  order.payment ??= null
+  order.refund ??= null
+  order.dispute ??= null
+  order.notes ??= []
+}
 
 function newRef(): string {
   let ref: string
@@ -84,6 +125,10 @@ export function createOrder(input: NewOrder): Order {
     lapsedClaimStaffId: null,
     delivery: null,
     failure: null,
+    payment: null,
+    refund: null,
+    dispute: null,
+    notes: [],
   }
   store.set(order.ref, order)
   return order

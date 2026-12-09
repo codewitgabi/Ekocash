@@ -1,8 +1,13 @@
+import Link from "next/link"
+
 import type { AuditEntry } from "@/lib/admin/audit"
 import { formatDateTime, formatTime } from "@/lib/dates"
 
-/** Audit entries as a compact list: when, who, what. Newest first. */
-export function AuditList({ entries, since }: { entries: AuditEntry[]; since: number }) {
+/**
+ * Audit entries as a compact list: when, who, what. Newest first.
+ * `linkOrders` adds a link to each entry's order (leave off on an order's own page).
+ */
+export function AuditList({ entries, since, linkOrders = true }: { entries: AuditEntry[]; since: number; linkOrders?: boolean }) {
   return (
     <ul className="divide-y">
       {entries.map((entry) => (
@@ -13,7 +18,11 @@ export function AuditList({ entries, since }: { entries: AuditEntry[]; since: nu
           <span className="min-w-0">
             <span className="font-medium">{entry.actor?.name ?? "System"}</span>{" "}
             <span className="text-muted-foreground">{entry.summary}</span>
-            {entry.orderRef && <span className="data ml-1 text-xs">{entry.orderRef}</span>}
+            {entry.orderRef && linkOrders && (
+              <Link href={`/admin/orders/${entry.orderRef}`} className="data ml-1 text-xs text-link underline-offset-4 hover:underline">
+                {entry.orderRef}
+              </Link>
+            )}
           </span>
         </li>
       ))}

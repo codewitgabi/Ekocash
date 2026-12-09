@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import { REASON_MAX, NOTE_MAX, addNote, markDisputed, requeueOrder, startRefund } from "@/lib/admin/order-actions"
+import { REASON_MAX, NOTE_MAX, addNote, approveOrder, markDisputed, requeueOrder, startRefund } from "@/lib/admin/order-actions"
 import { canSeeOrder } from "@/lib/admin/orders"
 import { requireStaff } from "@/lib/admin/session"
 import { normaliseOrderRef } from "@/lib/order-ref"
@@ -26,6 +26,13 @@ function finish(prev: OrderActionState, ok: boolean): OrderActionState {
   if (!ok) return { error: NOT_ALLOWED, done: prev.done }
   refresh()
   return { error: null, done: prev.done + 1 }
+}
+
+/** Order actions shared by the order page and the review page. */
+
+export async function approve(ref: string, prev: OrderActionState): Promise<OrderActionState> {
+  const found = await withOrder(ref)
+  return finish(prev, !!found && approveOrder(found.staff, found.order))
 }
 
 export async function requeue(ref: string, prev: OrderActionState): Promise<OrderActionState> {

@@ -16,17 +16,19 @@ import { setStatus, updateOrder, type Order } from "@/lib/orders"
  */
 
 const REQUEUE_FROM: OrderStatus[] = ["DELIVERY_FAILED", "DISPUTED"]
+const APPROVE_FROM: OrderStatus[] = ["FLAGGED_FOR_REVIEW"]
 const REFUND_FROM: OrderStatus[] = ["PAID", "QUEUED", "FLAGGED_FOR_REVIEW", "DELIVERY_FAILED", "DISPUTED"]
 const DISPUTE_FROM: OrderStatus[] = ["DELIVERED", "DELIVERY_FAILED"]
 export const NOTE_MAX = 500
 export const REASON_MAX = 300
 
-export type OrderActions = { requeue: boolean; refund: boolean; dispute: boolean; note: boolean }
+export type OrderActions = { approve: boolean; requeue: boolean; refund: boolean; dispute: boolean; note: boolean }
 
 /** What this staff member can do with the order right now. */
 export function orderActions(staff: Staff, order: Order): OrderActions {
   const admin = staff.role === "admin"
   return {
+    approve: admin && APPROVE_FROM.includes(order.status),
     requeue: admin && REQUEUE_FROM.includes(order.status),
     refund: admin && REFUND_FROM.includes(order.status),
     dispute: admin && DISPUTE_FROM.includes(order.status),
@@ -38,6 +40,14 @@ const actor = (staff: Staff) => ({ id: staff.id, name: staff.name })
 
 export function refundAmount(order: Order): number {
   return order.paidKobo ?? order.totalKobo
+}
+
+/** Checked and fine: into the delivery queue. */
+export function approveOrder(staff: Staff, order: Order): boolean {
+  if (!orderActions(staff, order).approve) return false
+  setStatus(order, "QUEUED")
+  recordAudit({ actor: actor(staff), action: "order.approved", summary: "Approved after review", orderRef: order.ref })
+  return true
 }
 
 /** Back to the delivery queue, e.g. after fixing a wrong username with the customer. */

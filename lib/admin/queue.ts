@@ -4,6 +4,7 @@ import { recordAudit } from "@/lib/admin/audit"
 import { releaseForOrder, reservationFor, reserveForOrder, spendForOrder } from "@/lib/admin/float"
 import { startOfLagosDay } from "@/lib/admin/overview"
 import { CLAIM_MINUTES, type QueueOrder, type QueueSnapshot } from "@/lib/admin/queue-types"
+import { reviewLabel } from "@/lib/admin/review-reasons"
 import type { Staff } from "@/lib/admin/staff"
 import type { OrderStatus } from "@/lib/order-status"
 import { allOrders, findOrder, setStatus, updateOrder, type Order } from "@/lib/orders"
@@ -18,12 +19,6 @@ import { allOrders, findOrder, setStatus, updateOrder, type Order } from "@/lib/
 const CLAIM_MS = CLAIM_MINUTES * 60_000
 const WAITING: OrderStatus[] = ["PAID", "QUEUED"]
 const IN_QUEUE: OrderStatus[] = ["PAID", "QUEUED", "DELIVERING"]
-
-const REVIEW_LABELS: Record<string, string> = {
-  underpaid: "Paid less than the total",
-  overpaid: "Paid more than the total",
-  late_payment: "Paid after the order expired",
-}
 
 const actor = (staff: Staff) => ({ id: staff.id, name: staff.name })
 
@@ -58,7 +53,7 @@ function toQueueOrder(order: Order, firstPaidRefs: Set<string>): QueueOrder {
     firstOrder: firstPaidRefs.has(order.ref),
     claimedBy: order.claim ? { id: order.claim.staffId, name: order.claim.staffName } : null,
     claimedAt: order.claim?.at ?? null,
-    flagReason: order.status === "FLAGGED_FOR_REVIEW" && order.reviewReason ? REVIEW_LABELS[order.reviewReason] : null,
+    flagReason: order.status === "FLAGGED_FOR_REVIEW" ? reviewLabel(order.reviewReason) : null,
     finishedAt: order.delivery?.at ?? order.failure?.at ?? null,
     sendFrom: reservationFor(order.ref)?.accountLabel ?? null,
   }

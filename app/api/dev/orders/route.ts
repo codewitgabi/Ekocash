@@ -1,7 +1,9 @@
 import { randomInt } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { blockMatches } from "@/lib/admin/blocklist"
 import { normaliseOrderRef } from "@/lib/order-ref"
+import type { ReviewReason } from "@/lib/order-types"
 import { createOrder, findOrder, setStatus, type Order } from "@/lib/orders"
 import { getPackages } from "@/lib/packages"
 
@@ -10,37 +12,46 @@ import { getPackages } from "@/lib/packages"
  * marking orders as paid, so the delivery queue has work.
  *
  *   POST /api/dev/orders?count=3          three new paid orders
- *   POST /api/dev/orders?count=1&flag=1   one paid order held for review
+ *   POST /api/dev/orders?count=1&flag=1   one paid order held for review (random reason)
+ *   POST /api/dev/orders?flag=underpaid   held for a given reason (see ReviewReason)
+ * Paid orders matching the blocklist are held, as the backend will do.
  *   POST /api/dev/orders?pay=EK-ABC234    marks an existing order paid
  */
 
 const NAMES = ["lagosking", "ada_b", "Tunde.O", "naija_racer", "Chiamaka22", "big_femi", "Kemi_x", "ibk.drift"]
 
-function markPaid(order: Order, flag: boolean): Order {
+const REASONS: ReviewReason[] = ["underpaid", "overpaid", "late_payment", "first_large", "velocity"]
+
+function markPaid(order: Order, flag: ReviewReason | null): Order {
+  const amountKobo =
+    flag === "underpaid" ? order.totalKobo - 50_000 : flag === "overpaid" ? order.totalKobo + 100_000 : order.totalKobo
   const gatewayRef = String(randomInt(10_000_000, 99_999_999))
   const verifiedAt = Date.now()
   const paid = setStatus(order, "PAID", {
-    paidKobo: order.totalKobo,
+    paidKobo: amountKobo,
     paymentMethod: "card",
     payment: {
       gatewayRef,
       channel: "card",
-      amountKobo: order.totalKobo,
+      amountKobo,
       verifiedAt,
       rawEvent: {
         event: "charge.completed",
-        data: { id: Number(gatewayRef), tx_ref: order.ref, amount: order.totalKobo / 100, currency: "NGN", status: "successful", payment_type: "card" },
+        data: { id: Number(gatewayRef), tx_ref: order.ref, amount: amountKobo / 100, currency: "NGN", status: "successful", payment_type: "card" },
       },
     },
   })
-  return flag ? setStatus(paid, "FLAGGED_FOR_REVIEW", { reviewReason: "late_payment" }) : setStatus(paid, "QUEUED")
+  const reason = blockMatches({ email: order.email, phone: order.phone, username: order.username }).length ? "blocklist" : flag
+  return reason ? setStatus(paid, "FLAGGED_FOR_REVIEW", { reviewReason: reason }) : setStatus(paid, "QUEUED")
 }
 
 export async function POST(request: NextRequest) {
   if (process.env.NODE_ENV === "production") return new NextResponse(null, { status: 404 })
 
   const params = request.nextUrl.searchParams
-  const flag = params.get("flag") === "1"
+  const flagParam = params.get("flag")
+  const flag: ReviewReason | null =
+    flagParam === "1" ? REASONS[randomInt(REASONS.length)] : REASONS.includes(flagParam as ReviewReason) ? (flagParam as ReviewReason) : null
 
   const payRef = params.get("pay")
   if (payRef) {

@@ -26,6 +26,7 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -40,7 +41,18 @@ import { signOut } from "../actions"
 type SidebarStaff = { name: string; email: string; role: StaffRole }
 
 /** Console navigation for this role, shop status, and the staff menu. */
-export function AdminSidebar({ brandName, staff, shopClosed }: { brandName: string; staff: SidebarStaff; shopClosed: boolean }) {
+export function AdminSidebar({
+  brandName,
+  staff,
+  shopClosed,
+  counts,
+}: {
+  brandName: string
+  staff: SidebarStaff
+  shopClosed: boolean
+  /** Waiting items per nav link, e.g. { "/admin/review": 2 }. Refreshed whenever the page is. */
+  counts: Record<string, number>
+}) {
   const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
   const isActive = (href: string) => (href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`))
@@ -75,6 +87,12 @@ export function AdminSidebar({ brandName, staff, shopClosed }: { brandName: stri
                     <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
+                  {counts[href] > 0 && (
+                    <SidebarMenuBadge>
+                      {counts[href]}
+                      <span className="sr-only"> waiting</span>
+                    </SidebarMenuBadge>
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

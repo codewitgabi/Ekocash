@@ -8,7 +8,7 @@ import type { OrderStatus } from "@/lib/order-status"
 export type PaymentMethod = "card" | "ussd" | "bank_transfer"
 
 /** Why an order is held for a quick check. */
-export type ReviewReason = "underpaid" | "overpaid" | "late_payment"
+export type ReviewReason = "underpaid" | "overpaid" | "late_payment" | "first_large" | "velocity" | "blocklist"
 
 export type OrderEvent = { status: OrderStatus; at: number }
 

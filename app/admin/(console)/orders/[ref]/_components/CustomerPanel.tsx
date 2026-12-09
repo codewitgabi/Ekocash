@@ -2,16 +2,11 @@ import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
 import { customerOrderCounts, maskEmail } from "@/lib/admin/orders"
+import { reviewLabel } from "@/lib/admin/review-reasons"
 import { formatLocalPhone } from "@/lib/phone"
 import type { Order } from "@/lib/orders"
 
 import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
-
-const REVIEW_LABELS: Record<string, string> = {
-  underpaid: "Paid less than the total",
-  overpaid: "Paid more than the total",
-  late_payment: "Paid after the order expired",
-}
 
 /** Who placed it. Operators see a masked email and no phone number. */
 export function CustomerPanel({ order, showContact }: { order: Order; showContact: boolean }) {
@@ -35,7 +30,7 @@ export function CustomerPanel({ order, showContact }: { order: Order; showContac
         </DetailRow>
         <DetailRow label="Checks">
           {order.reviewReason ? (
-            <Badge variant="secondary">{REVIEW_LABELS[order.reviewReason] ?? order.reviewReason}</Badge>
+            <Badge variant="secondary">{reviewLabel(order.reviewReason)}</Badge>
           ) : counts.paid <= 1 ? (
             <Badge variant="secondary">First order</Badge>
           ) : (

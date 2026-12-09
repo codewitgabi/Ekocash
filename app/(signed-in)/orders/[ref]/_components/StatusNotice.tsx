@@ -2,8 +2,10 @@ import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
 import { formatKobo } from "@/lib/money"
-import type { PublicOrder } from "@/lib/order-types"
+import type { PublicOrder, ReviewReason } from "@/lib/order-types"
 import { cn } from "@/lib/utils"
+
+const QUICK_CHECK = "We're doing a quick check on this order before delivering it. No action needed. We'll email you if we need anything."
 
 const REVIEW_TEXT = {
   underpaid: (o: PublicOrder) =>
@@ -11,7 +13,11 @@ const REVIEW_TEXT = {
   overpaid: (o: PublicOrder) =>
     `We received ${formatKobo(o.paidKobo ?? 0)}, which is more than the ${formatKobo(o.totalKobo)} total. Our team will contact you about the difference.`,
   late_payment: () => "We received your payment after the order expired. Our team will review it and contact you.",
-}
+  // Risk checks: never say which one, so they can't be worked around.
+  first_large: () => QUICK_CHECK,
+  velocity: () => QUICK_CHECK,
+  blocklist: () => QUICK_CHECK,
+} satisfies Record<ReviewReason, (o: PublicOrder) => string>
 
 /** What the customer should know (or do) for states off the happy path. */
 export function StatusNotice({ order }: { order: PublicOrder }) {

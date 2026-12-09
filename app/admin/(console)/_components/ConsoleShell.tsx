@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { reviewCount } from "@/lib/admin/review"
 import { getStaff } from "@/lib/admin/session"
 import { getSiteSettings } from "@/lib/settings"
 
@@ -18,6 +19,7 @@ export async function ConsoleShell({ children }: { children: React.ReactNode }) 
         brandName={settings.brandName}
         staff={{ name: staff.name, email: staff.email, role: staff.role }}
         shopClosed={settings.closure !== null}
+        counts={staff.role === "admin" ? { "/admin/review": reviewCount() } : {}}
       />
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur md:hidden">

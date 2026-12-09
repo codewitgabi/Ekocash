@@ -1,3 +1,5 @@
+import { cacheTag } from "next/cache"
+
 /**
  * Site settings and content (admin settings / content table).
  *
@@ -63,7 +65,19 @@ const FIXTURE: SiteSettings = {
   closure: null,
 }
 
+/** Cache tag for the settings; updateTag() it after changing them. */
+export const SETTINGS_TAG = "site-settings"
+
+/** Server memory until the settings API is connected; resets on restart. */
+const store = ((globalThis as { __ekSettings?: SiteSettings }).__ekSettings ??= { ...FIXTURE })
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache"
-  return FIXTURE
+  cacheTag(SETTINGS_TAG)
+  return { ...store }
+}
+
+/** Server only. Call updateTag(SETTINGS_TAG) afterwards. */
+export function changeSiteSettings(change: Partial<SiteSettings>) {
+  Object.assign(store, change)
 }

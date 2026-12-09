@@ -2,11 +2,11 @@ import Link from "next/link"
 
 import { cn } from "@/lib/utils"
 
-/** Brand mark (a game-cash ticket) + wordmark, linking home. */
-export function Wordmark({ brandName, className }: { brandName: string; className?: string }) {
+/** Brand mark (a game-cash ticket) + wordmark, linking home (or `href`). */
+export function Wordmark({ brandName, href = "/", className }: { brandName: string; href?: string; className?: string }) {
   return (
     <Link
-      href="/"
+      href={href}
       className={cn(
         "inline-flex h-11 items-center gap-2 rounded-lg text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className

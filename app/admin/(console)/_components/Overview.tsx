@@ -1,0 +1,76 @@
+import { ActivityIcon, BanknoteIcon, ListOrderedIcon, ReceiptTextIcon, TimerIcon, TriangleAlertIcon } from "lucide-react"
+
+import { AuditList } from "@/components/admin/AuditList"
+import { KpiTile } from "@/components/admin/KpiTile"
+import { PageHeader } from "@/components/admin/PageHeader"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { recentAudit } from "@/lib/admin/audit"
+import { startOfLagosDay, todayStats } from "@/lib/admin/overview"
+import { requireStaff } from "@/lib/admin/session"
+import { formatDate } from "@/lib/dates"
+import { formatKobo } from "@/lib/money"
+import { requestTime } from "@/lib/server-time"
+import { getSiteSettings } from "@/lib/settings"
+
+import { ShopStatusCard } from "./ShopStatusCard"
+
+/** Admin overview: today's numbers, open/closed, recent staff activity. */
+export async function Overview() {
+  await requireStaff(["admin"])
+  const now = await requestTime()
+  const [settings, stats] = [await getSiteSettings(), todayStats(now)]
+  const activity = recentAudit(10)
+
+  return (
+    <div className="flex flex-col gap-6 p-4 sm:p-6">
+      <PageHeader title="Overview" description={`Today, ${formatDate(now)} (Lagos time)`} />
+
+      <section aria-label="Today's numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <KpiTile label="Paid orders" value={stats.paidOrders} icon={ReceiptTextIcon} />
+        <KpiTile label="Revenue" value={formatKobo(stats.revenueKobo)} icon={BanknoteIcon} />
+        <KpiTile
+          label="In queue"
+          value={stats.inQueue}
+          hint={stats.delivering > 0 ? `${stats.delivering} being delivered` : undefined}
+          icon={ListOrderedIcon}
+        />
+        <KpiTile
+          label="Median delivery"
+          value={stats.medianDeliveryMinutes === null ? "—" : `${stats.medianDeliveryMinutes} min`}
+          hint={stats.medianDeliveryMinutes === null ? "No deliveries yet today" : "Paid to delivered"}
+          icon={TimerIcon}
+        />
+        <KpiTile
+          label="Need attention"
+          value={stats.needsAttention}
+          hint="Flagged, failed or disputed"
+          icon={TriangleAlertIcon}
+          tone={stats.needsAttention > 0 ? "warning" : "default"}
+        />
+      </section>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <ShopStatusCard closure={settings.closure} hoursLabel={settings.hoursLabel} />
+
+        <section aria-labelledby="activity-heading" className="rounded-lg border bg-card p-4">
+          <h2 id="activity-heading" className="text-sm font-semibold">
+            Recent activity
+          </h2>
+          {activity.length > 0 ? (
+            <AuditList entries={activity} since={startOfLagosDay(now)} />
+          ) : (
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ActivityIcon />
+                </EmptyMedia>
+                <EmptyTitle>No activity yet</EmptyTitle>
+                <EmptyDescription>Staff sign-ins and order actions show up here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}

@@ -6,7 +6,7 @@ import { OtpInput } from "@/components/common/OtpInput"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-import { FormMessage } from "../../../_components/FormMessage"
+import { FormMessage } from "@/components/common/FormMessage"
 import { verifyCode, type VerifyState } from "../actions"
 
 /** The 6 code boxes. Submits by itself once all 6 digits are in. */

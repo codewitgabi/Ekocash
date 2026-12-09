@@ -68,6 +68,11 @@ export function ordersFor(email: string): Order[] {
   return [...store.values()].filter((o) => o.email === email).sort((a, b) => b.createdAt - a.createdAt)
 }
 
+/** Every order, newest first. (Staff pages; the backend will page and filter.) */
+export function allOrders(): Order[] {
+  return [...store.values()].sort((a, b) => b.createdAt - a.createdAt)
+}
+
 export function updateOrder(ref: string, change: Partial<Order>): Order | null {
   const order = store.get(ref)
   if (!order) return null

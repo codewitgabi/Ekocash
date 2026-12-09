@@ -1,0 +1,12 @@
+import { LayoutDashboardIcon, type LucideIcon } from "lucide-react"
+
+import type { StaffRole } from "@/lib/admin/roles"
+
+/** Console sidebar. Each page also checks the role itself; this only hides links. */
+export type AdminNavItem = { href: string; label: string; icon: LucideIcon; roles: StaffRole[] }
+
+export const ADMIN_NAV: AdminNavItem[] = [{ href: "/admin", label: "Overview", icon: LayoutDashboardIcon, roles: ["admin"] }]
+
+export function navFor(role: StaffRole): AdminNavItem[] {
+  return ADMIN_NAV.filter((item) => item.roles.includes(role))
+}

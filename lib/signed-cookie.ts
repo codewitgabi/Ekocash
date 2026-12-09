@@ -42,17 +42,20 @@ export async function readSignedCookie<T>(name: string): Promise<T | null> {
   }
 }
 
-export async function writeSignedCookie(name: string, value: unknown, maxAgeSeconds: number) {
+/** Narrows where a cookie is sent. Defaults: the whole site, SameSite=Lax. */
+export type CookieScope = { path?: string; sameSite?: "lax" | "strict" }
+
+export async function writeSignedCookie(name: string, value: unknown, maxAgeSeconds: number, scope: CookieScope = {}) {
   const payload = Buffer.from(JSON.stringify(value)).toString("base64url")
   ;(await cookies()).set(name, `${payload}.${sign(payload)}`, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: scope.sameSite ?? "lax",
     secure: process.env.NODE_ENV === "production",
-    path: "/",
+    path: scope.path ?? "/",
     maxAge: maxAgeSeconds,
   })
 }
 
-export async function deleteCookie(name: string) {
-  ;(await cookies()).delete(name)
+export async function deleteCookie(name: string, scope: Pick<CookieScope, "path"> = {}) {
+  ;(await cookies()).delete({ name, path: scope.path ?? "/" })
 }

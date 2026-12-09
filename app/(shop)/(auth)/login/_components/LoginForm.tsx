@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
-import { FormMessage } from "../../_components/FormMessage"
+import { FormMessage } from "@/components/common/FormMessage"
 import { requestLoginCode } from "../actions"
 
 /** Email + security check + Continue. Sends the login code. */

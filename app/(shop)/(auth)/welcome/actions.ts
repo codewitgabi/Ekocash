@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation"
 
 import { safeNextPath } from "@/lib/auth/next-path"
-import { saveProfile } from "@/lib/auth/profiles"
+import { createProfile } from "@/lib/auth/profiles"
 import { getSession } from "@/lib/auth/session"
 import { normalisePhone, PHONE_ERROR } from "@/lib/phone"
 import { normaliseUsername, usernameError } from "@/lib/username"
@@ -31,13 +31,10 @@ export async function completeWelcome(_prev: WelcomeState, formData: FormData): 
   if (Object.keys(errors).length) return { errors }
 
   const now = Date.now()
-  saveProfile({
-    email: session.email,
-    confirmedAdultAt: now,
-    acceptedTermsAt: now,
-    phone: phone ?? null,
-    savedUsername: username || null,
-  })
+  createProfile(
+    { email: session.email, confirmedAdultAt: now, acceptedTermsAt: now, phone: phone ?? null },
+    username || null
+  )
 
   redirect(safeNextPath(formData.get("next")) ?? "/packages")
 }

@@ -21,3 +21,6 @@ export function usernameError(username: string): string | null {
   if (!ALLOWED.test(username)) return "Use only letters, numbers, dots, dashes and underscores, with no spaces."
   return null
 }
+
+/** Longest label for a saved username ("Main account"). */
+export const USERNAME_LABEL_MAX = 30

@@ -1,9 +1,11 @@
 import { notFound, redirect } from "next/navigation"
 
 import { requireBuyer } from "@/lib/auth/customer"
+import { savedUsernames } from "@/lib/auth/profiles"
 import { getDraft } from "@/lib/buy/draft"
 import { checkOrderLimits } from "@/lib/buy/limits"
 import { getPackage } from "@/lib/packages"
+import { formatLocalPhone } from "@/lib/phone"
 import { getSiteSettings } from "@/lib/settings"
 
 import { LimitNotice } from "./LimitNotice"
@@ -22,6 +24,7 @@ export async function BuyPanel({ params }: { params: Promise<{ packageId: string
   const [{ limits }, draft] = await Promise.all([getSiteSettings(), getDraft()])
   const limit = await checkOrderLimits(email, pkg.priceKobo, limits)
   const earlier = draft?.email === email ? draft : null
+  const saved = savedUsernames(profile).map((u) => u.username)
 
   return (
     <div className="flex flex-col gap-8">
@@ -31,16 +34,11 @@ export async function BuyPanel({ params }: { params: Promise<{ packageId: string
         <UsernameForm
           packageId={pkg.id}
           email={email}
-          defaultUsername={earlier?.username ?? profile.savedUsername ?? ""}
+          defaultUsername={earlier?.username ?? saved[0] ?? ""}
           defaultPhone={formatLocalPhone(earlier?.phone ?? profile.phone)}
-          savedUsernames={profile.savedUsername ? [profile.savedUsername] : []}
+          savedUsernames={saved}
         />
       )}
     </div>
   )
-}
-
-/** "+2348031234567" → "08031234567", the way people type it. */
-function formatLocalPhone(phone: string | null): string {
-  return phone ? `0${phone.slice(4)}` : ""
 }

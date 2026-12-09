@@ -97,7 +97,7 @@ export async function verifyLoginCode(code: string): Promise<VerifyResult> {
   }
 
   await clearPendingLogin()
-  await startSession({ email: pending.email })
+  await startSession(pending.email)
   return { ok: true, next: pending.next, firstLogin: !hasCompletedWelcome(pending.email) }
 }
 

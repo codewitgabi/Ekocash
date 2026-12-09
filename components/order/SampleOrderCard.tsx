@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils"
 
 const CURRENT_STEP = 3 // "Delivering"
 
-/** Illustrative order on liquid glass, floating over warm shapes. */
-export function HeroOrderCard({ samplePackage }: { samplePackage: GamePackage | undefined }) {
+/** Illustrative order on liquid glass, floating over warm shapes (home hero, sign-in panel). */
+export function SampleOrderCard({ samplePackage }: { samplePackage: GamePackage | undefined }) {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-md py-6 lg:py-10">
       <span className="absolute -top-6 -right-10 size-72 rounded-full bg-primary sm:size-80" />

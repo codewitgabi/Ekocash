@@ -1,7 +1,7 @@
 /**
  * Game cash packages (GET /packages).
  *
- * SANDBOX FIXTURE: the values below are sample data so the UI can be built.
+ * Fixture data until the packages API is connected.
  * Replace the body of getPackages() with the API call. Prices are in kobo.
  */
 

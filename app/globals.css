@@ -82,6 +82,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 
   --animate-pulse-ring: pulse-ring 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  --animate-shake: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 /* ---------- Light ---------- */
@@ -263,6 +264,18 @@
 }
 
 /* Hero CTA: pulse ring (use once per page, landing only) */
+/* Wrong-code nudge on the OTP boxes. */
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
 @keyframes pulse-ring {
   0% {
     box-shadow: 0 0 0 0 rgb(217 119 87 / 0.6);
@@ -297,6 +310,7 @@
   .btn-motion,
   .btn-motion::after,
   .animate-pulse-ring,
+  .animate-shake,
   .btn-arrow svg {
     animation: none !important;
     transition: none !important;

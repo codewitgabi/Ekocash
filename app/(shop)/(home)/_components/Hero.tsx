@@ -1,12 +1,13 @@
 import Link from "next/link"
 
+import { WarmBackdrop } from "@/components/common/WarmBackdrop"
+import { SampleOrderCard } from "@/components/order/SampleOrderCard"
 import { buttonVariants } from "@/components/ui/button"
 import type { GamePackage } from "@/lib/packages"
 import type { SiteSettings } from "@/lib/settings"
 import { cn } from "@/lib/utils"
 
 import { ClosedNote } from "./ClosedNote"
-import { HeroOrderCard } from "./HeroOrderCard"
 import { HeroStats } from "./HeroStats"
 
 /** Dark hero panel: headline, calls to action and a sample order card. */
@@ -22,7 +23,7 @@ export function Hero({
       aria-labelledby="hero-title"
       className="relative isolate mx-2 mt-2 overflow-hidden rounded-[28px] bg-[#141413] text-[#f5efea] sm:mx-3 sm:mt-3"
     >
-      <HeroBackdrop />
+      <WarmBackdrop />
 
       <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-14 pb-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-10 lg:pt-24 lg:pb-20">
         <div className="flex flex-col items-start">
@@ -53,7 +54,7 @@ export function Hero({
           <ClosedNote opensAt={settings.opensAt} closesAt={settings.closesAt} />
         </div>
 
-        <HeroOrderCard samplePackage={samplePackage} />
+        <SampleOrderCard samplePackage={samplePackage} />
       </div>
 
       <HeroStats />
@@ -61,12 +62,3 @@ export function Hero({
   )
 }
 
-/** Warm glows and film grain behind the hero copy. */
-function HeroBackdrop() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_85%_10%,rgb(217_119_87/0.35),transparent_65%),radial-gradient(60%_60%_at_0%_100%,rgb(107_79_59/0.55),transparent_70%)]" />
-      <div className="bg-grain absolute inset-0 opacity-[0.07] mix-blend-overlay" />
-    </div>
-  )
-}

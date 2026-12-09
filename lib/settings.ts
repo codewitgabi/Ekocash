@@ -1,7 +1,7 @@
 /**
  * Site settings and content (admin settings / content table).
  *
- * SANDBOX FIXTURE: replace the body of getSiteSettings() with the settings
+ * Fixture until the settings API is connected: replace the body of getSiteSettings() with the settings
  * API call. Bracketed values are placeholders the admin fills in; never
  * hard-code real values here.
  */

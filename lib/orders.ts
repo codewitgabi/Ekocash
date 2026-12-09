@@ -21,6 +21,32 @@ export type Order = Omit<PublicOrder, "status" | "events"> & {
   events: OrderEvent[]
   /** The one-time account the backend gets from Flutterwave for bank transfer. */
   transfer: TransferAccount | null
+  /** The operator delivering it right now (status DELIVERING). */
+  claim: { staffId: string; staffName: string; at: number } | null
+  /** Whose claim ran out last, so they can still record a delivery they made. */
+  lapsedClaimStaffId: string | null
+  delivery: Delivery | null
+  failure: DeliveryFailure | null
+}
+
+/** What the operator recorded when the game cash was sent. */
+export type Delivery = {
+  staffId: string
+  staffName: string
+  /** The in-game transaction ID, if the game showed one. */
+  proofRef: string | null
+  /** Screenshot of the transfer, see lib/admin/proofs.ts. */
+  proofImageId: string | null
+  unitsSent: number
+  at: number
+}
+
+export type DeliveryFailure = {
+  staffId: string
+  staffName: string
+  reason: string
+  note: string | null
+  at: number
 }
 
 const PAY_WITHIN_MS = 30 * 60_000
@@ -54,6 +80,10 @@ export function createOrder(input: NewOrder): Order {
     reviewReason: null,
     lastAttemptFailed: false,
     transfer: null,
+    claim: null,
+    lapsedClaimStaffId: null,
+    delivery: null,
+    failure: null,
   }
   store.set(order.ref, order)
   return order

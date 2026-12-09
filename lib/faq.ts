@@ -1,36 +1,91 @@
+import { formatKobo } from "@/lib/money"
 import type { SiteSettings } from "@/lib/settings"
 
-export type FaqItem = { id: string; q: string; a: string }
+export const FAQ_GROUPS = ["Ordering", "Payments", "Delivery", "Refunds", "Account & safety"] as const
+export type FaqGroup = (typeof FAQ_GROUPS)[number]
 
-/** Shared FAQ answers. Pages pick the ones they need by id. */
-export function faqItems({ brandName, gameName, hoursLabel }: SiteSettings): FaqItem[] {
+export type FaqItem = { id: string; group: FaqGroup; q: string; a: string }
+
+/** Every FAQ answer. Pages pick the ones they need by id; /faq shows them all. */
+export function faqItems({ brandName, gameName, hoursLabel, limits }: SiteSettings): FaqItem[] {
   return [
     {
       id: "official",
+      group: "Ordering",
       q: "Is this official?",
       a: `No. ${brandName} is an independent service. We're not affiliated with, endorsed by or operated by ${gameName} or Vatar Inc.`,
     },
     {
-      id: "delivery-time",
-      q: "How long does delivery take?",
-      a: `We deliver during ${hoursLabel}. Your order page shows every step as it happens, and we email you when it's delivered.`,
+      id: "how-to-order",
+      group: "Ordering",
+      q: "How do I place an order?",
+      a: "Pick a package, sign in with your email, type your in-game username twice, check it, then pay. Your order page shows every step until the Game Naira lands.",
+    },
+    {
+      id: "wrong-username",
+      group: "Ordering",
+      q: "What if I enter the wrong username?",
+      a: "In-game transfers can't be undone, so the Game Naira would go to whoever owns that username. That's why we ask you to type it twice and confirm it before you pay. If you spot a mistake before we deliver, contact support with your order ref straight away.",
+    },
+    {
+      id: "limits",
+      group: "Ordering",
+      q: "What are the limits?",
+      a: limitsAnswer(limits),
     },
     {
       id: "payment-methods",
+      group: "Payments",
       q: "Which payment methods can I use?",
       a: "Card, USSD, or a bank transfer to a one-time account number. Flutterwave processes and verifies every payment, so we never see your card details.",
     },
     {
+      id: "paid-pending",
+      group: "Payments",
+      q: "I paid but my order says pending. What now?",
+      a: "Bank transfers can take a few minutes to confirm. Keep your order page open; it updates by itself. If it still says pending after 30 minutes, contact support with your order ref. Please don't send a screenshot: we confirm payments directly with Flutterwave.",
+    },
+    {
+      id: "delivery-time",
+      group: "Delivery",
+      q: "How long does delivery take?",
+      a: `We deliver during ${hoursLabel}. Your order page shows every step as it happens, and we email you when it's delivered.`,
+    },
+    {
+      id: "delivery-closed",
+      group: "Delivery",
+      q: "What if I order when you're closed?",
+      a: "Your order joins the queue and we deliver it as soon as we open. Your order page and email will tell you when it's done.",
+    },
+    {
+      id: "refund",
+      group: "Refunds",
+      q: "Can I get a refund?",
+      a: "If you paid and we haven't delivered, yes, in full. Once Game Naira is delivered it can't be taken back, so delivered orders aren't refunded. Our refund policy has the details.",
+    },
+    {
+      id: "why-email",
+      group: "Account & safety",
+      q: "Why do you need my email?",
+      a: "You sign in with a code we email you, so there's no password to remember. We also send your receipt and delivery updates there.",
+    },
+    {
       id: "password",
+      group: "Account & safety",
       q: "Do you ever need my game password?",
       a: "Never. We only need your in-game username. Anyone asking for your password is not us.",
     },
-    {
-      id: "wrong-username",
-      q: "What if I enter the wrong username?",
-      a: "In-game transfers can't be undone, so the Game Naira would go to whoever owns that username. That's why we ask you to type it twice and confirm it before you pay. If you spot a mistake before we deliver, contact support with your order ref straight away.",
-    },
   ]
+}
+
+function limitsAnswer({ firstOrderMaxKobo, perOrderMaxKobo, dailyMaxKobo }: SiteSettings["limits"]): string {
+  const caps = [
+    firstOrderMaxKobo !== null && `${formatKobo(firstOrderMaxKobo)} on your first order`,
+    perOrderMaxKobo !== null && `${formatKobo(perOrderMaxKobo)} per order`,
+    dailyMaxKobo !== null && `${formatKobo(dailyMaxKobo)} per day`,
+  ].filter(Boolean)
+  if (caps.length === 0) return "There are no spending limits right now. If we add any, they'll show on the packages page before you buy."
+  return `To keep accounts safe, you can spend up to ${caps.join(", ")}. The packages page always shows the current limits.`
 }
 
 export function pickFaq(settings: SiteSettings, ids: string[]): FaqItem[] {

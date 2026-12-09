@@ -31,6 +31,8 @@ export type SiteSettings = {
   registeredName: string
   cacNo: string
   supportEmail: string
+  /** How soon support replies, e.g. "within 2 hours during delivery hours". */
+  supportReplyTime: string
   /** Human label for delivery hours, e.g. "9am – 9pm daily". */
   hoursLabel: string
   /** 24h "HH:mm" in Africa/Lagos time. */
@@ -51,6 +53,7 @@ const FIXTURE: SiteSettings = {
   registeredName: "[REGISTERED NAME]",
   cacNo: "[CAC_NO]",
   supportEmail: "[SUPPORT_EMAIL]",
+  supportReplyTime: "[REPLY_TIME]",
   hoursLabel: "[HOURS]",
   opensAt: "09:00",
   closesAt: "21:00",

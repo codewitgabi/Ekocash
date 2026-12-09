@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { sendLoginCode } from "@/lib/auth/login-code"
 import { safeNextPath } from "@/lib/auth/next-path"
+import { isEmail } from "@/lib/email"
 import { verifyTurnstile } from "@/lib/turnstile"
 
 export type LoginState = {
@@ -12,13 +13,11 @@ export type LoginState = {
   field?: "email"
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-
 /** Checks the email and Turnstile, then sends a login code. */
 export async function requestLoginCode(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase()
 
-  if (!EMAIL.test(email)) {
+  if (!isEmail(email)) {
     return { email, field: "email", error: "Enter a valid email address, like you@example.com." }
   }
   if (!(await verifyTurnstile(formData.get("cf-turnstile-response")))) {

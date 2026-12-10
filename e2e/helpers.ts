@@ -15,8 +15,8 @@ export const backendHooks = {
   createStaff: process.env.E2E_CREATE_STAFF_URL,
   payOrder: process.env.E2E_PAY_ORDER_URL,
 }
-export const SKIP_CUSTOMER =
-  !(backendHooks.loginCode && backendHooks.payOrder) && "Needs the backend running, E2E_LOGIN_CODE_URL and E2E_PAY_ORDER_URL (see e2e/helpers.ts)"
+export const SKIP_CUSTOMER = !backendHooks.loginCode && "Needs the backend running and E2E_LOGIN_CODE_URL (see e2e/helpers.ts)"
+export const SKIP_PAYMENT = !backendHooks.payOrder && "Needs E2E_PAY_ORDER_URL on the backend (see e2e/helpers.ts)"
 export const SKIP_STAFF = !backendHooks.createStaff && "Needs the backend running and E2E_CREATE_STAFF_URL (see e2e/helpers.ts)"
 
 /** A fresh address per test, so tests don't share customers. */

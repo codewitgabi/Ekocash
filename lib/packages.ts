@@ -40,14 +40,21 @@ const store: StoredPackage[] = ((globalThis as { __ekPackages?: StoredPackage[] 
 /**
  * Active packages in display order, with "Sold out" from the backend's float.
  * Cached for a minute; placing an order re-checks price and availability, so
- * a stale list can't oversell. Throws if the backend can't be reached.
+ * a stale list can't oversell. If the backend can't be reached the list is
+ * empty for 30 seconds, so login and the shop still load (and a build
+ * doesn't need the backend).
  */
 export async function getPackages(): Promise<GamePackage[]> {
   "use cache"
   cacheTag(PACKAGES_TAG)
-  cacheLife("minutes")
   const res = await backend<{ packages: GamePackage[] }>("/packages", { anonymous: true })
-  if (!res.ok) throw new Error(`Couldn't load packages (${res.error}).`)
+  if (!res.ok) {
+    console.error(`[packages] couldn't load packages (${res.error})`)
+    // Short enough to retry soon, long enough to stay in prerendered pages.
+    cacheLife({ stale: 300, revalidate: 30, expire: 300 })
+    return []
+  }
+  cacheLife("minutes")
   return res.data.packages
 }
 

@@ -15,8 +15,11 @@ export type LimitCheck =
   | { status: "near"; message: string }
   | { status: "over"; message: string }
 
+const GENERIC_LIMIT = "This order is over your limit. Pick a smaller package, or try again tomorrow."
+
 /** What a cap means for the customer. `remainingKobo` (daily only) is what's left before this order. */
-export function overLimitMessage(cap: LimitCap, maxKobo: number, remainingKobo: number | null): string {
+export function overLimitMessage(cap: LimitCap | string, maxKobo: number, remainingKobo: number | null): string {
+  if (!Number.isFinite(maxKobo)) return GENERIC_LIMIT
   switch (cap) {
     case "first_order":
       return `First orders are capped at ${formatKobo(maxKobo)}. Pick a smaller package.`
@@ -26,6 +29,8 @@ export function overLimitMessage(cap: LimitCap, maxKobo: number, remainingKobo: 
       const left = remainingKobo && remainingKobo > 0 ? ` You have ${formatKobo(remainingKobo)} left today.` : ""
       return `This would take you past today's limit of ${formatKobo(maxKobo)}.${left} You can order again tomorrow, or pick a smaller package.`
     }
+    default:
+      return GENERIC_LIMIT
   }
 }
 
@@ -43,6 +48,7 @@ export async function checkOrderLimits(session: Session, packageId: string): Pro
   if (!res.ok) return { status: "ok" }
   const d = res.data
   if (d.status === "near") {
+    if (!Number.isFinite(d.remainingKobo) || !Number.isFinite(d.maxKobo)) return { status: "ok" }
     return { status: "near", message: `After this order you'll have ${formatKobo(d.remainingKobo)} left of today's ${formatKobo(d.maxKobo)} limit.` }
   }
   if (d.status === "over") return { status: "over", message: overLimitMessage(d.cap, d.maxKobo, d.remainingKobo ?? null) }

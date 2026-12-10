@@ -18,7 +18,7 @@ export async function OverviewPanel() {
       <AccountHeading title="Welcome back">
         Signed in as <span className="text-foreground">{email}</span>
       </AccountHeading>
-      <ActiveOrders orders={active.orders} />
+      <ActiveOrders orders={active.orders} total={active.total} />
       {lastPackage?.available && <BuyAgain pkg={lastPackage} />}
       <AccountLinks orderCount={latest.total} usernameCount={profile.usernames.length} />
     </div>

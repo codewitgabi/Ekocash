@@ -14,10 +14,10 @@ import { deleteSavedUsername, makeDefaultUsername } from "../actions"
 export function UsernameRow({ entry, isDefault }: { entry: SavedUsername; isDefault: boolean }) {
   const [pending, startTransition] = useTransition()
 
-  function run(action: () => Promise<void>, title: string) {
+  function run(action: () => Promise<string | null>, title: string) {
     startTransition(async () => {
-      await action()
-      toast.add({ title })
+      const error = await action()
+      toast.add({ title: error ?? title })
     })
   }
 

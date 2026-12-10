@@ -8,6 +8,7 @@ import { overLimitMessage } from "@/lib/buy/limits"
 import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { placeOrder as createOrder } from "@/lib/customer-orders"
 import { getPackage } from "@/lib/packages"
+import { PHONE_ERROR } from "@/lib/phone"
 
 export type ConfirmState = { error: string | null }
 
@@ -42,8 +43,12 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
     case "limit_exceeded":
       return { error: overLimitMessage(result.cap, result.maxKobo, result.remainingKobo) }
     case "invalid":
-      // The username step checks the same rules; go back so it can say what's wrong.
-      redirect(`/buy/${pkg.id}`)
+      // The backend refused a detail our own checks allowed: say which, and how to fix it.
+      if (result.fields.username) {
+        return { error: "That username can't be used. Edit it: 3 to 32 letters, numbers, dots, dashes or underscores." }
+      }
+      if (result.fields.phone) return { error: `${PHONE_ERROR} Edit it on the previous step.` }
+      return { error: "Something in your order details wasn't accepted. Edit them and try again." }
     case "blocked":
       return { error: "We can't take this order. If you think that's a mistake, contact support." }
     case "idempotency_conflict":

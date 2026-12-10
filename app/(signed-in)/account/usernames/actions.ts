@@ -3,7 +3,7 @@
 import { refresh } from "next/cache"
 
 import { requireBuyer } from "@/lib/auth/customer"
-import { addUsername, MAX_SAVED_USERNAMES, removeUsername, setDefaultUsername } from "@/lib/auth/profiles"
+import { addUsername, MAX_SAVED_USERNAMES, removeUsername, setDefaultUsername, type UsernameChange } from "@/lib/auth/profiles"
 import { normaliseUsername, USERNAME_LABEL_MAX as LABEL_MAX, usernameError } from "@/lib/username"
 
 const RETURN_TO = "/account/usernames"
@@ -40,28 +40,39 @@ export async function addSavedUsername(prev: AddUsernameState, formData: FormDat
         return { errors: { username: "You've already saved this username." }, savedCount: prev.savedCount }
       case "limit_reached":
         return { errors: {}, formError: LIMIT_MESSAGE, savedCount: prev.savedCount }
-      case "invalid":
-        return {
-          errors: {
-            ...(result.fields.username ? { username: usernameError(username) ?? "Use letters, numbers, dots, dashes and underscores only." } : {}),
-            ...(result.fields.label ? { label: `Keep the label to ${LABEL_MAX} characters or fewer.` } : {}),
-          },
-          savedCount: prev.savedCount,
+      case "unavailable":
+        return { errors: {}, formError: "We couldn't save it just now. Try again in a minute.", savedCount: prev.savedCount }
+      case "invalid": {
+        const errors: AddUsernameState["errors"] = {
+          ...(result.fields.username ? { username: usernameError(username) ?? "Use letters, numbers, dots, dashes and underscores only." } : {}),
+          ...(result.fields.label ? { label: `Keep the label to ${LABEL_MAX} characters or fewer.` } : {}),
         }
+        return Object.keys(errors).length
+          ? { errors, savedCount: prev.savedCount }
+          : { errors: {}, formError: "That username couldn't be saved. Check it and try again.", savedCount: prev.savedCount }
+      }
     }
   }
   refresh()
   return { errors: {}, savedCount: prev.savedCount + 1 }
 }
 
-export async function makeDefaultUsername(id: string) {
-  const { session } = await requireBuyer(RETURN_TO)
-  await setDefaultUsername(session, id)
-  refresh()
+/** null when it worked, otherwise a message to show. */
+function changeError(result: UsernameChange): string | null {
+  if (result === "ok") return null
+  return result === "not_found" ? "That username was already removed. The list has been updated." : "That didn't go through. Try again in a minute."
 }
 
-export async function deleteSavedUsername(id: string) {
+export async function makeDefaultUsername(id: string): Promise<string | null> {
   const { session } = await requireBuyer(RETURN_TO)
-  await removeUsername(session, id)
+  const result = await setDefaultUsername(session, id)
   refresh()
+  return changeError(result)
+}
+
+export async function deleteSavedUsername(id: string): Promise<string | null> {
+  const { session } = await requireBuyer(RETURN_TO)
+  const result = await removeUsername(session, id)
+  refresh()
+  return changeError(result)
 }

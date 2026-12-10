@@ -46,6 +46,8 @@ export async function startCardPayment(ref: string): Promise<CardPayment> {
 
 /** Cancels an unpaid order. Nothing has been charged at this point. */
 export async function cancelOrder(ref: string): Promise<{ error: string }> {
-  if ((await cancelMyOrder(await signedIn(ref), ref)) === "ok") redirect("/packages")
+  const result = await cancelMyOrder(await signedIn(ref), ref)
+  if (result === "ok") redirect("/packages")
+  if (result === "unavailable") return { error: "We couldn't cancel it just now. Try again in a minute." }
   return { error: "This order can't be cancelled now. If you've started a bank transfer, wait for it to confirm or for the account to expire." }
 }

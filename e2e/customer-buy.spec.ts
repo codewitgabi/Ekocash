@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test"
 
-import { payOrder, SKIP_CUSTOMER, signInCustomer, testEmail, waitForBotCheck } from "./helpers"
+import { payOrder, SKIP_CUSTOMER, SKIP_PAYMENT, signInCustomer, testEmail, waitForBotCheck } from "./helpers"
 
 test.skip(Boolean(SKIP_CUSTOMER), String(SKIP_CUSTOMER))
 
 test("a new customer logs in, buys a package and sees it paid", async ({ page, request }) => {
+  test.skip(Boolean(SKIP_PAYMENT), String(SKIP_PAYMENT))
   const email = testEmail("buyer")
   await signInCustomer(page, request, email, "/buy/starter")
   await expect(page).toHaveURL(/\/buy\/starter/)

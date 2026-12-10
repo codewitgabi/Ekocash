@@ -9,7 +9,7 @@ import { useOrderStatus } from "@/hooks/useOrderStatus"
 import type { PublicOrder } from "@/lib/order-types"
 
 /** Orders that aren't finished yet, each with a status chip that keeps itself current. */
-export function ActiveOrders({ orders }: { orders: PublicOrder[] }) {
+export function ActiveOrders({ orders, total = orders.length }: { orders: PublicOrder[]; total?: number }) {
   if (orders.length === 0) return null
 
   return (
@@ -22,6 +22,11 @@ export function ActiveOrders({ orders }: { orders: PublicOrder[] }) {
           <ActiveOrder key={order.ref} initial={order} />
         ))}
       </ul>
+      {total > orders.length && (
+        <Link href="/account/orders?filter=active" className="mt-4 inline-flex h-11 items-center text-sm font-medium text-link underline-offset-4 hover:underline">
+          See all {total} in progress
+        </Link>
+      )}
     </section>
   )
 }

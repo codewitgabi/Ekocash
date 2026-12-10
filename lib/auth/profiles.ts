@@ -116,7 +116,7 @@ export function savedUsernames(profile: Pick<Profile, "usernames" | "defaultUser
 
 export type AddUsernameResult =
   | { ok: true }
-  | { ok: false; reason: "duplicate" | "limit_reached" }
+  | { ok: false; reason: "duplicate" | "limit_reached" | "unavailable" }
   | { ok: false; reason: "invalid"; fields: { username?: string; label?: string } }
 
 /** Saves a username (the first one becomes the default). */
@@ -125,16 +125,18 @@ export async function addUsername(session: Session, username: string, label: str
   if (res.ok) return { ok: true }
   if (res.error === "duplicate" || res.error === "limit_reached") return { ok: false, reason: res.error }
   if (res.error === "validation_failed") return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as { username?: string; label?: string } }
-  return unavailable(res)
+  return { ok: false, reason: "unavailable" }
 }
+
+export type UsernameChange = "ok" | "not_found" | "unavailable"
 
 /** Deletes a saved username; if it was the default, the oldest remaining one becomes the default. */
-export async function removeUsername(session: Session, id: string): Promise<void> {
+export async function removeUsername(session: Session, id: string): Promise<UsernameChange> {
   const res = await backend(`/me/usernames/${encodeURIComponent(id)}`, { method: "DELETE", token: session.token })
-  if (!res.ok && res.error !== "not_found") unavailable(res)
+  return res.ok ? "ok" : res.error === "not_found" ? "not_found" : "unavailable"
 }
 
-export async function setDefaultUsername(session: Session, id: string): Promise<void> {
+export async function setDefaultUsername(session: Session, id: string): Promise<UsernameChange> {
   const res = await backend<UsernameDto>(`/me/usernames/${encodeURIComponent(id)}/default`, { method: "POST", token: session.token })
-  if (!res.ok && res.error !== "not_found") unavailable(res)
+  return res.ok ? "ok" : res.error === "not_found" ? "not_found" : "unavailable"
 }

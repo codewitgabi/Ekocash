@@ -88,7 +88,7 @@ export type OrderPage = { orders: PublicOrder[]; total: number; page: number; pa
 /** One page (20) of this customer's orders, newest first. */
 export async function listMyOrders(session: Session, filter: OrderFilter = "all", page = 1): Promise<OrderPage> {
   const res = await backend<{ orders: OrderDto[]; total: number; page: number; pageCount: number }>(
-    `/me/orders?filter=${filter}&page=${Math.max(1, Math.floor(page))}`,
+    `/me/orders?filter=${filter}&page=${Number.isSafeInteger(page) ? Math.min(Math.max(1, page), 10_000) : 1}`,
     { token: session.token }
   )
   if (!res.ok) return unavailable(res)
@@ -103,7 +103,7 @@ export type PlaceResult =
   | { ok: true; order: CustomerOrder }
   | { ok: false; reason: "profile_incomplete" | "blocked" | "package_unavailable" | "idempotency_conflict" }
   | { ok: false; reason: "ordering_closed"; reopensLabel: string | null }
-  | { ok: false; reason: "limit_exceeded"; cap: LimitCap; maxKobo: number; remainingKobo: number | null }
+  | { ok: false; reason: "limit_exceeded"; cap: LimitCap | string; maxKobo: number; remainingKobo: number | null }
   | { ok: false; reason: "invalid"; fields: { username?: string; phone?: string } }
 
 /** Creates the order at the server's price. The same key returns the same order, so a double tap is safe. */
@@ -131,8 +131,8 @@ export async function placeOrder(
       return {
         ok: false,
         reason: "limit_exceeded",
-        cap: res.cap as LimitCap,
-        maxKobo: Number(res.maxKobo),
+        cap: String(res.cap),
+        maxKobo: typeof res.maxKobo === "number" ? res.maxKobo : NaN,
         remainingKobo: typeof res.remainingKobo === "number" ? res.remainingKobo : null,
       }
     case "validation_failed":
@@ -173,11 +173,11 @@ export async function openBankTransfer(session: Session, ref: string): Promise<T
 }
 
 /** Cancels an unpaid order. Refused once paid, or while a transfer account is open. */
-export async function cancelMyOrder(session: Session, ref: string): Promise<"ok" | "not_cancellable"> {
+export async function cancelMyOrder(session: Session, ref: string): Promise<"ok" | "not_cancellable" | "unavailable"> {
   const res = await backend<{ order: OrderDto }>(orderPath(ref, "/cancel"), { method: "POST", token: session.token })
   if (res.ok) return "ok"
   if (res.error === "not_cancellable" || res.error === "not_found") return "not_cancellable"
-  return unavailable(res)
+  return "unavailable"
 }
 
 // ── Order links ─────────────────────────────────────────────────────────

@@ -222,6 +222,8 @@ async function route(req, res, url) {
       if (Object.keys(fields).length) return fail(res, 422, "validation_failed", { fields })
       const now = iso(Date.now())
       c.profile = { confirmedAdultAt: now, acceptedTermsAt: now, phone, marketingOptIn: false, deletionRequestedAt: null }
+      const first = String(body.firstUsername ?? "").trim().replace(/^@+/, "")
+      if (first) c.usernames.push({ id: id("un_"), username: first, label: null, isDefault: true, createdAt: now })
       return ok(res, 201, { profile: profileOut(c.profile) })
     }
     if (api === "/me" && m === "PATCH") {

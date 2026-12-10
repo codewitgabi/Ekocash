@@ -8,7 +8,6 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { getFloat, getLedger } from "@/lib/admin/float"
 import { requireStaff } from "@/lib/admin/session"
 import { formatUnits } from "@/lib/money"
-import { getSiteSettings } from "@/lib/settings"
 
 import { AddAccountDialog } from "./AddAccountDialog"
 import { LedgerTable } from "./LedgerTable"
@@ -22,9 +21,9 @@ export async function FloatLoader({ searchParams }: { searchParams: SearchParams
   await requireStaff(["admin"])
   const rawPage = (await searchParams).page
   const page = Number.parseInt(String(Array.isArray(rawPage) ? rawPage[0] : (rawPage ?? "1")), 10) || 1
-  const [settings, float, ledger] = await Promise.all([getSiteSettings(), getFloat(), getLedger(page)])
-  // The backend's level once the settings API sets it; until then the console's own setting.
-  const lowFloatUnits = float.lowFloatUnits ?? settings.lowFloatUnits
+  const [float, ledger] = await Promise.all([getFloat(), getLedger(page)])
+  // null until an admin saves Operations in Settings; then nothing is marked low.
+  const lowFloatUnits = float.lowFloatUnits
   const accounts = float.accounts
   const options = accounts.map((a) => ({ id: a.id, label: a.label }))
 
@@ -32,7 +31,11 @@ export async function FloatLoader({ searchParams }: { searchParams: SearchParams
     <div className="flex flex-col gap-6 p-4 sm:p-6">
       <PageHeader
         title="Float"
-        description={`Game cash on hand. Accounts with less than ${formatUnits(lowFloatUnits)} available are marked low.`}
+        description={
+          lowFloatUnits === null
+            ? "Game cash on hand. Set a low-float warning in Settings › Operations to mark accounts running low."
+            : `Game cash on hand. Accounts with less than ${formatUnits(lowFloatUnits)} available are marked low.`
+        }
         actions={
           accounts.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -49,7 +52,7 @@ export async function FloatLoader({ searchParams }: { searchParams: SearchParams
             <FloatAccountCard
               key={account.id}
               account={account}
-              lowUnits={lowFloatUnits}
+              lowUnits={lowFloatUnits ?? 0}
               action={<ReconcileDialog account={account} />}
             />
           ))}

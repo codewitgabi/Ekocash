@@ -1,13 +1,12 @@
 "use server"
 
-import { refresh, updateTag } from "next/cache"
+import { refresh } from "next/cache"
 
-import { recordAudit } from "@/lib/admin/audit"
 import { requireStaff } from "@/lib/admin/session"
-import { formatClockLabel } from "@/lib/dates"
+import { movePackage, saveContent as putContent, saveLimits as putLimits, saveOperations as putOperations, savePackage, type SaveResult } from "@/lib/admin/settings"
 import { formatKobo, formatUnits } from "@/lib/money"
-import { movePackage, savePackage, type PackageTag } from "@/lib/packages"
-import { changeSiteSettings, getSiteSettings, SETTINGS_TAG, type OrderLimits } from "@/lib/settings"
+import type { PackageTag } from "@/lib/packages"
+import type { OrderLimits } from "@/lib/settings"
 
 export type SettingsState = { error: string | null; field?: string; done: number }
 
@@ -59,29 +58,80 @@ function text(formData: FormData, name: string, label: string, max: number, opti
   return value
 }
 
-type Change = { summary: string; detail?: Record<string, unknown> } | null
+/** How each backend field is named in the form, and what to call it in a message. */
+const FIELDS: Record<string, { form: string; label: string; max?: number }> = {
+  name: { form: "name", label: "name", max: 30 },
+  units: { form: "units", label: "Game Naira amount" },
+  priceKobo: { form: "price", label: "price" },
+  tag: { form: "tag", label: "label" },
+  active: { form: "active", label: "show in the shop" },
+  firstOrderMaxKobo: { form: "firstOrderMax", label: "first-order cap" },
+  perOrderMaxKobo: { form: "perOrderMax", label: "per-order cap" },
+  dailyMaxKobo: { form: "dailyMax", label: "daily cap" },
+  reviewOverKobo: { form: "reviewOver", label: "review threshold" },
+  velocity: { form: "velocityOrders", label: "velocity rule" },
+  opensAt: { form: "opensAt", label: "opening time" },
+  closesAt: { form: "closesAt", label: "closing time" },
+  lowFloatUnits: { form: "lowFloatUnits", label: "low-float warning level" },
+  deliveryPromise: { form: "deliveryPromise", label: "delivery promise", max: 200 },
+  registeredName: { form: "registeredName", label: "registered business name", max: 120 },
+  cacNo: { form: "cacNo", label: "CAC number" },
+  supportEmail: { form: "supportEmail", label: "support email", max: 120 },
+  supportReplyTime: { form: "supportReplyTime", label: "reply time", max: 80 },
+  notice: { form: "notice", label: "banner message", max: 160 },
+}
 
-/** Validates, saves and records one section. Turns validation errors into form state. */
-async function save(prev: SettingsState, run: (staff: Awaited<ReturnType<typeof requireStaff>>) => Promise<Change>): Promise<SettingsState> {
-  const staff = await requireStaff(["admin"])
-  try {
-    const change = await run(staff)
-    if (change) recordAudit({ actor: { id: staff.id, name: staff.name }, action: "settings.changed", ...change })
-    refresh()
-    return { error: null, done: prev.done + 1 }
-  } catch (error) {
-    if (error instanceof Invalid) return { error: error.message, field: error.field, done: prev.done }
-    throw error
+const SPECIAL: Record<string, string> = {
+  above_per_order: "The first-order cap can't be higher than the per-order cap.",
+  above_daily: "The per-order cap can't be higher than the daily cap.",
+  incomplete: "Fill in both the number of orders and the hours, or leave both blank.",
+  before_opening: "Closing time must be later than opening time on the same day.",
+}
+
+/** The backend's first refusal, as a message on the right field. */
+function refusal(result: Exclude<SaveResult, { ok: true }>): Invalid {
+  switch (result.reason) {
+    case "duplicate_name":
+      return new Invalid("Another package already has that name.", "name")
+    case "not_found":
+      return new Invalid("That package doesn't exist any more. Reload the page.", "name")
+    case "cannot_move":
+      return new Invalid("It can't move any further.", "name")
+    case "unavailable":
+      return new Invalid("That didn't save. Try again in a moment.", "")
+    case "invalid": {
+      const [key, code] = Object.entries(result.fields)[0] ?? ["", "invalid"]
+      const field = FIELDS[key] ?? { form: key, label: "value" }
+      const message =
+        SPECIAL[code] ??
+        (code === "required"
+          ? `Enter the ${field.label}.`
+          : code === "too_long"
+            ? `Keep the ${field.label} under ${field.max ?? 200} characters.`
+            : code === "out_of_range"
+              ? `The ${field.label} is outside the allowed range.`
+              : `Check the ${field.label}.`)
+      return new Invalid(message, field.form)
+    }
   }
 }
 
-/** "Limits: changed daily cap, review threshold" with each value before and after, or null if nothing changed. */
-function changes(section: string, before: Record<string, unknown>, after: Record<string, unknown>, labels: Record<string, string>): Change {
-  const changed = Object.keys(labels).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
-  if (changed.length === 0) return null
-  return {
-    summary: `${section}: changed ${changed.map((key) => labels[key]).join(", ")}`,
-    detail: Object.fromEntries(changed.map((key) => [key, { from: before[key] ?? null, to: after[key] ?? null }])),
+/** Saves to the backend; a refusal becomes a field error. */
+async function sent(result: Promise<SaveResult>): Promise<void> {
+  const r = await result
+  if (!r.ok) throw refusal(r)
+}
+
+/** Validates, saves, and turns any refusal into form state. The backend records the change. */
+async function save(prev: SettingsState, run: () => Promise<void>): Promise<SettingsState> {
+  await requireStaff(["admin"])
+  try {
+    await run()
+    refresh()
+    return { error: null, done: prev.done + 1 }
+  } catch (error) {
+    if (error instanceof Invalid) return { error: error.message, field: error.field || undefined, done: prev.done }
+    throw error
   }
 }
 
@@ -97,22 +147,15 @@ export async function savePackageAction(id: string | null, prev: SettingsState, 
     const tag = str(formData, "tag") as PackageTag | ""
     if (!TAGS.includes(tag)) throw new Invalid("Choose a label from the list.", "tag")
     const active = formData.get("active") === "on"
-
-    const result = savePackage(id, { name, units, priceKobo, tag: tag || null, active })
-    if (result === "duplicate_name") throw new Invalid("Another package already has that name.", "name")
-    if (result === "not_found") throw new Invalid("That package doesn't exist any more. Reload the page.", "name")
-    return {
-      summary: id
-        ? `Packages: updated ${name} (${formatUnits(units)} for ${formatKobo(priceKobo)}${active ? "" : ", hidden"})`
-        : `Packages: added ${name} (${formatUnits(units)} for ${formatKobo(priceKobo)})`,
-      detail: { packageId: id, name, units, priceKobo, tag: tag || null, active },
-    }
+    await sent(savePackage(id, { name, units, priceKobo, tag: tag || null, active }))
   })
 }
 
-export async function movePackageAction(id: string, direction: "up" | "down") {
+/** Moves a package one place. The arrows are disabled at each end, so a refusal just shows the current order. */
+export async function movePackageAction(id: string, direction: "up" | "down"): Promise<void> {
   await requireStaff(["admin"])
-  if (movePackage(id, direction)) refresh()
+  await movePackage(id, direction)
+  refresh()
 }
 
 // ── Limits ──────────────────────────────────────────────────────────────
@@ -137,17 +180,7 @@ export async function saveLimits(prev: SettingsState, formData: FormData) {
     if (limits.perOrderMaxKobo && limits.dailyMaxKobo && limits.perOrderMaxKobo > limits.dailyMaxKobo) {
       throw new Invalid("The per-order cap can't be higher than the daily cap.", "perOrderMax")
     }
-
-    const before = (await getSiteSettings()).limits
-    changeSiteSettings({ limits })
-    updateTag(SETTINGS_TAG)
-    return changes("Limits", before, limits, {
-      firstOrderMaxKobo: "first-order cap",
-      perOrderMaxKobo: "per-order cap",
-      dailyMaxKobo: "daily cap",
-      reviewOverKobo: "review threshold",
-      velocity: "velocity rule",
-    })
+    await sent(putLimits(limits))
   })
 }
 
@@ -162,23 +195,14 @@ export async function saveOperations(prev: SettingsState, formData: FormData) {
     if (!HHMM.test(opensAt)) throw new Invalid("Enter the opening time.", "opensAt")
     if (!HHMM.test(closesAt)) throw new Invalid("Enter the closing time.", "closesAt")
     if (closesAt <= opensAt) throw new Invalid("Closing time must be later than opening time on the same day.", "closesAt")
-
-    const after = {
-      opensAt,
-      closesAt,
-      hoursLabel: `${formatClockLabel(opensAt)} – ${formatClockLabel(closesAt)} daily`,
-      lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS * 10)!,
-      deliveryPromise: text(formData, "deliveryPromise", "delivery promise", 200),
-    }
-    const before = await getSiteSettings()
-    changeSiteSettings(after)
-    updateTag(SETTINGS_TAG)
-    return changes("Operations", before, after, {
-      opensAt: "opening time",
-      closesAt: "closing time",
-      lowFloatUnits: "low-float warning",
-      deliveryPromise: "delivery promise",
-    })
+    await sent(
+      putOperations({
+        opensAt,
+        closesAt,
+        lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS * 10)!,
+        deliveryPromise: text(formData, "deliveryPromise", "delivery promise", 200),
+      })
+    )
   })
 }
 
@@ -190,24 +214,15 @@ export async function saveContent(prev: SettingsState, formData: FormData) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) throw new Invalid("Enter a valid support email, like help@example.com.", "supportEmail")
     const cacNo = text(formData, "cacNo", "CAC number", 20).toUpperCase()
     if (!/^(RC|BN|IT)?\s?\d{4,10}$/.test(cacNo)) throw new Invalid("Enter the CAC number as it appears on the certificate, like RC 1234567.", "cacNo")
-
     const notice = text(formData, "notice", "banner message", 160, true)
-    const after = {
-      registeredName: text(formData, "registeredName", "registered business name", 120),
-      cacNo,
-      supportEmail,
-      supportReplyTime: text(formData, "supportReplyTime", "reply time", 80),
-      notice: notice || null,
-    }
-    const before = await getSiteSettings()
-    changeSiteSettings(after)
-    updateTag(SETTINGS_TAG)
-    return changes("Content", before, after, {
-      registeredName: "registered name",
-      cacNo: "CAC number",
-      supportEmail: "support email",
-      supportReplyTime: "reply time",
-      notice: "banner message",
-    })
+    await sent(
+      putContent({
+        registeredName: text(formData, "registeredName", "registered business name", 120),
+        cacNo,
+        supportEmail,
+        supportReplyTime: text(formData, "supportReplyTime", "reply time", 80),
+        notice: notice || null,
+      })
+    )
   })
 }

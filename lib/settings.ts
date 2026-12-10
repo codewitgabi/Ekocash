@@ -1,21 +1,25 @@
-import { cacheTag } from "next/cache"
+import { cacheLife, cacheTag } from "next/cache"
+
+import { backend } from "@/lib/backend"
 
 /**
- * Site settings and content (admin settings / content table).
- *
- * Fixture until the settings API is connected: replace the body of getSiteSettings() with the settings
- * API call. Bracketed values are placeholders the admin fills in; never
- * hard-code real values here.
+ * Site settings and content, from the backend (SETTINGS_API_HANDOFF.md).
+ * The shop reads the public part (GET /settings); the console reads the
+ * staff part (getAdminSettings in lib/admin/settings.ts).
  */
 
-/** Order caps in kobo. null = no cap set, so nothing is shown or enforced. */
-export type OrderLimits = {
+/** The caps customers see, in kobo. null = no cap. */
+export type PublicLimits = {
   firstOrderMaxKobo: number | null
   perOrderMaxKobo: number | null
   dailyMaxKobo: number | null
-  /** Paid orders above this are held for review (backend). */
+}
+
+/** Every limit, as admins edit them. */
+export type OrderLimits = PublicLimits & {
+  /** Paid orders above this are held for review. */
   reviewOverKobo: number | null
-  /** More than `maxOrders` paid orders within `perHours` are held for review (backend). */
+  /** More than `maxOrders` paid orders within `perHours` are held for review. */
   velocity: { maxOrders: number; perHours: number } | null
 }
 
@@ -26,7 +30,7 @@ export type OrderLimits = {
  */
 export type ShopClosure = {
   /** Shown to customers, e.g. "Monday at 9am". */
-  reopensLabel: string
+  reopensLabel: string | null
   ordering: "queue" | "block"
 }
 
@@ -34,64 +38,84 @@ export type SiteSettings = {
   brandName: string
   /** The game the cash is for (shown in confirmations, never as our brand). */
   gameName: string
+  /** These four show a bracketed placeholder until an admin sets them; the console warns until then. */
   registeredName: string
   cacNo: string
   supportEmail: string
-  /** How soon support replies, e.g. "within 2 hours during delivery hours". */
+  /** How soon support replies, e.g. "within 2 hours". */
   supportReplyTime: string
-  /** Human label for delivery hours, e.g. "9am – 9pm daily". */
+  /** Built by the backend, e.g. "9am – 9pm daily". */
   hoursLabel: string
   /** 24h "HH:mm" in Africa/Lagos time. */
   opensAt: string
   closesAt: string
-  /** Only set once real delivery data exists (from reports). */
+  /** Median paid → delivered over 30 days; null until there's enough data. */
   averageDeliveryMinutes: number | null
   /** Optional banner shown above every shop page. */
   notice: string | null
   /** Under the delivery hours on the home page. */
   deliveryPromise: string
-  limits: OrderLimits
-  /** Warn staff when a float account has less than this available. */
-  lowFloatUnits: number
+  limits: PublicLimits
   /** null while the shop is open. */
   closure: ShopClosure | null
 }
 
-const FIXTURE: SiteSettings = {
-  brandName: "Ekocash",
-  gameName: "Lagos Life",
+/** Shown where a content field isn't set yet. The console's Content tab recognises these. */
+export const CONTENT_PLACEHOLDERS = {
   registeredName: "[REGISTERED NAME]",
   cacNo: "[CAC_NO]",
   supportEmail: "[SUPPORT_EMAIL]",
   supportReplyTime: "[REPLY_TIME]",
-  hoursLabel: "[HOURS]",
+} as const
+
+/** What the backend uses until an admin saves; also the fallback if it can't be reached. */
+const DEFAULTS: SiteSettings = {
+  brandName: "Ekocash",
+  gameName: "Lagos Life",
+  ...CONTENT_PLACEHOLDERS,
+  hoursLabel: "9am – 9pm daily",
   opensAt: "09:00",
   closesAt: "21:00",
   averageDeliveryMinutes: null,
   notice: null,
-  deliveryPromise: "Orders placed outside these hours are delivered as soon as we open. Your order page always shows where things stand.",
-  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
-  lowFloatUnits: 200_000,
+  deliveryPromise: "Orders placed outside these hours are delivered as soon as we open.",
+  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null },
   closure: null,
 }
 
-/** Cache tag for the settings; updateTag() it after changing them. */
+/** The backend's JSON: the four content fields are null until set. */
+export type SettingsDto = Omit<SiteSettings, keyof typeof CONTENT_PLACEHOLDERS> & {
+  [K in keyof typeof CONTENT_PLACEHOLDERS]: string | null
+}
+
+export function withPlaceholders<T extends SettingsDto>(d: T): Omit<T, keyof typeof CONTENT_PLACEHOLDERS> & Pick<SiteSettings, keyof typeof CONTENT_PLACEHOLDERS> {
+  return {
+    ...d,
+    registeredName: d.registeredName ?? CONTENT_PLACEHOLDERS.registeredName,
+    cacNo: d.cacNo ?? CONTENT_PLACEHOLDERS.cacNo,
+    supportEmail: d.supportEmail ?? CONTENT_PLACEHOLDERS.supportEmail,
+    supportReplyTime: d.supportReplyTime ?? CONTENT_PLACEHOLDERS.supportReplyTime,
+  }
+}
+
+/** Cache tag for the settings; updateTag() it after an admin saves. */
 export const SETTINGS_TAG = "site-settings"
 
-/** Server memory until the settings API is connected; resets on restart. */
-const store = ((globalThis as { __ekSettings?: SiteSettings }).__ekSettings ??= { ...FIXTURE })
-// Settings kept across a dev reload may predate newer fields.
-store.lowFloatUnits ??= FIXTURE.lowFloatUnits
-store.deliveryPromise ??= FIXTURE.deliveryPromise
-store.limits = { ...FIXTURE.limits, ...store.limits }
-
+/**
+ * The public settings, cached for a minute (and cleared when an admin saves
+ * through the console). If the backend can't be reached, the defaults are
+ * used for 30 seconds so every page still loads; the backend still refuses
+ * orders while the shop is closed.
+ */
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache"
   cacheTag(SETTINGS_TAG)
-  return { ...store }
-}
-
-/** Server only. Call updateTag(SETTINGS_TAG) afterwards. */
-export function changeSiteSettings(change: Partial<SiteSettings>) {
-  Object.assign(store, change)
+  const res = await backend<SettingsDto>("/settings", { anonymous: true })
+  if (!res.ok) {
+    console.error(`[settings] couldn't load settings (${res.error})`)
+    cacheLife({ stale: 300, revalidate: 30, expire: 300 })
+    return DEFAULTS
+  }
+  cacheLife("minutes")
+  return withPlaceholders(res.data)
 }

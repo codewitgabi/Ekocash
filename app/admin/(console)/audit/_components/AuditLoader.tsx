@@ -4,32 +4,22 @@ import { ChevronLeftIcon, ChevronRightIcon, ScrollTextIcon } from "lucide-react"
 import { PageHeader } from "@/components/admin/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { auditActions, auditActors, searchAudit } from "@/lib/admin/audit"
-import { AUDIT_PAGE_SIZE, auditQuery, parseAuditFilters } from "@/lib/admin/audit-filters"
+import { getAuditPage } from "@/lib/admin/audit"
+import { auditQuery, parseAuditFilters } from "@/lib/admin/audit-filters"
 import { requireStaff } from "@/lib/admin/session"
-import { lagosDayStart } from "@/lib/dates"
 
 import { AuditFilterForm } from "./AuditFilterForm"
 import { AuditTable } from "./AuditTable"
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
-const DAY_MS = 24 * 60 * 60_000
-
 /** Read-only log of every staff and system action. Admins only. */
 export async function AuditLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const filters = parseAuditFilters(await searchParams)
-  const matches = searchAudit({
-    actor: filters.actor,
-    action: filters.action,
-    orderRef: filters.order,
-    from: filters.from ? lagosDayStart(filters.from) : null,
-    to: filters.to ? lagosDayStart(filters.to) + DAY_MS : null,
-  })
-  const pageCount = Math.max(1, Math.ceil(matches.length / AUDIT_PAGE_SIZE))
-  const page = Math.min(filters.page, pageCount)
-  const entries = matches.slice((page - 1) * AUDIT_PAGE_SIZE, page * AUDIT_PAGE_SIZE)
+  const result = await getAuditPage({ actor: filters.actor, action: filters.action, orderRef: filters.order, from: filters.from, to: filters.to, page: filters.page })
+  if (!result) return <AuditNotConnected />
+  const { entries, total, page, pageCount, actors, actions } = result
   const filtered = auditQuery({ ...filters, page: 1 }) !== ""
   const step = buttonVariants({ variant: "outline", size: "sm" })
 
@@ -37,10 +27,10 @@ export async function AuditLoader({ searchParams }: { searchParams: SearchParams
     <div className="flex flex-col gap-4 p-4 sm:p-6">
       <PageHeader
         title="Audit log"
-        description={`${matches.length} ${matches.length === 1 ? "entry" : "entries"}${filtered ? " match" : ""}. Read-only: entries can't be changed or removed.`}
+        description={`${total} ${total === 1 ? "entry" : "entries"}${filtered ? " match" : ""}. Read-only: entries can't be changed or removed.`}
       />
 
-      <AuditFilterForm key={auditQuery({ ...filters, page: 1 })} filters={filters} actors={auditActors()} actions={auditActions()} />
+      <AuditFilterForm key={auditQuery({ ...filters, page: 1 })} filters={filters} actors={actors} actions={actions} />
 
       {entries.length > 0 ? (
         <>
@@ -80,6 +70,27 @@ export async function AuditLoader({ searchParams }: { searchParams: SearchParams
           </EmptyHeader>
         </Empty>
       )}
+    </div>
+  )
+}
+
+/** Until the backend's audit endpoint is connected: say so, and where entries show meanwhile. */
+function AuditNotConnected() {
+  return (
+    <div className="flex flex-col gap-4 p-4 sm:p-6">
+      <PageHeader title="Audit log" description="Every staff and system action. Read-only." />
+      <Empty className="rounded-lg border py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ScrollTextIcon />
+          </EmptyMedia>
+          <EmptyTitle>The full log isn&apos;t available yet</EmptyTitle>
+          <EmptyDescription>
+            Every action is being recorded, but searching the whole log isn&apos;t connected yet. Meanwhile, each order&apos;s page shows its
+            own history, and the overview shows the latest activity.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     </div>
   )
 }

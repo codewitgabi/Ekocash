@@ -1,31 +1,41 @@
 import "server-only"
 
-import { randomInt } from "node:crypto"
-
+import { peekSession } from "@/lib/auth/session"
+import { backend } from "@/lib/backend"
 import type { SupportTopic } from "@/lib/support-topics"
 
 /**
- * Support tickets. Kept in server memory until the backend's support
- * endpoint exists (it will store the ticket and email the team and the
- * customer), so they reset when the server restarts.
+ * Support messages (SETTINGS_API_HANDOFF.md, "Support messages"). The backend
+ * checks the bot test, stores the ticket, emails the team (reply-to the
+ * customer) and sends the customer an acknowledgement.
  */
 
-export type SupportTicket = {
-  id: string
-  email: string
-  orderRef: string | null
-  topic: SupportTopic
-  message: string
-  createdAt: number
-}
+export type TicketResult =
+  | { ok: true; ticketId: string }
+  | { ok: false; reason: "bot_check" | "unavailable" }
+  | { ok: false; reason: "too_soon"; retryInSeconds: number }
+  | { ok: false; reason: "invalid"; fields: Partial<Record<"email" | "orderRef" | "topic" | "message", string>> }
 
-const store: Map<string, SupportTicket> = ((globalThis as { __ekTickets?: Map<string, SupportTicket> }).__ekTickets ??= new Map())
-
-export function createTicket(input: Omit<SupportTicket, "id" | "createdAt">): SupportTicket {
-  let id: string
-  do id = `T-${randomInt(100000, 1000000)}`
-  while (store.has(id))
-  const ticket = { ...input, id, createdAt: Date.now() }
-  store.set(id, ticket)
-  return ticket
+export async function createTicket(
+  input: { email: string; orderRef: string | null; topic: SupportTopic; message: string },
+  turnstileToken: string | null
+): Promise<TicketResult> {
+  // Linked to the account when signed in; the backend ignores a stale token.
+  const session = await peekSession()
+  const res = await backend<{ ticketId: string }>("/support/messages", {
+    method: "POST",
+    token: session?.token,
+    body: { ...input, ...(turnstileToken ? { turnstileToken } : {}) },
+  })
+  if (res.ok) return { ok: true, ticketId: res.data.ticketId }
+  switch (res.error) {
+    case "bot_check_failed":
+      return { ok: false, reason: "bot_check" }
+    case "too_soon":
+      return { ok: false, reason: "too_soon", retryInSeconds: Number(res.retryInSeconds) || 60 }
+    case "validation_failed":
+      return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as Record<string, string> }
+    default:
+      return { ok: false, reason: "unavailable" }
+  }
 }

@@ -1,7 +1,6 @@
 import { PageHeader } from "@/components/admin/PageHeader"
 import { requireStaff } from "@/lib/admin/session"
-import { storedPackages } from "@/lib/packages"
-import { getSiteSettings } from "@/lib/settings"
+import { getAdminPackages, getAdminSettings } from "@/lib/admin/settings"
 
 import { ShopStatusCard } from "../../_components/ShopStatusCard"
 import { ContentForm } from "./ContentForm"
@@ -17,7 +16,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 export async function SettingsLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const initial = parseSettingsTab((await searchParams).tab)
-  const settings = await getSiteSettings()
+  const [settings, packages] = await Promise.all([getAdminSettings(), getAdminPackages()])
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
@@ -25,7 +24,7 @@ export async function SettingsLoader({ searchParams }: { searchParams: SearchPar
       <SettingsTabs
         initial={initial}
         panels={{
-          packages: <PackagesSection packages={storedPackages()} />,
+          packages: <PackagesSection packages={packages} />,
           limits: <LimitsForm limits={settings.limits} />,
           operations: (
             <div className="flex flex-col gap-4">

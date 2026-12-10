@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { saveOperations } from "../actions"
 import { SettingsField, formLevelError, useSettingsForm } from "./form-helpers"
 
-type Values = { opensAt: string; closesAt: string; lowFloatUnits: number; deliveryPromise: string }
+type Values = { opensAt: string; closesAt: string; lowFloatUnits: number | null; deliveryPromise: string }
 
 /** Delivery hours, the low-float warning, and the delivery promise on the home page. */
 export function OperationsForm({ values }: { values: Values }) {
@@ -31,7 +31,7 @@ export function OperationsForm({ values }: { values: Values }) {
       </FieldSet>
 
       <SettingsField name="lowFloatUnits" label="Low-float warning below" hint="Game Naira available in one account. Its card is marked low on the overview and the float page." state={state}>
-        <Input {...inputProps("lowFloatUnits", true)} defaultValue={values.lowFloatUnits.toLocaleString("en-NG")} inputMode="numeric" autoComplete="off" className="data sm:max-w-56" />
+        <Input {...inputProps("lowFloatUnits", true)} defaultValue={values.lowFloatUnits?.toLocaleString("en-NG") ?? ""} inputMode="numeric" autoComplete="off" className="data sm:max-w-56" />
       </SettingsField>
 
       <SettingsField name="deliveryPromise" label="Delivery promise" hint="Under the delivery hours on the home page. Keep it to what you can always do." state={state}>

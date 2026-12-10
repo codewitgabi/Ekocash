@@ -1,10 +1,10 @@
 import { AtSignIcon, CalendarClockIcon, CircleUserRoundIcon, ReceiptIcon, ShieldCheckIcon } from "lucide-react"
 
 import { formatKobo } from "@/lib/money"
-import type { OrderLimits } from "@/lib/settings"
+import type { PublicLimits } from "@/lib/settings"
 
 /** Order caps (only the ones that are set) and the house rules. */
-export function LimitsStrip({ limits }: { limits: OrderLimits }) {
+export function LimitsStrip({ limits }: { limits: PublicLimits }) {
   const rules = [
     limits.perOrderMaxKobo !== null && { icon: ReceiptIcon, text: `Up to ${formatKobo(limits.perOrderMaxKobo)} per order` },
     limits.dailyMaxKobo !== null && { icon: CalendarClockIcon, text: `Up to ${formatKobo(limits.dailyMaxKobo)} per day` },

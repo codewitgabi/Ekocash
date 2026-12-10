@@ -33,6 +33,14 @@ const PACKAGES = [
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const newRef = () => "EK-" + Array.from({ length: 6 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join("")
 const idempotency = new Map() // key → { body, ref }
+const settings = {
+  brandName: "Ekocash", gameName: "Lagos Life", registeredName: null, cacNo: null, supportEmail: null, supportReplyTime: null,
+  opensAt: "09:00", closesAt: "21:00", hoursLabel: "9am – 9pm daily", averageDeliveryMinutes: null, notice: null,
+  deliveryPromise: "Orders placed outside these hours are delivered as soon as we open.",
+  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
+  lowFloatUnits: null, closure: null,
+}
+const publicSettings = () => ({ ...settings, lowFloatUnits: undefined, limits: { firstOrderMaxKobo: settings.limits.firstOrderMaxKobo, perOrderMaxKobo: settings.limits.perOrderMaxKobo, dailyMaxKobo: settings.limits.dailyMaxKobo } })
 const customerSessions = new Map() // token → { email, expiresAt }
 const staff = new Map() // id → { id, name, email, role, password, totp, pendingTotp, backup[], active, lastStep, codeFails, codeLockedUntil, pwFails, pwLockedUntil }
 const signIns = new Map() // signInId → { staffId, expiresAt, setupConfirmed, done }
@@ -296,8 +304,15 @@ async function route(req, res, url) {
     }
   }
 
+  // Settings and support
+  if (api === "/settings" && m === "GET") return ok(res, 200, publicSettings())
+  if (api === "/support/messages" && m === "POST") {
+    if (String(body.message ?? "").trim().length < 10) return fail(res, 422, "validation_failed", { fields: { message: "too_short" } })
+    return ok(res, 201, { ticketId: `T-${randomInt(100000, 999999)}` })
+  }
+
   // Packages and orders
-  if (api === "/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES })
+  if (api === "/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.filter((x) => x.active !== false) })
   if (api === "/orders/track-link" && m === "POST") return send(res, 202)
   if (api === "/orders" && m === "POST") {
     const s = customerFrom(req)
@@ -531,6 +546,22 @@ async function route(req, res, url) {
       }))
       return ok(res, 200, { items, count: items.length })
     }
+    if (api === "/admin/settings" && m === "GET") return ok(res, 200, settings)
+    let sm
+    if ((sm = api.match(/^\/admin\/settings\/(limits|operations|content)$/)) && m === "PUT") {
+      if (sm[1] === "limits") settings.limits = body
+      else Object.assign(settings, body)
+      return ok(res, 200, settings)
+    }
+    if (api === "/admin/shop/close" && m === "POST") {
+      settings.closure = { reopensLabel: body.reopensLabel, ordering: body.ordering }
+      return ok(res, 200, { closure: settings.closure })
+    }
+    if (api === "/admin/shop/open" && m === "POST") {
+      settings.closure = null
+      return ok(res, 200, { closure: null })
+    }
+    if (api === "/admin/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.map((x) => ({ id: x.id, name: x.name, units: x.units, priceKobo: x.priceKobo, tag: x.tag, active: x.active !== false })) })
     if (api === "/admin/refunds" && m === "GET") return ok(res, 200, { orders: [], counts: { pending: 0, refunded: 0, disputed: 0 } })
     if (api === "/admin/float" && m === "GET") return ok(res, 200, { accounts: [], lowFloatUnits: null })
     if (api === "/admin/overview" && m === "GET") {

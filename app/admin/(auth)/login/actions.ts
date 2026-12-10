@@ -22,11 +22,12 @@ export async function staffLogin(prev: StaffLoginState, formData: FormData): Pro
 
   if (!isEmail(email)) return fail("Enter your work email address.", "email")
   if (!password) return fail("Enter your password.", "password")
-  if (!(await verifyTurnstile(formData.get("cf-turnstile-response")))) {
+  const token = formData.get("cf-turnstile-response")
+  if (!(await verifyTurnstile(token))) {
     return fail("We couldn't complete the security check. Wait for it to finish, then press Continue.")
   }
 
-  const result = await checkPassword(email, password)
+  const result = await checkPassword(email, password, typeof token === "string" && token ? token : null)
   if (!result.ok) {
     return fail(
       result.reason === "locked"

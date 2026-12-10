@@ -1,12 +1,11 @@
-import { cacheLife, cacheTag, updateTag } from "next/cache"
+import { cacheLife, cacheTag } from "next/cache"
 
 import { backend } from "@/lib/backend"
 
 /**
  * Game cash packages. The shop reads them from the backend (GET /packages,
- * see ORDERS_API_HANDOFF.md); prices are in kobo. The admin editing below
- * still works on a local list until the settings API exists, so edits made
- * in Settings don't reach the shop yet.
+ * see ORDERS_API_HANDOFF.md); prices are in kobo. Admins edit them through
+ * lib/admin/settings.ts; each save clears the cached list.
  */
 
 export type PackageTag = "popular" | "best-value"
@@ -29,15 +28,6 @@ export type StoredPackage = Omit<GamePackage, "available"> & {
 
 /** Cache tag for the shop's package list; updateTag() it when availability or packages change. */
 export const PACKAGES_TAG = "packages"
-
-const FIXTURE: StoredPackage[] = [
-  { id: "regular", name: "Regular", units: 25_000, priceKobo: 600_000, tag: "popular", active: true },
-  { id: "big", name: "Big", units: 50_000, priceKobo: 1_100_000, tag: "best-value", active: true },
-  { id: "starter", name: "Starter", units: 10_000, priceKobo: 250_000, tag: null, active: true },
-  { id: "mega", name: "Mega", units: 100_000, priceKobo: 2_150_000, tag: null, active: true },
-]
-
-const store: StoredPackage[] = ((globalThis as { __ekPackages?: StoredPackage[] }).__ekPackages ??= FIXTURE.map((p) => ({ ...p })))
 
 /**
  * Active packages in display order, with "Sold out" from the backend's float.
@@ -68,51 +58,4 @@ export async function getPackage(id: string): Promise<GamePackage | null> {
 /** Price per 1,000 Game Naira, in kobo, for comparing packages. */
 export function koboPerThousand(pkg: Pick<GamePackage, "priceKobo" | "units">): number {
   return Math.round((pkg.priceKobo * 1000) / pkg.units)
-}
-
-// ── Admin (server actions only) ─────────────────────────────────────────
-
-/** Every package, active or not, in display order. */
-export function storedPackages(): StoredPackage[] {
-  return store.map((pkg) => ({ ...pkg }))
-}
-
-/** "Mega Pack!" → "mega-pack", made unique. Ids are in buy links, so they never change. */
-function newId(name: string): string {
-  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "package"
-  let id = base
-  for (let n = 2; store.some((pkg) => pkg.id === id); n++) id = `${base}-${n}`
-  return id
-}
-
-export type PackageInput = Omit<StoredPackage, "id">
-
-/**
- * Adds (no id) or updates a package. A tag moves to this package from any
- * other, so only one is "Popular" and one "Best value". Orders already
- * placed keep the price they were placed at.
- */
-export function savePackage(id: string | null, input: PackageInput): "ok" | "not_found" | "duplicate_name" {
-  if (store.some((pkg) => pkg.id !== id && pkg.name.toLowerCase() === input.name.toLowerCase())) return "duplicate_name"
-  if (input.tag) for (const pkg of store) if (pkg.id !== id && pkg.tag === input.tag) pkg.tag = null
-
-  if (id === null) {
-    store.push({ id: newId(input.name), ...input })
-  } else {
-    const pkg = store.find((p) => p.id === id)
-    if (!pkg) return "not_found"
-    Object.assign(pkg, input)
-  }
-  updateTag(PACKAGES_TAG)
-  return "ok"
-}
-
-/** Moves a package one place up or down the shop. */
-export function movePackage(id: string, direction: "up" | "down"): boolean {
-  const from = store.findIndex((pkg) => pkg.id === id)
-  const to = direction === "up" ? from - 1 : from + 1
-  if (from === -1 || to < 0 || to >= store.length) return false
-  ;[store[from], store[to]] = [store[to], store[from]]
-  updateTag(PACKAGES_TAG)
-  return true
 }

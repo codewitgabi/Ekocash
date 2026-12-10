@@ -1,11 +1,10 @@
 "use server"
 
-import { updateTag } from "next/cache"
+import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { recordAudit } from "@/lib/admin/audit"
 import { endStaffSession, requireStaff } from "@/lib/admin/session"
-import { SETTINGS_TAG, changeSiteSettings, getSiteSettings } from "@/lib/settings"
+import { closeShop as postClose, openShop } from "@/lib/admin/settings"
 
 /** Ends the staff session; the backend records the sign-out. */
 export async function signOut() {
@@ -19,7 +18,7 @@ const REOPENS_MAX = 60
 
 /** Admin only. Closes the shop until reopened; ordering either queues or stops. */
 export async function closeShop(_prev: CloseShopState, formData: FormData): Promise<CloseShopState> {
-  const staff = await requireStaff(["admin"])
+  await requireStaff(["admin"])
   const reopensLabel = String(formData.get("reopens") ?? "").trim().replace(/\s+/g, " ")
   const ordering = formData.get("ordering") === "block" ? "block" : "queue"
 
@@ -28,21 +27,16 @@ export async function closeShop(_prev: CloseShopState, formData: FormData): Prom
     return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
   }
 
-  changeSiteSettings({ closure: { reopensLabel, ordering } })
-  updateTag(SETTINGS_TAG)
-  recordAudit({
-    actor: { id: staff.id, name: staff.name },
-    action: "shop.closed",
-    summary: `Closed the shop until ${reopensLabel} (${ordering === "block" ? "new orders stopped" : "orders queue"})`,
-  })
+  // The backend records it in the audit log.
+  const result = await postClose({ reopensLabel, ordering })
+  if (!result.ok) return { error: "That didn't go through. Try again in a moment.", reopens: reopensLabel, ordering }
+  refresh()
   return { error: null }
 }
 
 /** Admin only. */
 export async function reopenShop() {
-  const staff = await requireStaff(["admin"])
-  if (!(await getSiteSettings()).closure) return
-  changeSiteSettings({ closure: null })
-  updateTag(SETTINGS_TAG)
-  recordAudit({ actor: { id: staff.id, name: staff.name }, action: "shop.opened", summary: "Reopened the shop" })
+  await requireStaff(["admin"])
+  await openShop()
+  refresh()
 }

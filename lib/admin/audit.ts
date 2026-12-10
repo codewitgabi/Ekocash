@@ -1,10 +1,11 @@
 import "server-only"
 
-import { randomUUID } from "node:crypto"
-
 /**
- * Append-only audit log of staff actions. Kept in server memory until the
- * backend's audit API is ready; the backend will write these itself.
+ * The audit log. The backend writes every entry (staff sign-in and
+ * management, orders, float, blocklist, settings, the shop); the console
+ * reads them back through the backend's audit endpoint
+ * (reports-audit-handoff.md), which isn't connected yet. Until then, each
+ * order page and the overview show their entries from the operations API.
  */
 
 export type AuditActor = { id: string; name: string }
@@ -23,58 +24,29 @@ export type AuditEntry = {
   detail: Record<string, unknown> | null
 }
 
-const log = ((globalThis as { __ekAudit?: AuditEntry[] }).__ekAudit ??= [])
-
-export function recordAudit(
-  entry: Omit<AuditEntry, "id" | "at" | "orderRef" | "detail"> & { orderRef?: string; detail?: Record<string, unknown> }
-) {
-  log.push({ ...entry, orderRef: entry.orderRef ?? null, detail: entry.detail ?? null, id: randomUUID(), at: Date.now() })
-}
-
-/** Newest first. */
-export function recentAudit(limit: number): AuditEntry[] {
-  return log.slice(-limit).reverse()
-}
-
-/** Everything recorded about one order, newest first. */
-export function auditForOrder(ref: string): AuditEntry[] {
-  return log.filter((entry) => entry.orderRef === ref).reverse()
-}
-
 export type AuditQuery = {
   /** Staff id, "system", or "" for anyone. */
   actor: string
   /** Exact action, an area like "order." (prefix), or "" for any. */
   action: string
   orderRef: string
-  /** Timestamps, inclusive start and exclusive end; null for open-ended. */
-  from: number | null
-  to: number | null
+  /** Lagos days, "YYYY-MM-DD", inclusive; "" for open-ended. */
+  from: string
+  to: string
+  page: number
 }
 
-/** Matching entries, newest first. */
-export function searchAudit(query: AuditQuery): AuditEntry[] {
-  const ref = query.orderRef.trim().toUpperCase()
-  return log
-    .filter((entry) => {
-      if (query.actor === "system" ? entry.actor !== null : query.actor && entry.actor?.id !== query.actor) return false
-      if (query.action && !(query.action.endsWith(".") ? entry.action.startsWith(query.action) : entry.action === query.action)) return false
-      if (ref && !entry.orderRef?.includes(ref)) return false
-      if (query.from !== null && entry.at < query.from) return false
-      if (query.to !== null && entry.at >= query.to) return false
-      return true
-    })
-    .reverse()
+export type AuditPage = {
+  entries: AuditEntry[]
+  total: number
+  page: number
+  pageCount: number
+  actors: AuditActor[]
+  actions: string[]
 }
 
-/** Everyone who has an entry, by name, for the filter. */
-export function auditActors(): AuditActor[] {
-  const byId = new Map<string, AuditActor>()
-  for (const entry of log) if (entry.actor) byId.set(entry.actor.id, entry.actor)
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
-}
-
-/** Every action recorded so far, sorted, for the filter. */
-export function auditActions(): string[] {
-  return [...new Set(log.map((entry) => entry.action))].sort()
+/** Matching entries, newest first, or null until the backend's audit endpoint is connected. */
+export async function getAuditPage(query: AuditQuery): Promise<AuditPage | null> {
+  void query
+  return null
 }

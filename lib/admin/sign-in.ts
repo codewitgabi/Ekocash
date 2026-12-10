@@ -17,10 +17,15 @@ export type PasswordResult =
   | { ok: false; reason: "wrong" | "unavailable" }
   | { ok: false; reason: "locked"; retryInMinutes: number }
 
-export async function checkPassword(email: string, password: string): Promise<PasswordResult> {
+/**
+ * Checks email + password; on success starts the second step. The bot-check
+ * token is forwarded so the backend can verify it once it requires it
+ * (SETTINGS_API_HANDOFF.md, "Not built"); the console still checks it too.
+ */
+export async function checkPassword(email: string, password: string, turnstileToken: string | null): Promise<PasswordResult> {
   const res = await backend<{ signInId: string; expiresAt: string; secondStep: "setup" | "code" }>("/auth/staff/sign-ins", {
     method: "POST",
-    body: { email, password },
+    body: { email, password, ...(turnstileToken ? { turnstileToken } : {}) },
   })
   if (res.ok) {
     await savePendingSignIn({

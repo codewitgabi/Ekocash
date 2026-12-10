@@ -12,7 +12,7 @@ import { requireStaff } from "@/lib/admin/session"
 import { formatDate } from "@/lib/dates"
 import { formatKobo } from "@/lib/money"
 import { requestTime } from "@/lib/server-time"
-import { getSiteSettings } from "@/lib/settings"
+import { getAdminSettings } from "@/lib/admin/settings"
 
 import { ShopStatusCard } from "./ShopStatusCard"
 
@@ -20,7 +20,7 @@ import { ShopStatusCard } from "./ShopStatusCard"
 export async function Overview() {
   await requireStaff(["admin"])
   const now = await requestTime()
-  const [settings, overview] = await Promise.all([getSiteSettings(), getOverview()])
+  const [settings, overview] = await Promise.all([getAdminSettings(), getOverview()])
   const { today, inQueue, needAttention, float, recentActivity: activity } = overview
   const attention = needAttention.flagged + needAttention.failed + needAttention.disputed
 
@@ -59,7 +59,7 @@ export async function Overview() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {float.map((account) => (
-              <FloatAccountCard key={account.id} account={account} lowUnits={settings.lowFloatUnits} />
+              <FloatAccountCard key={account.id} account={account} lowUnits={settings.lowFloatUnits ?? 0} />
             ))}
           </div>
         </section>

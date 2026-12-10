@@ -4,11 +4,10 @@ import { redirect } from "next/navigation"
 
 import { requireBuyer } from "@/lib/auth/customer"
 import { clearDraft, getDraft } from "@/lib/buy/draft"
+import { overLimitMessage } from "@/lib/buy/limits"
 import { requireOrderingOpen } from "@/lib/buy/ordering"
-import { checkOrderLimits } from "@/lib/buy/limits"
-import { createOrder } from "@/lib/orders"
+import { placeOrder as createOrder } from "@/lib/customer-orders"
 import { getPackage } from "@/lib/packages"
-import { getSiteSettings } from "@/lib/settings"
 
 export type ConfirmState = { error: string | null }
 
@@ -16,30 +15,39 @@ export type ConfirmState = { error: string | null }
 export async function placeOrder(packageId: string, _prev: ConfirmState, formData: FormData): Promise<ConfirmState> {
   const pkg = await getPackage(packageId)
   if (!pkg) redirect("/packages")
-  const { email } = await requireBuyer(`/buy/${pkg.id}`)
+
+  const { email, session } = await requireBuyer(`/buy/${pkg.id}`)
   await requireOrderingOpen()
-  if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
   const draft = await getDraft()
-  if (!draft || draft.email !== email || draft.packageId !== pkg.id) redirect(`/buy/${pkg.id}`)
+  if (!draft || draft.email !== email || draft.packageId !== pkg.id || !draft.idempotencyKey) redirect(`/buy/${pkg.id}`)
 
   if (formData.get("confirmed") !== "on") {
     return { error: "Tick the box to confirm the username is exactly right." }
   }
 
-  const { limits } = await getSiteSettings()
-  const limit = await checkOrderLimits(email, pkg.priceKobo, limits)
-  if (limit.status === "over") return { error: limit.message }
+  const result = await createOrder(session, { packageId: pkg.id, username: draft.username, phone: draft.phone }, draft.idempotencyKey)
+  if (result.ok) {
+    await clearDraft()
+    redirect(`/checkout/${result.order.ref}`)
+  }
 
-  const order = createOrder({
-    email,
-    packageId: pkg.id,
-    packageName: pkg.name,
-    units: pkg.units,
-    priceKobo: pkg.priceKobo,
-    username: draft.username,
-    phone: draft.phone,
-  })
-  await clearDraft()
-  redirect(`/checkout/${order.ref}`)
+  switch (result.reason) {
+    case "profile_incomplete":
+      redirect(`/welcome?next=${encodeURIComponent(`/buy/${pkg.id}`)}`)
+    case "package_unavailable":
+      redirect(`/packages?unavailable=${pkg.id}`)
+    case "ordering_closed":
+      redirect("/closed")
+    case "limit_exceeded":
+      return { error: overLimitMessage(result.cap, result.maxKobo, result.remainingKobo) }
+    case "invalid":
+      // The username step checks the same rules; go back so it can say what's wrong.
+      redirect(`/buy/${pkg.id}`)
+    case "blocked":
+      return { error: "We can't take this order. If you think that's a mistake, contact support." }
+    case "idempotency_conflict":
+      await clearDraft()
+      redirect(`/buy/${pkg.id}`)
+  }
 }

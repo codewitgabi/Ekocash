@@ -7,7 +7,6 @@ import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { checkOrderLimits } from "@/lib/buy/limits"
 import { getPackage } from "@/lib/packages"
 import { formatLocalPhone } from "@/lib/phone"
-import { getSiteSettings } from "@/lib/settings"
 
 import { LimitNotice } from "./LimitNotice"
 import { PackageSummary } from "./PackageSummary"
@@ -19,12 +18,11 @@ export async function BuyPanel({ params }: { params: Promise<{ packageId: string
   const pkg = await getPackage(packageId)
   if (!pkg) notFound()
 
-  const { email, profile } = await requireBuyer(`/buy/${pkg.id}`)
+  const { email, profile, session } = await requireBuyer(`/buy/${pkg.id}`)
   await requireOrderingOpen()
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
-  const [{ limits }, draft] = await Promise.all([getSiteSettings(), getDraft()])
-  const limit = await checkOrderLimits(email, pkg.priceKobo, limits)
+  const [limit, draft] = await Promise.all([checkOrderLimits(session, pkg.id), getDraft()])
   const earlier = draft?.email === email ? draft : null
   const saved = savedUsernames(profile).map((u) => u.username)
 

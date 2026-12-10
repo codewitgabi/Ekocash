@@ -7,13 +7,16 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test"
  * two test hooks on it, which don't exist yet:
  *   E2E_LOGIN_CODE_URL   GET, returns { code } for ?email=  (the last code sent)
  *   E2E_CREATE_STAFF_URL POST, returns { email, password } for ?role=
+ *   E2E_PAY_ORDER_URL    POST, marks ?ref= paid as Flutterwave's webhook would
  * Without them those tests are skipped; public-page tests always run.
  */
 export const backendHooks = {
   loginCode: process.env.E2E_LOGIN_CODE_URL,
   createStaff: process.env.E2E_CREATE_STAFF_URL,
+  payOrder: process.env.E2E_PAY_ORDER_URL,
 }
-export const SKIP_CUSTOMER = !backendHooks.loginCode && "Needs the backend running and E2E_LOGIN_CODE_URL (see e2e/helpers.ts)"
+export const SKIP_CUSTOMER =
+  !(backendHooks.loginCode && backendHooks.payOrder) && "Needs the backend running, E2E_LOGIN_CODE_URL and E2E_PAY_ORDER_URL (see e2e/helpers.ts)"
 export const SKIP_STAFF = !backendHooks.createStaff && "Needs the backend running and E2E_CREATE_STAFF_URL (see e2e/helpers.ts)"
 
 /** A fresh address per test, so tests don't share customers. */
@@ -98,4 +101,10 @@ export async function createPaidOrder(request: APIRequestContext, flag?: string)
   const res = await request.post(`/api/dev/orders?count=1${flag ? `&flag=${flag}` : ""}`)
   expect(res.ok()).toBeTruthy()
   return ((await res.json()) as { paid: string[] }).paid[0]
+}
+
+/** The backend's payment check marks this order paid (test hook standing in for Flutterwave). */
+export async function payOrder(request: APIRequestContext, ref: string) {
+  const res = await request.post(`${backendHooks.payOrder}?ref=${encodeURIComponent(ref)}`)
+  expect(res.ok()).toBeTruthy()
 }

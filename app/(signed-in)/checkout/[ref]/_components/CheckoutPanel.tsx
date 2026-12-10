@@ -1,9 +1,8 @@
 import { notFound, redirect } from "next/navigation"
 import { LockIcon } from "lucide-react"
 
-import { getMyOrder } from "@/lib/customer-orders"
+import { getMyOrder, toPublicOrder } from "@/lib/customer-orders"
 import { isPastPayment } from "@/lib/order-types"
-import { toPublicOrder } from "@/lib/orders"
 import { requestTime } from "@/lib/server-time"
 import { getSiteSettings } from "@/lib/settings"
 
@@ -32,7 +31,7 @@ export async function CheckoutPanel({ params, searchParams }: { params: Promise<
       <h1 className="font-heading text-[2.5rem] leading-[1.05] font-normal tracking-[-0.02em] sm:text-5xl">Pay for your order</h1>
       <OrderSummary order={pub} />
       <PayCountdown endsAt={order.expiresAt} serverNow={serverNow} />
-      <PaymentChoice order={pub} email={order.email} brandName={brandName} failed={query.payment === "failed" || order.lastAttemptFailed} />
+      <PaymentChoice order={pub} brandName={brandName} failed={query.payment === "failed" || order.lastAttemptFailed} />
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         Payments are processed by Flutterwave. We never see your card details.

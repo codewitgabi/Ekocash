@@ -3,10 +3,9 @@ import { notFound, redirect } from "next/navigation"
 import { TriangleAlertIcon } from "lucide-react"
 
 import { CopyField } from "@/components/common/CopyField"
-import { getMyOrder } from "@/lib/customer-orders"
+import { getMyOrder, toPublicOrder } from "@/lib/customer-orders"
 import { formatKobo } from "@/lib/money"
 import { isPastPayment } from "@/lib/order-types"
-import { toPublicOrder } from "@/lib/orders"
 import { requestTime } from "@/lib/server-time"
 
 import { OrderClosed } from "../../_components/OrderClosed"

@@ -1,12 +1,13 @@
-import { cacheTag, updateTag } from "next/cache"
+import { cacheLife, cacheTag, updateTag } from "next/cache"
 
-import { PACKAGES_TAG, largestAvailable } from "@/lib/admin/float"
+import { PACKAGES_TAG } from "@/lib/admin/float"
+import { backend } from "@/lib/backend"
 
 /**
- * Game cash packages (GET /packages).
- *
- * Server memory until the packages API is connected; resets on restart.
- * Replace getPackages() with the API call. Prices are in kobo.
+ * Game cash packages. The shop reads them from the backend (GET /packages,
+ * see ORDERS_API_HANDOFF.md); prices are in kobo. The admin editing below
+ * still works on a local list until the settings API exists, so edits made
+ * in Settings don't reach the shop yet.
  */
 
 export type PackageTag = "popular" | "best-value"
@@ -36,14 +37,18 @@ const FIXTURE: StoredPackage[] = [
 
 const store: StoredPackage[] = ((globalThis as { __ekPackages?: StoredPackage[] }).__ekPackages ??= FIXTURE.map((p) => ({ ...p })))
 
-/** Active packages in display order. Sold out when no float account can cover one. */
+/**
+ * Active packages in display order, with "Sold out" from the backend's float.
+ * Cached for a minute; placing an order re-checks price and availability, so
+ * a stale list can't oversell. Throws if the backend can't be reached.
+ */
 export async function getPackages(): Promise<GamePackage[]> {
   "use cache"
   cacheTag(PACKAGES_TAG)
-  const stock = largestAvailable()
-  return store
-    .filter((pkg) => pkg.active)
-    .map(({ id, name, units, priceKobo, tag }) => ({ id, name, units, priceKobo, tag, available: stock === null || units <= stock }))
+  cacheLife("minutes")
+  const res = await backend<{ packages: GamePackage[] }>("/packages", { anonymous: true })
+  if (!res.ok) throw new Error(`Couldn't load packages (${res.error}).`)
+  return res.data.packages
 }
 
 /** One active package by id, or null if there's no such package. */

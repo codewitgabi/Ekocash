@@ -14,8 +14,19 @@ import { StatusNotice } from "./StatusNotice"
 const IN_PROGRESS = ["PAID", "QUEUED", "DELIVERING"]
 
 /** The page customers keep open. Checks every 5s until the order is final. */
-export function OrderStatusView({ initial, hours, supportEmail }: { initial: PublicOrder; hours: DeliveryHours; supportEmail: string }) {
-  const { order } = useOrderStatus(initial, { intervalMs: 5000 })
+export function OrderStatusView({
+  initial,
+  hours,
+  supportEmail,
+  linkToken = null,
+}: {
+  initial: PublicOrder
+  hours: DeliveryHours
+  supportEmail: string
+  /** Opened from an emailed order link (read-only, no session). */
+  linkToken?: string | null
+}) {
+  const { order } = useOrderStatus(initial, { intervalMs: 5000, linkToken })
 
   return (
     <div className="flex flex-col gap-8">

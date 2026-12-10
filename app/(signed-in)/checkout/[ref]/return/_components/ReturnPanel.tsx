@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation"
 
-import { getMyOrder } from "@/lib/customer-orders"
+import { getMyOrder, toPublicOrder } from "@/lib/customer-orders"
 import { isPastPayment } from "@/lib/order-types"
-import { toPublicOrder } from "@/lib/orders"
 
 import { ReturnWatcher } from "./ReturnWatcher"
 

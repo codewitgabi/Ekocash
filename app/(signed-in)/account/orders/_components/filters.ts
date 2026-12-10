@@ -1,6 +1,3 @@
-import { isFinal } from "@/lib/order-types"
-import type { OrderStatus } from "@/lib/order-status"
-
 export const ORDER_FILTERS = [
   { id: "all", label: "All", empty: "No orders yet" },
   { id: "active", label: "Active", empty: "Nothing in progress" },
@@ -10,24 +7,15 @@ export const ORDER_FILTERS = [
 
 export type OrderFilter = (typeof ORDER_FILTERS)[number]["id"]
 
-export const PAGE_SIZE = 20
-
 export function parseFilter(value: unknown): OrderFilter {
   return ORDER_FILTERS.some((f) => f.id === value) ? (value as OrderFilter) : "all"
 }
 
-export function matchesFilter(status: OrderStatus, filter: OrderFilter): boolean {
-  switch (filter) {
-    case "active":
-      return !isFinal(status)
-    case "delivered":
-      return status === "DELIVERED"
-    case "refunded":
-      return status === "REFUND_PENDING" || status === "REFUNDED"
-    default:
-      return true
-  }
-}
+/** The backend's name for each filter (GET /me/orders?filter=). */
+export const BACKEND_FILTER = { all: "all", active: "active", delivered: "delivered", refunded: "refunds" } as const satisfies Record<
+  OrderFilter,
+  string
+>
 
 /** "/account/orders?filter=active&page=2", leaving out the defaults. */
 export function ordersHref(filter: OrderFilter, page = 1): string {

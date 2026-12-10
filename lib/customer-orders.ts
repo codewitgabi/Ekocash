@@ -2,23 +2,196 @@ import "server-only"
 
 import { redirect } from "next/navigation"
 
-import { getSession } from "@/lib/auth/session"
-import { expireIfDue, findOrder, type Order } from "@/lib/orders"
-import { requestTime } from "@/lib/server-time"
+import { getSession, type Session } from "@/lib/auth/session"
+import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
+import type { OrderStatus } from "@/lib/order-status"
+import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
 
 /**
- * This customer's order, or null if there's no such order or it belongs to
- * someone else (both look the same, so refs can't be probed).
+ * A customer's orders, from the backend (see ORDERS_API_HANDOFF.md). The
+ * backend owns prices, payments and statuses; this app only reads them and
+ * asks for the next step. Another customer's order and an unknown ref both
+ * come back as null, so refs can't be probed.
  */
-export async function findOwnOrder(ref: string, email: string): Promise<Order | null> {
-  const order = findOrder(ref)
-  if (!order || order.email !== email) return null
-  return expireIfDue(order, await requestTime())
+
+export type CustomerOrder = PublicOrder & {
+  /** The open bank-transfer account, if any (owner only; null for order links). */
+  transfer: TransferAccount | null
+}
+
+type TransferDto = Omit<TransferAccount, "expiresAt"> & { expiresAt: string }
+
+type OrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events"> & {
+  createdAt: string
+  expiresAt: string
+  events: { status: OrderStatus; at: string }[]
+  paymentMethod: PaymentMethod | null
+  reviewReason: ReviewReason | null
+  transfer?: TransferDto | null
+}
+
+const toTransfer = (t: TransferDto): TransferAccount => ({ ...t, expiresAt: toMs(t.expiresAt)! })
+
+function toOrder(dto: OrderDto): CustomerOrder {
+  return {
+    ...dto,
+    createdAt: toMs(dto.createdAt)!,
+    expiresAt: toMs(dto.expiresAt)!,
+    events: dto.events.map((e) => ({ status: e.status, at: toMs(e.at)! })),
+    transfer: dto.transfer ? toTransfer(dto.transfer) : null,
+  }
+}
+
+function unavailable(res: BackendError): never {
+  throw new Error(`The orders service didn't answer (${res.error}).`)
+}
+
+/** The order without its transfer account, for the browser and polling. */
+export function toPublicOrder(order: CustomerOrder): PublicOrder {
+  const { transfer, ...pub } = order
+  void transfer
+  return pub
+}
+
+const orderPath = (ref: string, rest = "") => `/orders/${encodeURIComponent(ref.trim())}${rest}`
+
+// ── Reading ─────────────────────────────────────────────────────────────
+
+/** This customer's order, or null if there's no such order or it's someone else's. */
+export async function findOwnOrder(session: Session, ref: string): Promise<CustomerOrder | null> {
+  const res = await backend<OrderDto>(orderPath(ref), { token: session.token })
+  if (res.ok) return toOrder(res.data)
+  if (res.error === "not_found" || res.status === 401) return null
+  return unavailable(res)
 }
 
 /** The signed-in customer's order. Sends signed-out visitors to log in and back. */
-export async function getMyOrder(ref: string, returnTo: string): Promise<Order | null> {
+export async function getMyOrder(ref: string, returnTo: string): Promise<CustomerOrder | null> {
   const session = await getSession()
   if (!session) redirect(`/login?next=${encodeURIComponent(returnTo)}`)
-  return findOwnOrder(ref, session.email)
+  return findOwnOrder(session, ref)
+}
+
+/** An order opened from an emailed order link (no session). null if the link is wrong or expired. */
+export async function findLinkedOrder(ref: string, linkToken: string): Promise<CustomerOrder | null> {
+  const res = await backend<OrderDto>(`${orderPath(ref)}?t=${encodeURIComponent(linkToken)}`)
+  if (res.ok) return toOrder(res.data)
+  if (res.error === "not_found" || res.status === 401) return null
+  return unavailable(res)
+}
+
+export const ORDER_FILTERS = ["all", "active", "delivered", "refunds"] as const
+export type OrderFilter = (typeof ORDER_FILTERS)[number]
+
+export type OrderPage = { orders: PublicOrder[]; total: number; page: number; pageCount: number }
+
+/** One page (20) of this customer's orders, newest first. */
+export async function listMyOrders(session: Session, filter: OrderFilter = "all", page = 1): Promise<OrderPage> {
+  const res = await backend<{ orders: OrderDto[]; total: number; page: number; pageCount: number }>(
+    `/me/orders?filter=${filter}&page=${Math.max(1, Math.floor(page))}`,
+    { token: session.token }
+  )
+  if (!res.ok) return unavailable(res)
+  return { ...res.data, orders: res.data.orders.map((o) => toPublicOrder(toOrder(o))) }
+}
+
+// ── Placing and paying ──────────────────────────────────────────────────
+
+export type LimitCap = "first_order" | "per_order" | "daily"
+
+export type PlaceResult =
+  | { ok: true; order: CustomerOrder }
+  | { ok: false; reason: "profile_incomplete" | "blocked" | "package_unavailable" | "idempotency_conflict" }
+  | { ok: false; reason: "ordering_closed"; reopensLabel: string | null }
+  | { ok: false; reason: "limit_exceeded"; cap: LimitCap; maxKobo: number; remainingKobo: number | null }
+  | { ok: false; reason: "invalid"; fields: { username?: string; phone?: string } }
+
+/** Creates the order at the server's price. The same key returns the same order, so a double tap is safe. */
+export async function placeOrder(
+  session: Session,
+  input: { packageId: string; username: string; phone: string | null },
+  idempotencyKey: string
+): Promise<PlaceResult> {
+  const res = await backend<{ order: OrderDto }>("/orders", {
+    method: "POST",
+    token: session.token,
+    headers: { "idempotency-key": idempotencyKey },
+    body: input,
+  })
+  if (res.ok) return { ok: true, order: toOrder(res.data.order) }
+  switch (res.error) {
+    case "profile_incomplete":
+    case "blocked":
+    case "package_unavailable":
+    case "idempotency_conflict":
+      return { ok: false, reason: res.error }
+    case "ordering_closed":
+      return { ok: false, reason: "ordering_closed", reopensLabel: typeof res.reopensLabel === "string" ? res.reopensLabel : null }
+    case "limit_exceeded":
+      return {
+        ok: false,
+        reason: "limit_exceeded",
+        cap: res.cap as LimitCap,
+        maxKobo: Number(res.maxKobo),
+        remainingKobo: typeof res.remainingKobo === "number" ? res.remainingKobo : null,
+      }
+    case "validation_failed":
+      return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as { username?: string; phone?: string } }
+    default:
+      return unavailable(res)
+  }
+}
+
+export type AttemptResult =
+  | { ok: true; txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }
+  | { ok: false; reason: "not_payable" }
+  | { ok: false; reason: "ordering_closed"; reopensLabel: string | null }
+  | { ok: false; reason: "unavailable" }
+
+/** A fresh Flutterwave tx_ref for one card/USSD attempt. */
+export async function startPaymentAttempt(session: Session, ref: string): Promise<AttemptResult> {
+  const res = await backend<{ txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }>(orderPath(ref, "/payment-attempts"), {
+    method: "POST",
+    token: session.token,
+    body: { method: "card" },
+  })
+  if (res.ok) return { ok: true, ...res.data }
+  if (res.error === "not_payable" || res.error === "not_found") return { ok: false, reason: "not_payable" }
+  if (res.error === "ordering_closed") return { ok: false, reason: "ordering_closed", reopensLabel: typeof res.reopensLabel === "string" ? res.reopensLabel : null }
+  return { ok: false, reason: "unavailable" }
+}
+
+export type TransferResult = { ok: true; transfer: TransferAccount } | { ok: false; reason: "not_payable" | "unavailable" }
+
+/** This order's one-time bank account; the same one while it's open. */
+export async function openBankTransfer(session: Session, ref: string): Promise<TransferResult> {
+  const res = await backend<TransferDto>(orderPath(ref, "/bank-transfer"), { method: "POST", token: session.token })
+  if (res.ok) return { ok: true, transfer: toTransfer(res.data) }
+  if (res.error === "not_payable" || res.error === "not_found") return { ok: false, reason: "not_payable" }
+  if (res.error === "transfer_unavailable" || isOutage(res)) return { ok: false, reason: "unavailable" }
+  return { ok: false, reason: "unavailable" }
+}
+
+/** Cancels an unpaid order. Refused once paid, or while a transfer account is open. */
+export async function cancelMyOrder(session: Session, ref: string): Promise<"ok" | "not_cancellable"> {
+  const res = await backend<{ order: OrderDto }>(orderPath(ref, "/cancel"), { method: "POST", token: session.token })
+  if (res.ok) return "ok"
+  if (res.error === "not_cancellable" || res.error === "not_found") return "not_cancellable"
+  return unavailable(res)
+}
+
+// ── Order links ─────────────────────────────────────────────────────────
+
+export type TrackLinkResult = { ok: true } | { ok: false; reason: "bot_check" | "unavailable" } | { ok: false; reason: "too_soon"; retryInSeconds: number }
+
+/** Emails a link to the order if the ref and email match. Answers the same either way. */
+export async function requestOrderLink(ref: string, email: string, turnstileToken: string | null): Promise<TrackLinkResult> {
+  const res = await backend("/orders/track-link", {
+    method: "POST",
+    body: { ref, email, ...(turnstileToken ? { turnstileToken } : {}) },
+  })
+  if (res.ok) return { ok: true }
+  if (res.error === "bot_check_failed") return { ok: false, reason: "bot_check" }
+  if (res.error === "too_soon") return { ok: false, reason: "too_soon", retryInSeconds: Number(res.retryInSeconds) || 60 }
+  return { ok: false, reason: "unavailable" }
 }

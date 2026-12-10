@@ -10,16 +10,17 @@ import { OrderStatusPanel } from "./_components/OrderStatusPanel"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { brandName } = await getSiteSettings()
-  return { title: `Your order · ${brandName}` }
+  // Order links carry a token in the URL: don't send it to other sites.
+  return { title: `Your order · ${brandName}`, referrer: "no-referrer" }
 }
 
-export default function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
+export default function OrderPage({ params, searchParams }: PageProps<"/orders/[ref]">) {
   return (
     <div className="mx-auto w-full max-w-xl px-5 pt-8 pb-20 sm:px-8 sm:pt-12">
       <StepProgress current="Delivery" />
       <div className="mt-10">
         <Suspense fallback={<OrderSkeleton />}>
-          <OrderStatusPanel params={params} />
+          <OrderStatusPanel params={params} searchParams={searchParams} />
         </Suspense>
       </div>
       <OfflineNotice />

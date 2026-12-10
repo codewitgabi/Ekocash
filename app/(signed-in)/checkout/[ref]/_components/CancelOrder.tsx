@@ -1,6 +1,6 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import { cancelOrder } from "../actions"
 /** "Cancel order" link, with a confirm step. */
 export function CancelOrder({ orderRef }: { orderRef: string }) {
   const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
 
   return (
     <AlertDialog>
@@ -33,9 +34,19 @@ export function CancelOrder({ orderRef }: { orderRef: string }) {
             cancel: wait for it to confirm instead.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Keep order</AlertDialogCancel>
-          <Button variant="destructive" loading={pending} onClick={() => startTransition(() => cancelOrder(orderRef))}>
+          <Button variant="destructive" loading={pending} onClick={() =>
+              startTransition(async () => {
+                const result = await cancelOrder(orderRef)
+                setError(result.error)
+              })
+            }>
             Cancel order
           </Button>
         </AlertDialogFooter>

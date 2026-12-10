@@ -1,15 +1,11 @@
 import "server-only"
 
-import { randomUUID } from "node:crypto"
-
 import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
 import type { Session } from "@/lib/auth/session"
 
 /**
- * Customer profiles. The backend owns the account details (see auth.md,
- * "First login and profile"); saved usernames stay in server memory here
- * until the backend has endpoints to list and edit them, so they reset when
- * the server restarts.
+ * Customer profiles and saved usernames, owned by the backend (see auth.md,
+ * "First login and profile", and ORDERS_API_HANDOFF.md, "Saved usernames").
  */
 
 export const MAX_SAVED_USERNAMES = 10
@@ -23,6 +19,7 @@ export type Profile = {
   phone: string | null
   marketingOptIn: boolean
   deletionRequestedAt: number | null
+  /** Default first, then oldest first. */
   usernames: SavedUsername[]
   defaultUsernameId: string | null
 }
@@ -36,39 +33,40 @@ type BackendProfile = {
 }
 
 type Me = { email: string; profile: BackendProfile | null }
-
-type Usernames = { usernames: SavedUsername[]; defaultUsernameId: string | null }
-const usernameStore: Map<string, Usernames> = ((globalThis as { __ekUsernames?: Map<string, Usernames> }).__ekUsernames ??= new Map())
-const usernamesOf = (email: string): Usernames => usernameStore.get(email) ?? { usernames: [], defaultUsernameId: null }
-
-function toProfile(email: string, p: BackendProfile): Profile {
-  return {
-    email,
-    confirmedAdultAt: toMs(p.confirmedAdultAt)!,
-    acceptedTermsAt: toMs(p.acceptedTermsAt)!,
-    phone: p.phone,
-    marketingOptIn: p.marketingOptIn,
-    deletionRequestedAt: toMs(p.deletionRequestedAt),
-    ...usernamesOf(email),
-  }
-}
+type UsernameDto = SavedUsername & { isDefault: boolean; createdAt: string }
 
 function unavailable(res: BackendError): never {
   throw new Error(`The account service didn't answer (${res.error}).`)
 }
 
-/** The customer's profile, or null if first login (18+, terms) isn't done yet. */
+/** The customer's profile with their saved usernames, or null if first login (18+, terms) isn't done yet. */
 export async function getProfile(session: Session): Promise<Profile | null> {
-  const res = await backend<Me>("/me", { token: session.token })
-  if (!res.ok) unavailable(res)
-  return res.data.profile ? toProfile(res.data.email, res.data.profile) : null
+  const [me, names] = await Promise.all([
+    backend<Me>("/me", { token: session.token }),
+    backend<{ usernames: UsernameDto[] }>("/me/usernames", { token: session.token }),
+  ])
+  if (!me.ok) unavailable(me)
+  if (!me.data.profile) return null
+  if (!names.ok) unavailable(names)
+  const p = me.data.profile
+  const usernames = names.data.usernames
+  return {
+    email: me.data.email,
+    confirmedAdultAt: toMs(p.confirmedAdultAt)!,
+    acceptedTermsAt: toMs(p.acceptedTermsAt)!,
+    phone: p.phone,
+    marketingOptIn: p.marketingOptIn,
+    deletionRequestedAt: toMs(p.deletionRequestedAt),
+    usernames: usernames.map(({ id, username, label }) => ({ id, username, label })),
+    defaultUsernameId: usernames.find((u) => u.isDefault)?.id ?? null,
+  }
 }
 
 export type ProfileFieldErrors = Partial<Record<"confirmedAdult" | "acceptedTerms" | "phone" | "firstUsername", string>>
 
 export type CompleteResult = { ok: true } | { ok: false; reason: "already_complete" } | { ok: false; reason: "invalid"; fields: ProfileFieldErrors }
 
-/** Finishes first login. The first username also becomes the customer's default saved username. */
+/** Finishes first login. The backend saves the first username as the default saved username. */
 export async function completeProfile(
   session: Session,
   input: { phone: string | null; firstUsername: string | null }
@@ -78,10 +76,8 @@ export async function completeProfile(
     token: session.token,
     body: { confirmedAdult: true, acceptedTerms: true, phone: input.phone, firstUsername: input.firstUsername },
   })
-  if (res.ok || res.error === "already_complete") {
-    if (input.firstUsername) addUsername(session.email, input.firstUsername, null)
-    return res.ok ? { ok: true } : { ok: false, reason: "already_complete" }
-  }
+  if (res.ok) return { ok: true }
+  if (res.error === "already_complete") return { ok: false, reason: "already_complete" }
   if (res.error === "validation_failed") return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as ProfileFieldErrors }
   return unavailable(res)
 }
@@ -100,19 +96,9 @@ export async function requestDeletion(session: Session): Promise<void> {
   if (!res.ok) unavailable(res)
 }
 
-export type AccountExport = {
-  exportedAt: string
-  email: string
-  createdAt: string
-  profile: BackendProfile | null
-  acceptedTermsVersion: string | null
-  savedUsernames: { username: string; label: string | null; isDefault: boolean; createdAt?: string }[]
-  orders: unknown[]
-}
-
-/** The customer's data as the backend holds it (NDPA access request). */
-export async function exportAccount(session: Session): Promise<AccountExport> {
-  const res = await backend<AccountExport>("/me/export", { token: session.token })
+/** The customer's data as the backend holds it, orders and saved usernames included (NDPA access request). */
+export async function exportAccount(session: Session): Promise<unknown> {
+  const res = await backend<unknown>("/me/export", { token: session.token })
   if (!res.ok) {
     if (isOutage(res)) unavailable(res)
     throw new Error(`Couldn't export the account (${res.error}).`)
@@ -120,30 +106,35 @@ export async function exportAccount(session: Session): Promise<AccountExport> {
   return res.data
 }
 
-// ── Saved usernames (local until the backend has endpoints for them) ────
+// ── Saved usernames ──────────────────────────────────────────────────────
 
-/** The default saved username first, then the rest in the order they were added. */
+/** The default saved username first, then the rest. */
 export function savedUsernames(profile: Pick<Profile, "usernames" | "defaultUsernameId">): SavedUsername[] {
   const first = profile.usernames.find((u) => u.id === profile.defaultUsernameId)
   return first ? [first, ...profile.usernames.filter((u) => u !== first)] : profile.usernames
 }
 
-/** Adds a username (the first one becomes the default). Repeats are ignored. */
-export function addUsername(email: string, username: string, label: string | null) {
-  const current = usernamesOf(email)
-  if (current.usernames.some((u) => u.username === username)) return
-  const entry = { id: randomUUID(), username, label }
-  usernameStore.set(email, { usernames: [...current.usernames, entry], defaultUsernameId: current.defaultUsernameId ?? entry.id })
+export type AddUsernameResult =
+  | { ok: true }
+  | { ok: false; reason: "duplicate" | "limit_reached" }
+  | { ok: false; reason: "invalid"; fields: { username?: string; label?: string } }
+
+/** Saves a username (the first one becomes the default). */
+export async function addUsername(session: Session, username: string, label: string | null): Promise<AddUsernameResult> {
+  const res = await backend<UsernameDto>("/me/usernames", { method: "POST", token: session.token, body: { username, ...(label ? { label } : {}) } })
+  if (res.ok) return { ok: true }
+  if (res.error === "duplicate" || res.error === "limit_reached") return { ok: false, reason: res.error }
+  if (res.error === "validation_failed") return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as { username?: string; label?: string } }
+  return unavailable(res)
 }
 
-export function removeUsername(email: string, id: string) {
-  const current = usernamesOf(email)
-  const usernames = current.usernames.filter((u) => u.id !== id)
-  const defaultUsernameId = current.defaultUsernameId === id ? (usernames[0]?.id ?? null) : current.defaultUsernameId
-  usernameStore.set(email, { usernames, defaultUsernameId })
+/** Deletes a saved username; if it was the default, the oldest remaining one becomes the default. */
+export async function removeUsername(session: Session, id: string): Promise<void> {
+  const res = await backend(`/me/usernames/${encodeURIComponent(id)}`, { method: "DELETE", token: session.token })
+  if (!res.ok && res.error !== "not_found") unavailable(res)
 }
 
-export function setDefaultUsername(email: string, id: string) {
-  const current = usernamesOf(email)
-  if (current.usernames.some((u) => u.id === id)) usernameStore.set(email, { ...current, defaultUsernameId: id })
+export async function setDefaultUsername(session: Session, id: string): Promise<void> {
+  const res = await backend<UsernameDto>(`/me/usernames/${encodeURIComponent(id)}/default`, { method: "POST", token: session.token })
+  if (!res.ok && res.error !== "not_found") unavailable(res)
 }

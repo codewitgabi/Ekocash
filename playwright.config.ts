@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test"
  * Turnstile test keys, which always pass.
  *
  * The app talks to a mock of the sign-in API (e2e/mock-backend.mjs, on
- * :3999) that follows auth.md. To test against the real backend instead, set
+ * :3999) that follows auth.md and ORDERS_API_HANDOFF.md. To test against the real backend instead, set
  * E2E_BACKEND_URL and E2E_BACKEND_KEY, plus the test hooks in e2e/helpers.ts.
  *
  *   pnpm test:e2e
@@ -23,6 +23,7 @@ if (useMock) {
   // The mock's test hooks, read by e2e/helpers.ts.
   process.env.E2E_LOGIN_CODE_URL ??= `${backendUrl}/hooks/login-code`
   process.env.E2E_CREATE_STAFF_URL ??= `${backendUrl}/hooks/staff`
+  process.env.E2E_PAY_ORDER_URL ??= `${backendUrl}/hooks/pay`
 }
 
 // https://developers.cloudflare.com/turnstile/troubleshooting/testing/

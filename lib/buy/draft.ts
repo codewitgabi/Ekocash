@@ -8,6 +8,8 @@ export type OrderDraft = {
   packageId: string
   username: string
   phone: string | null
+  /** Sent with POST /orders, so a double tap or retry returns the same order. */
+  idempotencyKey: string
 }
 
 const COOKIE = "ek_draft"

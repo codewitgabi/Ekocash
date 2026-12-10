@@ -8,7 +8,6 @@ import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { checkOrderLimits } from "@/lib/buy/limits"
 import { getPackage } from "@/lib/packages"
 import { normalisePhone, PHONE_ERROR } from "@/lib/phone"
-import { getSiteSettings } from "@/lib/settings"
 import { normaliseUsername, usernameError } from "@/lib/username"
 
 export type DetailsField = "username" | "usernameRepeat" | "phone"
@@ -22,7 +21,7 @@ export type DetailsState = {
 export async function saveOrderDetails(packageId: string, _prev: DetailsState, formData: FormData): Promise<DetailsState> {
   const pkg = await getPackage(packageId)
   if (!pkg) redirect("/packages")
-  const { email } = await requireBuyer(`/buy/${pkg.id}`)
+  const { email, session } = await requireBuyer(`/buy/${pkg.id}`)
   await requireOrderingOpen()
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
@@ -37,10 +36,10 @@ export async function saveOrderDetails(packageId: string, _prev: DetailsState, f
   if (phone === undefined) errors.phone = PHONE_ERROR
   if (Object.keys(errors).length) return { errors }
 
-  const { limits } = await getSiteSettings()
-  const limit = await checkOrderLimits(email, pkg.priceKobo, limits)
+  const limit = await checkOrderLimits(session, pkg.id)
   if (limit.status === "over") return { errors: {}, formError: limit.message }
 
-  await saveDraft({ email, packageId: pkg.id, username, phone: phone ?? null })
+  // A fresh key per draft: retrying "Continue to payment" can't create a second order.
+  await saveDraft({ email, packageId: pkg.id, username, phone: phone ?? null, idempotencyKey: crypto.randomUUID() })
   redirect(`/buy/${pkg.id}/confirm`)
 }

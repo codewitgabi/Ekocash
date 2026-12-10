@@ -22,6 +22,13 @@ type Options = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string;
+  /** Extra request headers, e.g. Idempotency-Key. */
+  headers?: Record<string, string>;
+  /**
+   * Leave out the visitor's IP, user agent and request id. Required inside
+   * "use cache" (no request there) and right for shared, public data.
+   */
+  anonymous?: boolean;
 };
 
 const TIMEOUT_MS = 10_000;
@@ -56,7 +63,7 @@ async function forwarded(): Promise<Record<string, string>> {
 
 export async function backend<T>(
   path: string,
-  { method = "GET", body, token }: Options = {},
+  { method = "GET", body, token, headers: extra, anonymous = false }: Options = {},
 ): Promise<BackendResult<T>> {
   let res: Response;
   try {
@@ -67,8 +74,9 @@ export async function backend<T>(
       headers: {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         "x-frontend-key": process.env.BACKEND_API_KEY ?? "",
-        ...(await forwarded()),
+        ...(anonymous ? {} : await forwarded()),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...extra,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

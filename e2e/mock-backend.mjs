@@ -5,7 +5,8 @@
 //
 //   node e2e/mock-backend.mjs            listens on :3999
 //
-// Test hooks (not part of auth.md): GET /hooks/login-code?email=, POST /hooks/staff?role=
+// Test hooks (not part of the handoffs): GET /hooks/login-code?email=,
+// POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment)
 
 import { createHmac, randomBytes, randomInt } from "node:crypto"
 import { createServer } from "node:http"
@@ -20,7 +21,17 @@ const iso = (ms) => new Date(ms).toISOString()
 // ── State ──────────────────────────────────────────────────────────────
 const logins = new Map() // loginId → { email, codeHash, sentAt, expiresAt, done }
 const emailState = new Map() // email → { lastSentAt, attempts, lockedUntil, latestLoginId, lastCode }
-const customers = new Map() // email → { profile|null }
+const customers = new Map() // email → { profile|null, usernames: [] }
+const orders = new Map() // ref → order (with email, attempts, transfer, linkTokens)
+const PACKAGES = [
+  { id: "regular", name: "Regular", units: 25000, priceKobo: 600000, tag: "popular", available: true },
+  { id: "big", name: "Big", units: 50000, priceKobo: 1100000, tag: "best-value", available: true },
+  { id: "starter", name: "Starter", units: 10000, priceKobo: 250000, tag: null, available: true },
+  { id: "mega", name: "Mega", units: 100000, priceKobo: 2150000, tag: null, available: true },
+]
+const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const newRef = () => "EK-" + Array.from({ length: 6 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join("")
+const idempotency = new Map() // key → { body, ref }
 const customerSessions = new Map() // token → { email, expiresAt }
 const staff = new Map() // id → { id, name, email, role, password, totp, pendingTotp, backup[], active, lastStep, codeFails, codeLockedUntil, pwFails, pwLockedUntil }
 const signIns = new Map() // signInId → { staffId, expiresAt, setupConfirmed, done }
@@ -83,6 +94,16 @@ function staffFrom(req) {
 }
 
 const profileOut = (p) => p && { ...p }
+const ORDER_FIELDS = ["ref", "packageId", "packageName", "units", "priceKobo", "feeKobo", "totalKobo", "username", "status", "createdAt", "expiresAt", "events", "paymentMethod", "paidKobo", "reviewReason", "lastAttemptFailed", "transfer"]
+const orderOut = (o) => Object.fromEntries(ORDER_FIELDS.map((k) => [k, o[k]]))
+function expire(o) {
+  if (o.status === "AWAITING_PAYMENT" && Date.parse(o.expiresAt) <= Date.now()) {
+    o.status = "EXPIRED"
+    o.transfer = null
+    o.events.push({ status: "EXPIRED", at: o.expiresAt })
+  }
+  return o
+}
 const staffOut = (m) => ({ id: m.id, name: m.name, email: m.email, role: m.role })
 const hash = (s) => createHmac("sha256", "mock").update(s).digest("hex")
 
@@ -95,6 +116,14 @@ async function route(req, res, url) {
   if (p === "/health") return send(res, 200, { ok: true })
 
   // Test hooks
+  if (p === "/hooks/pay" && m === "POST") {
+    const o = orders.get(String(url.searchParams.get("ref")).toUpperCase())
+    if (!o) return fail(res, 404, "not_found")
+    const now = Date.now()
+    Object.assign(o, { paidKobo: o.totalKobo, paymentMethod: "card", status: "QUEUED", lastAttemptFailed: false, transfer: null })
+    o.events.push({ status: "PAID", at: iso(now) }, { status: "QUEUED", at: iso(now) })
+    return send(res, 200, { paid: o.ref })
+  }
   if (p === "/hooks/login-code" && m === "GET") {
     const code = emailState.get(String(url.searchParams.get("email")).toLowerCase())?.lastCode
     return code ? send(res, 200, { code }) : fail(res, 404, "not_found")
@@ -153,7 +182,7 @@ async function route(req, res, url) {
       }
       login.done = true
       st.attempts = 0
-      if (!customers.has(login.email)) customers.set(login.email, { profile: null })
+      if (!customers.has(login.email)) customers.set(login.email, { profile: null, usernames: [] })
       const token = id("ekc_")
       const expiresAt = Date.now() + 30 * 24 * 60 * MIN
       customerSessions.set(token, { email: login.email, expiresAt })
@@ -205,7 +234,104 @@ async function route(req, res, url) {
       return ok(res, 200, { deletionRequestedAt: c.profile.deletionRequestedAt })
     }
     if (api === "/me/export" && m === "GET") {
-      return ok(res, 200, { exportedAt: iso(Date.now()), email: s.email, createdAt: iso(Date.now()), profile: profileOut(c.profile), acceptedTermsVersion: "2026-12", savedUsernames: [], orders: [] })
+      const mine = [...orders.values()].filter((o) => o.email === s.email).map(orderOut)
+      return ok(res, 200, { exportedAt: iso(Date.now()), email: s.email, createdAt: iso(Date.now()), profile: profileOut(c.profile), acceptedTermsVersion: "2026-12", savedUsernames: c.usernames, orders: mine })
+    }
+    if (api === "/me/usernames" && m === "GET") return ok(res, 200, { usernames: c.usernames })
+    if (api === "/me/usernames" && m === "POST") {
+      const username = String(body.username ?? "").trim().replace(/^@+/, "")
+      if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return fail(res, 422, "validation_failed", { fields: { username: "invalid" } })
+      if (c.usernames.some((u) => u.username.toLowerCase() === username.toLowerCase())) return fail(res, 409, "duplicate")
+      if (c.usernames.length >= 10) return fail(res, 409, "limit_reached")
+      const item = { id: id("un_"), username, label: body.label ?? null, isDefault: c.usernames.length === 0, createdAt: iso(Date.now()) }
+      c.usernames.push(item)
+      return ok(res, 201, item)
+    }
+    let um
+    if ((um = api.match(/^\/me\/usernames\/([^/]+)(\/default)?$/))) {
+      const item = c.usernames.find((u) => u.id === um[1])
+      if (!item) return fail(res, 404, "not_found")
+      if (um[2] && m === "POST") {
+        for (const u of c.usernames) u.isDefault = u === item
+        return ok(res, 200, item)
+      }
+      if (m === "DELETE") {
+        c.usernames = c.usernames.filter((u) => u !== item)
+        if (item.isDefault && c.usernames[0]) c.usernames[0].isDefault = true
+        return send(res, 204)
+      }
+    }
+    if (api.startsWith("/me/orders") && m === "GET") {
+      const filter = url.searchParams.get("filter") ?? "all"
+      const page = Number(url.searchParams.get("page") ?? 1)
+      const FINAL = ["DELIVERED", "REFUNDED", "EXPIRED", "PAYMENT_FAILED", "DELIVERY_FAILED"]
+      const keep = { all: () => true, active: (o) => !FINAL.includes(o.status), delivered: (o) => o.status === "DELIVERED", refunds: (o) => ["REFUND_PENDING", "REFUNDED"].includes(o.status) }[filter]
+      if (!keep || !(page >= 1)) return fail(res, 422, "validation_failed")
+      const mine = [...orders.values()].filter((o) => o.email === s.email).map(expire).filter(keep).reverse()
+      const pageCount = Math.max(1, Math.ceil(mine.length / 20))
+      return ok(res, 200, { orders: mine.slice((page - 1) * 20, page * 20).map((o) => ({ ...orderOut(o), transfer: undefined })), total: mine.length, page, pageCount })
+    }
+    if (api.startsWith("/me/order-limits") && m === "GET") {
+      if (!PACKAGES.some((x) => x.id === url.searchParams.get("packageId"))) return fail(res, 404, "not_found")
+      return ok(res, 200, { status: "ok" })
+    }
+  }
+
+  // Packages and orders
+  if (api === "/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES })
+  if (api === "/orders/track-link" && m === "POST") return send(res, 202)
+  if (api === "/orders" && m === "POST") {
+    const s = customerFrom(req)
+    if (!s) return fail(res, 401, "unauthorized")
+    if (!customers.get(s.email)?.profile) return fail(res, 403, "profile_incomplete")
+    const key = req.headers["idempotency-key"]
+    const bodyKey = JSON.stringify(body)
+    if (key && idempotency.has(key)) {
+      const seen = idempotency.get(key)
+      return seen.body === bodyKey ? ok(res, 201, { order: orderOut(orders.get(seen.ref)) }) : fail(res, 409, "idempotency_conflict")
+    }
+    const username = String(body.username ?? "").trim().replace(/^@+/, "")
+    if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return fail(res, 422, "validation_failed", { fields: { username: "invalid" } })
+    const pkg = PACKAGES.find((x) => x.id === body.packageId && x.available)
+    if (!pkg) return fail(res, 409, "package_unavailable")
+    const now = Date.now()
+    const o = {
+      ref: newRef(), email: s.email, packageId: pkg.id, packageName: pkg.name, units: pkg.units, priceKobo: pkg.priceKobo, feeKobo: 0,
+      totalKobo: pkg.priceKobo, username, status: "AWAITING_PAYMENT", createdAt: iso(now), expiresAt: iso(now + 30 * MIN),
+      events: [{ status: "CREATED", at: iso(now) }], paymentMethod: null, paidKobo: null, reviewReason: null, lastAttemptFailed: false,
+      transfer: null, attempts: 0, linkTokens: [],
+    }
+    orders.set(o.ref, o)
+    if (key) idempotency.set(key, { body: bodyKey, ref: o.ref })
+    return ok(res, 201, { order: orderOut(o) })
+  }
+  let om
+  if ((om = api.match(/^\/orders\/([^/]+)(\/cancel|\/payment-attempts|\/bank-transfer)?$/))) {
+    const o = orders.get(decodeURIComponent(om[1]).toUpperCase())
+    const s = customerFrom(req)
+    const link = url.searchParams.get("t")
+    if (!om[2] && m === "GET" && link) {
+      return o && o.linkTokens.includes(link) ? ok(res, 200, { ...orderOut(expire(o)), transfer: null }) : fail(res, 404, "not_found")
+    }
+    if (!s) return fail(res, 401, "unauthorized")
+    if (!o || o.email !== s.email) return fail(res, 404, "not_found")
+    expire(o)
+    if (!om[2] && m === "GET") return ok(res, 200, orderOut(o))
+    if (om[2] === "/cancel" && m === "POST") {
+      if (o.status !== "AWAITING_PAYMENT" || o.transfer) return fail(res, 409, "not_cancellable")
+      o.status = "EXPIRED"
+      o.events.push({ status: "EXPIRED", at: iso(Date.now()) })
+      return ok(res, 200, { order: orderOut(o) })
+    }
+    if (o.status !== "AWAITING_PAYMENT") return fail(res, 409, "not_payable")
+    if (om[2] === "/payment-attempts" && m === "POST") {
+      o.attempts += 1
+      o.lastAttemptFailed = false
+      return ok(res, 201, { txRef: `${o.ref}-${o.attempts}`, amountKobo: o.totalKobo, currency: "NGN", customerEmail: o.email })
+    }
+    if (om[2] === "/bank-transfer" && m === "POST") {
+      o.transfer ??= { accountNumber: String(randomInt(1e9, 9999999999)), bankName: "WEMA BANK", accountName: null, amountKobo: o.totalKobo, expiresAt: o.expiresAt }
+      return ok(res, 200, o.transfer)
     }
   }
 

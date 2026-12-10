@@ -1,6 +1,7 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import Script from "next/script"
 import { CreditCardIcon, LandmarkIcon } from "lucide-react"
 
@@ -9,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { formatKobo } from "@/lib/money"
 import type { PublicOrder } from "@/lib/order-types"
 
-import { startBankTransfer, type TransferState } from "../actions"
+import { startBankTransfer, startCardPayment, type TransferState } from "../actions"
 import { FLUTTERWAVE_INLINE_SRC } from "./flutterwave-inline"
 
 type Method = "card" | "transfer"
@@ -17,7 +18,9 @@ type Method = "card" | "transfer"
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_FLUTTERWAVE_PUBLIC_KEY
 
 /** Card / USSD (Flutterwave's pop-up) or bank transfer, then one Pay button. */
-export function PaymentChoice({ order, email, brandName, failed }: { order: PublicOrder; email: string; brandName: string; failed: boolean }) {
+export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder; brandName: string; failed: boolean }) {
+  const router = useRouter()
+  const [cardPending, startCard] = useTransition()
   const [method, setMethod] = useState<Method>(PUBLIC_KEY ? "card" : "transfer")
   const [scriptReady, setScriptReady] = useState(false)
   const [message, setMessage] = useState<string | null>(
@@ -34,10 +37,23 @@ export function PaymentChoice({ order, email, brandName, failed }: { order: Publ
       return
     }
     setMessage(null)
-    window.FlutterwaveCheckout({
-      public_key: PUBLIC_KEY,
-      tx_ref: order.ref,
-      amount: order.totalKobo / 100,
+    // Each attempt gets its own reference from the backend; amount and email come from it too.
+    startCard(async () => {
+      const attempt = await startCardPayment(order.ref)
+      if (!attempt.ok) {
+        setMessage(attempt.error)
+        if (attempt.reload) router.refresh()
+        return
+      }
+      openInline(attempt.txRef, attempt.amountKobo, attempt.customerEmail)
+    })
+  }
+
+  function openInline(txRef: string, amountKobo: number, email: string) {
+    window.FlutterwaveCheckout?.({
+      public_key: PUBLIC_KEY!,
+      tx_ref: txRef,
+      amount: amountKobo / 100,
       currency: "NGN",
       payment_options: "card, ussd",
       redirect_url: `${window.location.origin}/checkout/${order.ref}/return`,
@@ -77,7 +93,7 @@ export function PaymentChoice({ order, email, brandName, failed }: { order: Publ
       <Button
         type="submit"
         size="lg"
-        loading={transferPending || (method === "card" && !!PUBLIC_KEY && !scriptReady)}
+        loading={transferPending || cardPending || (method === "card" && !!PUBLIC_KEY && !scriptReady)}
         className="w-full rounded-full"
       >
         {method === "card" ? `Pay ${formatKobo(order.totalKobo)}` : "Get account details"}

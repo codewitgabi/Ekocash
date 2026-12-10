@@ -75,7 +75,7 @@ const FIELDS: Record<string, { form: string; label: string; max?: number }> = {
   lowFloatUnits: { form: "lowFloatUnits", label: "low-float warning level" },
   deliveryPromise: { form: "deliveryPromise", label: "delivery promise", max: 200 },
   registeredName: { form: "registeredName", label: "registered business name", max: 120 },
-  cacNo: { form: "cacNo", label: "CAC number" },
+  cacNo: { form: "cacNo", label: "CAC number", max: 20 },
   supportEmail: { form: "supportEmail", label: "support email", max: 120 },
   supportReplyTime: { form: "supportReplyTime", label: "reply time", max: 80 },
   notice: { form: "notice", label: "banner message", max: 160 },
@@ -107,7 +107,9 @@ function refusal(result: Exclude<SaveResult, { ok: true }>): Invalid {
         (code === "required"
           ? `Enter the ${field.label}.`
           : code === "too_long"
-            ? `Keep the ${field.label} under ${field.max ?? 200} characters.`
+            ? field.max
+              ? `Keep the ${field.label} under ${field.max} characters.`
+              : `Shorten the ${field.label}.`
             : code === "out_of_range"
               ? `The ${field.label} is outside the allowed range.`
               : `Check the ${field.label}.`)
@@ -151,11 +153,15 @@ export async function savePackageAction(id: string | null, prev: SettingsState, 
   })
 }
 
-/** Moves a package one place. The arrows are disabled at each end, so a refusal just shows the current order. */
-export async function movePackageAction(id: string, direction: "up" | "down"): Promise<void> {
+/** Moves a package one place; the message to show if it didn't move. */
+export async function movePackageAction(id: string, direction: "up" | "down"): Promise<string | null> {
   await requireStaff(["admin"])
-  await movePackage(id, direction)
+  const result = await movePackage(id, direction)
   refresh()
+  if (result.ok) return null
+  if (result.reason === "not_found") return "That package doesn't exist any more. The list has been updated."
+  if (result.reason === "cannot_move") return null
+  return "It didn't move. Try again in a moment."
 }
 
 // ── Limits ──────────────────────────────────────────────────────────────

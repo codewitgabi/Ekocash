@@ -14,13 +14,14 @@ type Signed = { token: string; expiresAt: string; staff: Staff }
 
 export type PasswordResult =
   | { ok: true }
-  | { ok: false; reason: "wrong" | "unavailable" }
+  | { ok: false; reason: "wrong" | "bot_check" | "unavailable" }
   | { ok: false; reason: "locked"; retryInMinutes: number }
 
 /**
- * Checks email + password; on success starts the second step. The bot-check
- * token is forwarded so the backend can verify it once it requires it
- * (SETTINGS_API_HANDOFF.md, "Not built"); the console still checks it too.
+ * Checks email + password; on success starts the second step. The backend
+ * also verifies the bot-check token, the only place it's checked: a token
+ * works once, so the frontend must never verify it as well
+ * (staff-signin-bot-check-handoff.md).
  */
 export async function checkPassword(email: string, password: string, turnstileToken: string | null): Promise<PasswordResult> {
   const res = await backend<{ signInId: string; expiresAt: string; secondStep: "setup" | "code" }>("/auth/staff/sign-ins", {
@@ -37,6 +38,7 @@ export async function checkPassword(email: string, password: string, turnstileTo
   }
   if (res.error === "locked") return { ok: false, reason: "locked", retryInMinutes: Number(res.retryInMinutes) || 15 }
   if (res.error === "wrong_credentials") return { ok: false, reason: "wrong" }
+  if (res.error === "bot_check_failed") return { ok: false, reason: "bot_check" }
   return { ok: false, reason: "unavailable" }
 }
 

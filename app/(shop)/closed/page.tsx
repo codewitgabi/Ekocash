@@ -38,8 +38,16 @@ export default async function ClosedPage() {
       }
     >
       <p>
-        We&apos;re back <span className="text-foreground">{closure.reopensLabel}</span>.{" "}
-        {queue ? "Orders placed now are delivered when we open." : "New orders are paused until then."}
+        {closure.reopensLabel ? (
+          <>
+            We&apos;re back <span className="text-foreground">{closure.reopensLabel}</span>.{" "}
+            {queue ? "Orders placed now are delivered when we open." : "New orders are paused until then."}
+          </>
+        ) : queue ? (
+          "We're closed for now. Orders placed now are delivered when we open."
+        ) : (
+          "We're closed for now, so new orders are paused."
+        )}
       </p>
       <p className="text-base">Orders you&apos;ve already paid for are safe. Questions? Email {supportEmail}.</p>
     </StatusPage>

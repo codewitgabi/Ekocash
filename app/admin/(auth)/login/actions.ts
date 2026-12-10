@@ -4,7 +4,6 @@ import { redirect } from "next/navigation"
 
 import { checkPassword } from "@/lib/admin/sign-in"
 import { isEmail, normaliseEmail } from "@/lib/email"
-import { verifyTurnstile } from "@/lib/turnstile"
 
 export type StaffLoginState = {
   email: string
@@ -22,17 +21,16 @@ export async function staffLogin(prev: StaffLoginState, formData: FormData): Pro
 
   if (!isEmail(email)) return fail("Enter your work email address.", "email")
   if (!password) return fail("Enter your password.", "password")
+  // The backend checks the security check (a token works only once, so not here as well).
   const token = formData.get("cf-turnstile-response")
-  if (!(await verifyTurnstile(token))) {
-    return fail("We couldn't complete the security check. Wait for it to finish, then press Continue.")
-  }
-
   const result = await checkPassword(email, password, typeof token === "string" && token ? token : null)
   if (!result.ok) {
     return fail(
       result.reason === "locked"
         ? `Too many wrong attempts. Try again in ${result.retryInMinutes} minutes.`
-        : result.reason === "unavailable"
+        : result.reason === "bot_check"
+          ? "We couldn't complete the security check. Wait for it to finish, then press Continue."
+          : result.reason === "unavailable"
           ? "We couldn't sign you in just now. Try again in a minute."
           : "That email and password don't match a staff account."
     )

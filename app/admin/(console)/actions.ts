@@ -16,7 +16,7 @@ export type CloseShopState = { error: string | null; field?: "reopens"; reopens?
 
 const REOPENS_MAX = 60
 
-/** Admin only. Closes the shop until reopened; ordering either queues or stops. */
+/** Admin only. Closes the shop until reopened; ordering either queues or stops. The backend records it. */
 export async function closeShop(_prev: CloseShopState, formData: FormData): Promise<CloseShopState> {
   await requireStaff(["admin"])
   const reopensLabel = String(formData.get("reopens") ?? "").trim().replace(/\s+/g, " ")
@@ -27,16 +27,21 @@ export async function closeShop(_prev: CloseShopState, formData: FormData): Prom
     return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
   }
 
-  // The backend records it in the audit log.
   const result = await postClose({ reopensLabel, ordering })
-  if (!result.ok) return { error: "That didn't go through. Try again in a moment.", reopens: reopensLabel, ordering }
+  if (!result.ok) {
+    const label = result.reason === "invalid" ? result.fields.reopensLabel : undefined
+    if (label === "too_long") return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
+    if (label) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens", reopens: reopensLabel, ordering }
+    return { error: "The shop wasn't closed. Try again in a moment.", reopens: reopensLabel, ordering }
+  }
   refresh()
   return { error: null }
 }
 
-/** Admin only. */
-export async function reopenShop() {
+/** Admin only. The error to show, or null once the shop is open. */
+export async function reopenShop(): Promise<{ error: string | null }> {
   await requireStaff(["admin"])
-  await openShop()
+  const result = await openShop()
   refresh()
+  return { error: result.ok ? null : "The shop is still closed. Try again in a moment." }
 }

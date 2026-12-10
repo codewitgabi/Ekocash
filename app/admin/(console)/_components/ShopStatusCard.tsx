@@ -17,7 +17,7 @@ export function ShopStatusCard({ closure, hoursLabel }: { closure: ShopClosure |
         </p>
         <p className="mt-1 text-sm text-pretty text-muted-foreground">
           {closure
-            ? `Back ${closure.reopensLabel}. ${closure.ordering === "block" ? "New orders are stopped." : "Orders are taken and delivered when you reopen."}`
+            ? `${closure.reopensLabel ? `Back ${closure.reopensLabel}.` : "Closed for now."} ${closure.ordering === "block" ? "New orders are stopped." : "Orders are taken and delivered when you reopen."}`
             : `Taking orders. Delivery hours: ${hoursLabel}.`}
         </p>
       </div>

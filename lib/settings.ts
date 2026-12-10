@@ -101,11 +101,14 @@ export function withPlaceholders<T extends SettingsDto>(d: T): Omit<T, keyof typ
 /** Cache tag for the settings; updateTag() it after an admin saves. */
 export const SETTINGS_TAG = "site-settings"
 
+/** The last settings the backend sent, kept by this server so an outage doesn't forget a closure. */
+const lastGood = globalThis as { __ekLastSettings?: SiteSettings }
+
 /**
  * The public settings, cached for a minute (and cleared when an admin saves
- * through the console). If the backend can't be reached, the defaults are
- * used for 30 seconds so every page still loads; the backend still refuses
- * orders while the shop is closed.
+ * through the console). If the backend can't be reached, the last settings
+ * it sent are used for 30 seconds (or the defaults, if it never answered),
+ * so every page still loads and a closed shop stays closed.
  */
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache"
@@ -114,8 +117,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   if (!res.ok) {
     console.error(`[settings] couldn't load settings (${res.error})`)
     cacheLife({ stale: 300, revalidate: 30, expire: 300 })
-    return DEFAULTS
+    return lastGood.__ekLastSettings ?? DEFAULTS
   }
   cacheLife("minutes")
-  return withPlaceholders(res.data)
+  const settings = withPlaceholders(res.data)
+  lastGood.__ekLastSettings = settings
+  return settings
 }

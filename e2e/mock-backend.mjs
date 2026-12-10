@@ -561,7 +561,56 @@ async function route(req, res, url) {
       settings.closure = null
       return ok(res, 200, { closure: null })
     }
-    if (api === "/admin/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.map((x) => ({ id: x.id, name: x.name, units: x.units, priceKobo: x.priceKobo, tag: x.tag, active: x.active !== false })) })
+    const packageOut = (x) => ({ id: x.id, name: x.name, units: x.units, priceKobo: x.priceKobo, tag: x.tag, active: x.active !== false })
+    const checkPackage = (input, partial) => {
+      const fields = {}
+      const name = input.name === undefined ? undefined : String(input.name ?? "").trim().replace(/\s+/g, " ")
+      if (!partial || name !== undefined) {
+        if (!name) fields.name = "required"
+        else if (name.length > 30) fields.name = "too_long"
+      }
+      if ((!partial || input.units !== undefined) && !(Number.isInteger(input.units) && input.units >= 1 && input.units <= 10_000_000)) fields.units = input.units == null ? "required" : "out_of_range"
+      if ((!partial || input.priceKobo !== undefined) && !(Number.isInteger(input.priceKobo) && input.priceKobo >= 1 && input.priceKobo <= 100_000_000)) fields.priceKobo = input.priceKobo == null ? "required" : "out_of_range"
+      if (input.tag !== undefined && input.tag !== null && !["popular", "best-value"].includes(input.tag)) fields.tag = "invalid"
+      return { fields, name }
+    }
+    const takeTag = (tag, id) => {
+      if (tag) for (const x of PACKAGES) if (x.id !== id && x.tag === tag) x.tag = null
+    }
+    if (api === "/admin/packages" && m === "POST") {
+      const { fields, name } = checkPackage(body, false)
+      if (Object.keys(fields).length) return fail(res, 422, "validation_failed", { fields })
+      if (PACKAGES.some((x) => x.name.toLowerCase() === name.toLowerCase())) return fail(res, 409, "duplicate_name")
+      const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "package"
+      let newId = base
+      for (let n = 2; PACKAGES.some((x) => x.id === newId); n++) newId = `${base}-${n}`
+      takeTag(body.tag, newId)
+      const pkg = { id: newId, name, units: body.units, priceKobo: body.priceKobo, tag: body.tag ?? null, active: body.active ?? true, available: true }
+      PACKAGES.push(pkg)
+      return ok(res, 201, packageOut(pkg))
+    }
+    let pm
+    if ((pm = api.match(/^\/admin\/packages\/([^/]+)(\/move)?$/))) {
+      const index = PACKAGES.findIndex((x) => x.id === decodeURIComponent(pm[1]))
+      if (index === -1) return fail(res, 404, "not_found")
+      const pkg = PACKAGES[index]
+      if (pm[2] && m === "POST") {
+        const to = body.direction === "up" ? index - 1 : index + 1
+        if (to < 0 || to >= PACKAGES.length) return fail(res, 409, "cannot_move")
+        ;[PACKAGES[index], PACKAGES[to]] = [PACKAGES[to], PACKAGES[index]]
+        return ok(res, 200, { packages: PACKAGES.map(packageOut) })
+      }
+      if (!pm[2] && m === "PATCH") {
+        const { fields, name } = checkPackage(body, true)
+        if (Object.keys(fields).length) return fail(res, 422, "validation_failed", { fields })
+        if (name && PACKAGES.some((x) => x !== pkg && x.name.toLowerCase() === name.toLowerCase())) return fail(res, 409, "duplicate_name")
+        takeTag(body.tag, pkg.id)
+        for (const key of ["units", "priceKobo", "tag", "active"]) if (body[key] !== undefined) pkg[key] = body[key]
+        if (name) pkg.name = name
+        return ok(res, 200, packageOut(pkg))
+      }
+    }
+    if (api === "/admin/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.map(packageOut) })
     if (api === "/admin/refunds" && m === "GET") return ok(res, 200, { orders: [], counts: { pending: 0, refunded: 0, disputed: 0 } })
     if (api === "/admin/float" && m === "GET") return ok(res, 200, { accounts: [], lowFloatUnits: null })
     if (api === "/admin/overview" && m === "GET") {

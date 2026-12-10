@@ -1,12 +1,9 @@
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
-
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatKobo, formatUnits } from "@/lib/money"
 import { koboPerThousand, type StoredPackage } from "@/lib/packages"
 
-import { movePackageAction } from "../actions"
+import { MoveButtons } from "./MoveButtons"
 import { PackageDialog } from "./PackageDialog"
 
 const TAG_LABELS = { popular: "Popular", "best-value": "Best value" } as const
@@ -45,24 +42,7 @@ export function PackagesSection({ packages }: { packages: StoredPackage[] }) {
             {packages.map((pkg, i) => (
               <TableRow key={pkg.id} className={pkg.active ? undefined : "text-muted-foreground"}>
                 <TableCell>
-                  <div className="flex gap-1">
-                    <form action={movePackageAction.bind(null, pkg.id, "up")}>
-                      <Button type="submit" variant="ghost" size="icon-sm" disabled={i === 0} aria-label={`Move ${pkg.name} up`}>
-                        <ArrowUpIcon />
-                      </Button>
-                    </form>
-                    <form action={movePackageAction.bind(null, pkg.id, "down")}>
-                      <Button
-                        type="submit"
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={i === packages.length - 1}
-                        aria-label={`Move ${pkg.name} down`}
-                      >
-                        <ArrowDownIcon />
-                      </Button>
-                    </form>
-                  </div>
+                  <MoveButtons id={pkg.id} name={pkg.name} first={i === 0} last={i === packages.length - 1} />
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-2">

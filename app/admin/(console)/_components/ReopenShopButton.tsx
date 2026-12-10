@@ -15,8 +15,8 @@ export function ReopenShopButton() {
       loading={pending}
       onClick={() =>
         startTransition(async () => {
-          await reopenShop()
-          toast.add({ title: "The shop is open" })
+          const { error } = await reopenShop()
+          toast.add({ title: error ?? "The shop is open" })
         })
       }
       className="w-full sm:w-auto"

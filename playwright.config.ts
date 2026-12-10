@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test"
 /**
  * End-to-end tests. They start their own dev server on :3100 (build folder
  * .next-e2e) so they don't touch yours, using Cloudflare's published
- * Turnstile test keys, which always pass.
+ * Turnstile test site key, whose tokens always pass (the backend verifies them).
  *
  * The app talks to a mock of the sign-in API (e2e/mock-backend.mjs, on
  * :3999) that follows auth.md, ORDERS_API_HANDOFF.md and OPERATIONS_API_HANDOFF.md. To test against the real backend instead, set
@@ -29,7 +29,6 @@ if (useMock) {
 
 // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
 const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA"
-const TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA"
 
 export default defineConfig({
   testDir: "./e2e",
@@ -75,7 +74,6 @@ export default defineConfig({
         BACKEND_API_URL: backendUrl,
         BACKEND_API_KEY: process.env.E2E_BACKEND_KEY ?? "",
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
-        TURNSTILE_SECRET_KEY: TURNSTILE_TEST_SECRET,
         MAINTENANCE_MODE: "",
       },
     },

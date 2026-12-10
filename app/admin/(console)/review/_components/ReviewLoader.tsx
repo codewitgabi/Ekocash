@@ -2,7 +2,7 @@ import { ShieldCheckIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/admin/PageHeader"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { reviewQueue } from "@/lib/admin/review"
+import { getReviewQueue } from "@/lib/admin/review"
 import { requireStaff } from "@/lib/admin/session"
 import { requestTime } from "@/lib/server-time"
 
@@ -12,7 +12,7 @@ import { ReviewCard } from "./ReviewCard"
 export async function ReviewLoader() {
   await requireStaff(["admin"])
   const now = await requestTime()
-  const items = reviewQueue()
+  const items = await getReviewQueue()
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">

@@ -1,94 +1,69 @@
 import "server-only"
 
-import { blockMatches, type BlockEntry } from "@/lib/admin/blocklist"
-import { formatKobo } from "@/lib/money"
-import type { OrderStatus } from "@/lib/order-status"
-import { allOrders, type Order } from "@/lib/orders"
+import { refPath, staffAction, staffApi, staffData } from "@/lib/admin/api"
+import type { BlockEntry, BlockField } from "@/lib/admin/blocklist"
+import { toAdminOrder, type AdminOrder, type AdminOrderDto } from "@/lib/admin/ops-types"
+import { toMs } from "@/lib/backend"
+import type { ReviewReason } from "@/lib/order-types"
 
 /**
- * Orders held for a check before delivery. Built from the orders stand-in;
- * the backend's review API will return the same.
+ * Orders held for review (OPERATIONS_API_HANDOFF.md, "Risk review"), longest
+ * waiting first, with the real reason, a ready-made sentence about it, the
+ * customer's history and any blocklist matches.
  */
 
-export type CustomerHistory = {
-  placed: number
-  paid: number
-  delivered: number
-  refunded: number
-  failed: number
-  disputed: number
-  firstSeen: number
-}
+export type CustomerHistory = { placed: number; paid: number; delivered: number; refunded: number; failed: number; disputed: number; firstSeen: number }
 
 export type ReviewItem = {
-  order: Order
-  /** When it was held. */
+  order: AdminOrder
   heldAt: number
-  /** The reason in numbers, e.g. "₦500 short of ₦6,000". */
+  reason: ReviewReason | null
   detail: string
   history: CustomerHistory
   matches: BlockEntry[]
 }
 
-const UNPAID: OrderStatus[] = ["CREATED", "AWAITING_PAYMENT", "EXPIRED", "PAYMENT_FAILED"]
-
-function heldAt(order: Order): number {
-  return order.events.findLast((event) => event.status === "FLAGGED_FOR_REVIEW")?.at ?? order.createdAt
+type ReviewDto = {
+  items: {
+    order: AdminOrderDto
+    heldAt: string | null
+    reason: ReviewReason | null
+    detail: string
+    history: Omit<CustomerHistory, "firstSeen"> & { firstSeen: string }
+    matches: (Omit<BlockEntry, "at" | "reason" | "staffName"> & { at: string; reason: string | null; staffName: string | null })[]
+  }[]
+  count: number
 }
 
-export function customerHistory(email: string): CustomerHistory {
-  const theirs = allOrders().filter((order) => order.email === email)
-  const count = (statuses: OrderStatus[]) => theirs.filter((order) => statuses.includes(order.status)).length
-  return {
-    placed: theirs.length,
-    paid: theirs.filter((order) => !UNPAID.includes(order.status)).length,
-    delivered: count(["DELIVERED"]),
-    refunded: count(["REFUND_PENDING", "REFUNDED"]),
-    failed: count(["DELIVERY_FAILED"]),
-    disputed: count(["DISPUTED"]),
-    firstSeen: Math.min(...theirs.map((order) => order.createdAt)),
-  }
-}
-
-function detail(order: Order, history: CustomerHistory, matches: BlockEntry[]): string {
-  const paid = order.paidKobo ?? order.payment?.amountKobo ?? order.totalKobo
-  switch (order.reviewReason) {
-    case "underpaid":
-      return `Paid ${formatKobo(paid)}: ${formatKobo(order.totalKobo - paid)} short of the ${formatKobo(order.totalKobo)} total.`
-    case "overpaid":
-      return `Paid ${formatKobo(paid)}: ${formatKobo(paid - order.totalKobo)} more than the ${formatKobo(order.totalKobo)} total.`
-    case "late_payment": {
-      const late = Math.max(1, Math.round((heldAt(order) - order.expiresAt) / 60_000))
-      return `Paid ${late} min after the order expired. The price may have changed since.`
+export async function getReviewQueue(): Promise<ReviewItem[]> {
+  const d = await staffData<ReviewDto>("/admin/review")
+  return d.items.map((item) => {
+    const order = toAdminOrder(item.order)
+    return {
+      ...item,
+      order,
+      heldAt: toMs(item.heldAt) ?? order.createdAt,
+      history: { ...item.history, firstSeen: toMs(item.history.firstSeen) ?? order.createdAt },
+      matches: item.matches.map((m) => ({ ...m, at: toMs(m.at) ?? 0, reason: m.reason ?? "", staffName: m.staffName ?? "A former staff member" })),
     }
-    case "first_large":
-      return `First order from this customer, for ${formatKobo(order.totalKobo)}.`
-    case "velocity": {
-      const since = heldAt(order) - 24 * 60 * 60_000
-      const recent = allOrders().filter((o) => o.email === order.email && o.createdAt >= since).length
-      return `${recent} orders from this email in the last 24 hours (${history.paid} paid in total).`
-    }
-    case "blocklist":
-      return matches.length
-        ? `Matches ${matches.map((m) => `${m.field} (${m.kind === "block" ? "blocked" : "watched"})`).join(", ")}.`
-        : "Matched the blocklist when it was paid."
-    default:
-      return "Held for a check."
-  }
+  })
 }
 
-/** Held orders, longest waiting first. */
-export function reviewQueue(): ReviewItem[] {
-  return allOrders()
-    .filter((order) => order.status === "FLAGGED_FOR_REVIEW")
-    .map((order) => {
-      const history = customerHistory(order.email)
-      const matches = blockMatches({ email: order.email, phone: order.phone, username: order.username })
-      return { order, heldAt: heldAt(order), detail: detail(order, history, matches), history, matches }
-    })
-    .sort((a, b) => a.heldAt - b.heldAt)
+/** For the sidebar badge. 0 if it can't be read. */
+export async function reviewCount(): Promise<number> {
+  const res = await staffApi<ReviewDto>("/admin/review")
+  return res.ok ? res.data.count : 0
 }
 
-export function reviewCount(): number {
-  return allOrders().filter((order) => order.status === "FLAGGED_FOR_REVIEW").length
+export type WatchResult = { ok: true; added: number; upgraded: number; unchanged: number } | { ok: false; reason: "not_allowed" | "invalid" | "unavailable" }
+
+/** Watches or blocks the customer behind an order, using the values on the order. */
+export async function watchOrBlockOrder(ref: string, fields: BlockField[], kind: "watch" | "block", reason: string): Promise<WatchResult> {
+  const res = await staffAction<{ added: number; upgraded: number; unchanged: number }>(`/admin/review/${refPath(ref)}/blocklist`, {
+    method: "POST",
+    body: { fields, kind, reason },
+  })
+  if (res.ok) return { ok: true, ...res.data }
+  if (res.error === "not_allowed" || res.error === "not_found") return { ok: false, reason: "not_allowed" }
+  return { ok: false, reason: res.error === "validation_failed" ? "invalid" : "unavailable" }
 }

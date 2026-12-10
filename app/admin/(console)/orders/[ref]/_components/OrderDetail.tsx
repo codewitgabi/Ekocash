@@ -1,18 +1,15 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { ChevronLeftIcon } from "lucide-react"
 
 import { AuditList } from "@/components/admin/AuditList"
 import { StatusChip } from "@/components/order/StatusChip"
-import { auditForOrder } from "@/lib/admin/audit"
+import { refundAmount } from "@/lib/admin/ops-types"
+import { getAdminOrder } from "@/lib/admin/orders"
 import { startOfLagosDay } from "@/lib/admin/overview"
-import { orderActions, refundAmount } from "@/lib/admin/order-actions"
-import { canSeeOrder } from "@/lib/admin/orders"
 import { requireStaff } from "@/lib/admin/session"
 import { STATUS_META } from "@/lib/order-status"
 import { formatDateTime } from "@/lib/dates"
 import { normaliseOrderRef } from "@/lib/order-ref"
-import { findOrder } from "@/lib/orders"
 import { requestTime } from "@/lib/server-time"
 
 import { CustomerPanel } from "./CustomerPanel"
@@ -26,13 +23,11 @@ import { PaymentPanel } from "./PaymentPanel"
 /** Everything about one order, with the actions its status allows. */
 export async function OrderDetail({ params }: { params: Promise<{ ref: string }> }) {
   const staff = await requireStaff(["admin", "operator"])
-  const order = findOrder(normaliseOrderRef((await params).ref))
-  if (!order || !canSeeOrder(staff, order)) notFound()
+  const order = await getAdminOrder(normaliseOrderRef((await params).ref))
 
   const now = await requestTime()
   const admin = staff.role === "admin"
-  const actions = orderActions(staff, order)
-  const audit = auditForOrder(order.ref)
+  const { actions, audit } = order
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">

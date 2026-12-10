@@ -7,9 +7,7 @@ import { FloatAccountCard } from "@/components/admin/FloatAccountCard"
 import { KpiTile } from "@/components/admin/KpiTile"
 import { PageHeader } from "@/components/admin/PageHeader"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { recentAudit } from "@/lib/admin/audit"
-import { floatAccounts } from "@/lib/admin/float"
-import { startOfLagosDay, todayStats } from "@/lib/admin/overview"
+import { getOverview, startOfLagosDay } from "@/lib/admin/overview"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDate } from "@/lib/dates"
 import { formatKobo } from "@/lib/money"
@@ -22,35 +20,30 @@ import { ShopStatusCard } from "./ShopStatusCard"
 export async function Overview() {
   await requireStaff(["admin"])
   const now = await requestTime()
-  const [settings, stats] = [await getSiteSettings(), todayStats(now)]
-  const activity = recentAudit(10)
-  const float = floatAccounts()
+  const [settings, overview] = await Promise.all([getSiteSettings(), getOverview()])
+  const { today, inQueue, needAttention, float, recentActivity: activity } = overview
+  const attention = needAttention.flagged + needAttention.failed + needAttention.disputed
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6">
       <PageHeader title="Overview" description={`Today, ${formatDate(now)} (Lagos time)`} />
 
       <section aria-label="Today's numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <KpiTile label="Paid orders" value={stats.paidOrders} icon={ReceiptTextIcon} />
-        <KpiTile label="Revenue" value={formatKobo(stats.revenueKobo)} icon={BanknoteIcon} />
-        <KpiTile
-          label="In queue"
-          value={stats.inQueue}
-          hint={stats.delivering > 0 ? `${stats.delivering} being delivered` : undefined}
-          icon={ListOrderedIcon}
-        />
+        <KpiTile label="Paid orders" value={today.paidOrders} icon={ReceiptTextIcon} />
+        <KpiTile label="Revenue" value={formatKobo(today.revenueKobo)} icon={BanknoteIcon} />
+        <KpiTile label="In queue" value={inQueue} hint="Waiting or being delivered" icon={ListOrderedIcon} />
         <KpiTile
           label="Median delivery"
-          value={stats.medianDeliveryMinutes === null ? "—" : `${stats.medianDeliveryMinutes} min`}
-          hint={stats.medianDeliveryMinutes === null ? "No deliveries yet today" : "Paid to delivered"}
+          value={today.medianDeliveryMinutes === null ? "—" : `${today.medianDeliveryMinutes} min`}
+          hint={today.medianDeliveryMinutes === null ? "No deliveries yet today" : "Paid to delivered"}
           icon={TimerIcon}
         />
         <KpiTile
           label="Need attention"
-          value={stats.needsAttention}
-          hint="Flagged, failed or disputed"
+          value={attention}
+          hint={attention > 0 ? `${needAttention.flagged} flagged · ${needAttention.failed} failed · ${needAttention.disputed} disputed` : "Flagged, failed or disputed"}
           icon={TriangleAlertIcon}
-          tone={stats.needsAttention > 0 ? "warning" : "default"}
+          tone={attention > 0 ? "warning" : "default"}
         />
       </section>
 

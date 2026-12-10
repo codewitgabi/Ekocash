@@ -25,7 +25,7 @@ export type QueueOrder = {
   units: number
   packageName: string
   totalKobo: number
-  status: "QUEUED" | "DELIVERING" | "DELIVERED" | "DELIVERY_FAILED" | "FLAGGED_FOR_REVIEW"
+  status: "PAID" | "QUEUED" | "DELIVERING" | "DELIVERED" | "DELIVERY_FAILED" | "FLAGGED_FOR_REVIEW"
   paidAt: number
   /** The customer's first paid order. */
   firstOrder: boolean

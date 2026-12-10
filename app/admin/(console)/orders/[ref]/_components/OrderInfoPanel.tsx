@@ -1,6 +1,6 @@
 import { formatDateTime } from "@/lib/dates"
 import { formatKobo, formatUnits } from "@/lib/money"
-import type { Order } from "@/lib/orders"
+import type { AdminOrder as Order } from "@/lib/admin/ops-types"
 
 import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
 

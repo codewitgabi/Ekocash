@@ -1,11 +1,10 @@
 import Link from "next/link"
 import { FileTextIcon, ImageIcon } from "lucide-react"
 
-import { EVIDENCE_MAX_FILES } from "@/lib/admin/evidence"
-import { refundAmount } from "@/lib/admin/order-actions"
+import { refundAmount, type AdminOrder as Order } from "@/lib/admin/ops-types"
+import { EVIDENCE_MAX_FILES } from "@/lib/admin/refunds"
 import { formatDateTime } from "@/lib/dates"
 import { formatKobo, formatUnits } from "@/lib/money"
-import type { Order } from "@/lib/orders"
 
 import { EvidenceUploader } from "./EvidenceUploader"
 import { ResolveDisputeDialog } from "./ResolveDisputeDialog"

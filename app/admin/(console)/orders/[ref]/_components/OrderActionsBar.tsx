@@ -1,7 +1,7 @@
 "use client"
 
 import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog"
-import type { OrderActions } from "@/lib/admin/order-actions"
+import type { OrderActions } from "@/lib/admin/ops-types"
 import { formatKobo } from "@/lib/money"
 
 import { approve, dispute, refund, requeue } from "../../../order-actions"

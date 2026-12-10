@@ -1,91 +1,38 @@
 import "server-only"
 
-import { randomUUID } from "node:crypto"
-
-import { recordAudit } from "@/lib/admin/audit"
-import { releaseForOrder } from "@/lib/admin/float"
-import type { Staff } from "@/lib/admin/staff"
-import { formatKobo } from "@/lib/money"
-import type { OrderStatus } from "@/lib/order-status"
-import { setStatus, updateOrder, type Order } from "@/lib/orders"
+import { refPath, staffAction } from "@/lib/admin/api"
+import { toAdminOrder, type AdminOrder, type AdminOrderDto } from "@/lib/admin/ops-types"
 
 /**
- * Admin actions on one order. The backend will own these (and actually
- * send refunds through Flutterwave); this stand-in moves the status and
- * records who did what.
+ * Order actions (OPERATIONS_API_HANDOFF.md, "Order actions"). The backend
+ * decides what's allowed from each status; the order page shows the buttons
+ * from `order.actions`.
  */
 
-const REQUEUE_FROM: OrderStatus[] = ["DELIVERY_FAILED", "DISPUTED"]
-const APPROVE_FROM: OrderStatus[] = ["FLAGGED_FOR_REVIEW"]
-const REFUND_FROM: OrderStatus[] = ["PAID", "QUEUED", "FLAGGED_FOR_REVIEW", "DELIVERY_FAILED", "DISPUTED"]
-const DISPUTE_FROM: OrderStatus[] = ["DELIVERED", "DELIVERY_FAILED"]
 export const NOTE_MAX = 500
 export const REASON_MAX = 300
 
-export type OrderActions = { approve: boolean; requeue: boolean; refund: boolean; dispute: boolean; note: boolean }
+export type ActionResult = { ok: true; order: AdminOrder | null } | { ok: false; reason: "not_allowed" | "not_found" | "no_delivery" | "invalid" | "unavailable" }
 
-/** What this staff member can do with the order right now. */
-export function orderActions(staff: Staff, order: Order): OrderActions {
-  const admin = staff.role === "admin"
-  return {
-    approve: admin && APPROVE_FROM.includes(order.status),
-    requeue: admin && REQUEUE_FROM.includes(order.status),
-    refund: admin && REFUND_FROM.includes(order.status),
-    dispute: admin && DISPUTE_FROM.includes(order.status),
-    note: admin || staff.role === "operator",
-  }
+async function act(path: string, body?: unknown): Promise<ActionResult> {
+  const res = await staffAction<AdminOrderDto | { id: string }>(path, { method: "POST", body: body ?? {} })
+  if (res.ok) return { ok: true, order: "ref" in (res.data as object) ? toAdminOrder(res.data as AdminOrderDto) : null }
+  if (res.error === "not_allowed" || res.error === "not_found" || res.error === "no_delivery") return { ok: false, reason: res.error }
+  if (res.error === "validation_failed") return { ok: false, reason: "invalid" }
+  return { ok: false, reason: "unavailable" }
 }
 
-const actor = (staff: Staff) => ({ id: staff.id, name: staff.name })
-
-export function refundAmount(order: Order): number {
-  return order.paidKobo ?? order.totalKobo
-}
+const order = (ref: string, rest: string) => `/admin/orders/${refPath(ref)}${rest}`
 
 /** Checked and fine: into the delivery queue. */
-export function approveOrder(staff: Staff, order: Order): boolean {
-  if (!orderActions(staff, order).approve) return false
-  setStatus(order, "QUEUED")
-  recordAudit({ actor: actor(staff), action: "order.approved", summary: "Approved after review", orderRef: order.ref })
-  return true
-}
-
-/** Back to the delivery queue, e.g. after fixing a wrong username with the customer. */
-export function requeueOrder(staff: Staff, order: Order): boolean {
-  if (!orderActions(staff, order).requeue) return false
-  setStatus(order, "QUEUED", { failure: null, claim: null, lapsedClaimStaffId: null })
-  recordAudit({ actor: actor(staff), action: "order.requeued", summary: "Put back in the delivery queue", orderRef: order.ref })
-  return true
-}
-
-/** Full refund of what was paid. The backend sends it through Flutterwave. */
-export function startRefund(staff: Staff, order: Order, reason: string): boolean {
-  if (!orderActions(staff, order).refund) return false
-  const amountKobo = refundAmount(order)
-  setStatus(order, "REFUND_PENDING", {
-    refund: { amountKobo, reason, staffName: staff.name, requestedAt: Date.now(), gatewayRef: null, completedAt: null },
-  })
-  releaseForOrder(order.ref, "Refund started", staff.name)
-  recordAudit({
-    actor: actor(staff),
-    action: "order.refund_started",
-    summary: `Started a refund of ${formatKobo(amountKobo)}`,
-    orderRef: order.ref,
-    detail: { amountKobo, reason, fromStatus: order.events.at(-2)?.status ?? null },
-  })
-  return true
-}
-
-export function markDisputed(staff: Staff, order: Order, reason: string): boolean {
-  if (!orderActions(staff, order).dispute) return false
-  setStatus(order, "DISPUTED", { dispute: { reason, staffName: staff.name, at: Date.now(), outcome: null } })
-  recordAudit({ actor: actor(staff), action: "order.disputed", summary: "Marked disputed", orderRef: order.ref, detail: { reason } })
-  return true
-}
-
-export function addNote(staff: Staff, order: Order, text: string): boolean {
-  if (!orderActions(staff, order).note) return false
-  updateOrder(order.ref, { notes: [...order.notes, { id: randomUUID(), staffName: staff.name, text, at: Date.now() }] })
-  recordAudit({ actor: actor(staff), action: "order.note_added", summary: "Added a note", orderRef: order.ref })
-  return true
-}
+export const approveOrder = (ref: string) => act(order(ref, "/approve"))
+/** Back to the queue, e.g. after fixing a wrong username with the customer. */
+export const requeueOrder = (ref: string) => act(order(ref, "/requeue"))
+/** Full refund of what was paid, through Flutterwave. */
+export const startRefund = (ref: string, reason: string) => act(order(ref, "/refund"), { reason })
+export const markDisputed = (ref: string, reason: string) => act(order(ref, "/dispute"), { reason })
+export const addNote = (ref: string, text: string) => act(order(ref, "/notes"), { text })
+/** A refund made by hand in the Flutterwave dashboard. */
+export const recordRefund = (ref: string, gatewayRef: string) => act(order(ref, "/refund/record"), { gatewayRef })
+export const closeDispute = (ref: string, result: "delivered" | "refunded" | "chargeback_lost", note: string) =>
+  act(order(ref, "/dispute/close"), { result, note })

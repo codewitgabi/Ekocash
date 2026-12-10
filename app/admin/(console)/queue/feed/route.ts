@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server"
 
-import { queueSnapshot } from "@/lib/admin/queue"
-import { getStaff } from "@/lib/admin/session"
+import { fetchQueue } from "@/lib/admin/queue"
 
-/** The queue screen polls this every few seconds. */
+const NO_STORE = { "cache-control": "no-store" }
+
+/** The queue screen polls this every 5 seconds; it passes the backend's snapshot through. */
 export async function GET() {
-  const staff = await getStaff()
-  if (!staff) return NextResponse.json({ error: "signed_out" }, { status: 401, headers: { "cache-control": "no-store" } })
-  if (staff.role !== "admin" && staff.role !== "operator") {
-    return NextResponse.json({ error: "forbidden" }, { status: 403, headers: { "cache-control": "no-store" } })
-  }
-  return NextResponse.json(queueSnapshot(staff, Date.now()), { headers: { "cache-control": "no-store" } })
+  const res = await fetchQueue()
+  if (res.ok) return NextResponse.json(res.data, { headers: NO_STORE })
+  if (res.status === 401) return NextResponse.json({ error: "signed_out" }, { status: 401, headers: NO_STORE })
+  if (res.status === 403) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: NO_STORE })
+  return NextResponse.json({ error: "unavailable" }, { status: 503, headers: NO_STORE })
 }

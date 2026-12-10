@@ -1,8 +1,9 @@
-import { BanknoteIcon, PercentIcon, ReceiptTextIcon, RotateCcwIcon, TimerIcon, TrendingUpIcon, DownloadIcon } from "lucide-react"
+import { BanknoteIcon, ChartColumnIcon, PercentIcon, ReceiptTextIcon, RotateCcwIcon, TimerIcon, TrendingUpIcon, DownloadIcon } from "lucide-react"
 
 import { KpiTile } from "@/components/admin/KpiTile"
 import { PageHeader } from "@/components/admin/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { lagosDay, MAX_REPORT_DAYS, parseReportRange, rangeQuery } from "@/lib/admin/report-range"
 import { buildReport, type ReportTotals } from "@/lib/admin/reports"
@@ -43,7 +44,9 @@ export async function ReportsLoader({ searchParams }: { searchParams: SearchPara
   await requireStaff(["admin", "reporting"])
   const now = await requestTime()
   const range = parseReportRange(await searchParams, now)
-  const { days, totals, previous, previousRange } = buildReport(range, now)
+  const report = await buildReport(range)
+  if (!report) return <ReportsNotConnected />
+  const { days, totals, previous, previousRange } = report
   const vs = `vs ${fmt(previousRange.from, shortDate)} – ${fmt(previousRange.to, shortDate)}`
   const hint = (key: keyof ReportTotals) => {
     const c = change(key, totals, previous)
@@ -133,6 +136,27 @@ export async function ReportsLoader({ searchParams }: { searchParams: SearchPara
           </Table>
         </div>
       </section>
+    </div>
+  )
+}
+
+/** Until the backend's reports API is connected: say so, rather than show zeros as if they were real. */
+function ReportsNotConnected() {
+  return (
+    <div className="flex flex-col gap-4 p-4 sm:p-6">
+      <PageHeader title="Reports" description="Daily numbers by Lagos day." />
+      <Empty className="rounded-lg border py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ChartColumnIcon />
+          </EmptyMedia>
+          <EmptyTitle>Reports aren&apos;t available yet</EmptyTitle>
+          <EmptyDescription>
+            Orders and payments are now kept by the backend, and its reports aren&apos;t connected to the console yet. Until they are, use
+            the Orders page and its CSV export.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     </div>
   )
 }

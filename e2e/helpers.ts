@@ -8,16 +8,19 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test"
  *   E2E_LOGIN_CODE_URL   GET, returns { code } for ?email=  (the last code sent)
  *   E2E_CREATE_STAFF_URL POST, returns { email, password } for ?role=
  *   E2E_PAY_ORDER_URL    POST, marks ?ref= paid as Flutterwave's webhook would
+ *   E2E_PAID_ORDER_URL   POST, returns { paid: [ref] }: a new customer's paid order (?flag=underpaid holds it)
  * Without them those tests are skipped; public-page tests always run.
  */
 export const backendHooks = {
   loginCode: process.env.E2E_LOGIN_CODE_URL,
   createStaff: process.env.E2E_CREATE_STAFF_URL,
   payOrder: process.env.E2E_PAY_ORDER_URL,
+  paidOrder: process.env.E2E_PAID_ORDER_URL,
 }
 export const SKIP_CUSTOMER = !backendHooks.loginCode && "Needs the backend running and E2E_LOGIN_CODE_URL (see e2e/helpers.ts)"
 export const SKIP_PAYMENT = !backendHooks.payOrder && "Needs E2E_PAY_ORDER_URL on the backend (see e2e/helpers.ts)"
-export const SKIP_STAFF = !backendHooks.createStaff && "Needs the backend running and E2E_CREATE_STAFF_URL (see e2e/helpers.ts)"
+export const SKIP_STAFF =
+  !(backendHooks.createStaff && backendHooks.paidOrder) && "Needs the backend running, E2E_CREATE_STAFF_URL and E2E_PAID_ORDER_URL (see e2e/helpers.ts)"
 
 /** A fresh address per test, so tests don't share customers. */
 export function testEmail(label: string): string {
@@ -96,9 +99,9 @@ export async function signInNewStaff(page: Page, login: StaffLogin) {
   await page.waitForURL((url) => url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/2fa"))
 }
 
-/** A paid order straight into the queue (the dev stand-in for Flutterwave's webhook). */
+/** A paid order from a new customer, queued or held for review (a test hook on the backend). */
 export async function createPaidOrder(request: APIRequestContext, flag?: string): Promise<string> {
-  const res = await request.post(`/api/dev/orders?count=1${flag ? `&flag=${flag}` : ""}`)
+  const res = await request.post(`${backendHooks.paidOrder}${flag ? `?flag=${flag}` : ""}`)
   expect(res.ok()).toBeTruthy()
   return ((await res.json()) as { paid: string[] }).paid[0]
 }

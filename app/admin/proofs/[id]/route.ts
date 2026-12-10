@@ -1,24 +1,22 @@
 import { NextResponse } from "next/server"
 
-import { canSeeOrder } from "@/lib/admin/orders"
-import { findProofImage } from "@/lib/admin/proofs"
-import { getStaff } from "@/lib/admin/session"
-import { findOrder } from "@/lib/orders"
+import { staffRaw } from "@/lib/admin/api"
 
-/** A delivery screenshot, for staff who can see its order. */
+/**
+ * A delivery screenshot. An <img> can't send the staff token, so this route
+ * fetches it from the backend (which checks who may see it) and passes it on.
+ */
 export async function GET(_request: Request, { params }: RouteContext<"/admin/proofs/[id]">) {
-  const staff = await getStaff()
-  if (!staff) return new NextResponse(null, { status: 401 })
-  const image = findProofImage((await params).id)
-  const order = image ? findOrder(image.orderRef) : null
-  if (!image || !order || !canSeeOrder(staff, order)) return new NextResponse(null, { status: 404 })
-
-  return new NextResponse(new Uint8Array(image.bytes), {
+  const res = await staffRaw(`/admin/proofs/${encodeURIComponent((await params).id)}`)
+  if (!res) return new NextResponse(null, { status: 401 })
+  if (!res.ok) return new NextResponse(null, { status: res.status === 503 ? 503 : res.status === 401 ? 401 : 404 })
+  return new NextResponse(res.body, {
     headers: {
-      "content-type": image.type,
+      "content-type": res.headers.get("content-type") ?? "application/octet-stream",
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'",
+      "content-disposition": "inline",
     },
   })
 }

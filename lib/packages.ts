@@ -1,6 +1,5 @@
 import { cacheLife, cacheTag, updateTag } from "next/cache"
 
-import { PACKAGES_TAG } from "@/lib/admin/float"
 import { backend } from "@/lib/backend"
 
 /**
@@ -27,6 +26,9 @@ export type StoredPackage = Omit<GamePackage, "available"> & {
   /** Inactive packages are hidden from the shop and can't be bought. */
   active: boolean
 }
+
+/** Cache tag for the shop's package list; updateTag() it when availability or packages change. */
+export const PACKAGES_TAG = "packages"
 
 const FIXTURE: StoredPackage[] = [
   { id: "regular", name: "Regular", units: 25_000, priceKobo: 600_000, tag: "popular", active: true },

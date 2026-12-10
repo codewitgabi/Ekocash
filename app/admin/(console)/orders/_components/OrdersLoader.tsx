@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { filterQuery, hasFilters, parseOrderFilters } from "@/lib/admin/order-filters"
-import { pageOfOrders } from "@/lib/admin/orders"
+import { getOrderPage } from "@/lib/admin/orders"
 import { requireStaff } from "@/lib/admin/session"
 import { listStaff } from "@/lib/admin/staff-admin"
 
@@ -20,7 +20,7 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
   const staff = await requireStaff(["admin", "operator"])
   const filters = parseOrderFilters(await searchParams)
   const admin = staff.role === "admin"
-  const { orders, total, page, pageCount } = pageOfOrders(staff, filters)
+  const { orders, total, page, pageCount } = await getOrderPage(filters)
   const operators = admin
     ? (await listStaff()).filter((s) => s.role !== "reporting").map((s) => ({ id: s.id, name: s.name }))
     : []
@@ -46,7 +46,7 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
 
       {orders.length > 0 ? (
         <>
-          <StaffOrdersTable orders={orders} maskEmails={!admin} />
+          <StaffOrdersTable orders={orders} />
           <OrdersPager filters={filters} page={page} pageCount={pageCount} />
         </>
       ) : (

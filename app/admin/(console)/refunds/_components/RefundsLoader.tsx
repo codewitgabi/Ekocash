@@ -4,7 +4,7 @@ import { CircleCheckIcon } from "lucide-react"
 import { PageHeader } from "@/components/admin/PageHeader"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { refundsView } from "@/lib/admin/refunds"
+import { getRefunds } from "@/lib/admin/refunds"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDateTime } from "@/lib/dates"
 import { formatKobo } from "@/lib/money"
@@ -47,7 +47,9 @@ function Nothing({ title, text }: { title: string; text: string }) {
 export async function RefundsLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const now = await requestTime()
-  const { pending, refunded, disputed } = refundsView()
+  // All three tabs at once, so switching tabs is instant.
+  const [pendingTab, refundedTab, disputedTab] = await Promise.all([getRefunds("pending"), getRefunds("refunded"), getRefunds("disputed")])
+  const [pending, refunded, disputed] = [pendingTab.orders, refundedTab.orders, disputedTab.orders]
   const initial = parseRefundTab((await searchParams).tab, disputed.length ? "disputed" : "pending")
 
   return (
@@ -83,7 +85,14 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
                       </TableCell>
                       <TableCell className="max-w-56 truncate">{o.email}</TableCell>
                       <TableCell className="data text-right">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
-                      <TableCell className="min-w-48 max-w-80 whitespace-normal text-muted-foreground">{o.refund?.reason}</TableCell>
+                      <TableCell className="min-w-48 max-w-80 whitespace-normal text-muted-foreground">
+                        {o.refund?.reason}
+                        {o.refund?.error && (
+                          <span className="mt-1 block text-destructive">
+                            Flutterwave refused it: {o.refund.error}. Refund by hand in the Flutterwave dashboard, then record it.
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
                         {o.refund && formatDateTime(o.refund.requestedAt)}
                         <span className="block text-xs">

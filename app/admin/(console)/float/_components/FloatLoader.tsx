@@ -5,8 +5,7 @@ import { FloatAccountCard } from "@/components/admin/FloatAccountCard"
 import { PageHeader } from "@/components/admin/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { floatAccounts, ledgerPage } from "@/lib/admin/float"
-import { LEDGER_PAGE_SIZE } from "@/lib/admin/float-types"
+import { getFloat, getLedger } from "@/lib/admin/float"
 import { requireStaff } from "@/lib/admin/session"
 import { formatUnits } from "@/lib/money"
 import { getSiteSettings } from "@/lib/settings"
@@ -22,9 +21,11 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 export async function FloatLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const rawPage = (await searchParams).page
-  const { lowFloatUnits } = await getSiteSettings()
-  const accounts = floatAccounts()
-  const ledger = ledgerPage(Number.parseInt(String(Array.isArray(rawPage) ? rawPage[0] : (rawPage ?? "1")), 10) || 1, LEDGER_PAGE_SIZE)
+  const page = Number.parseInt(String(Array.isArray(rawPage) ? rawPage[0] : (rawPage ?? "1")), 10) || 1
+  const [settings, float, ledger] = await Promise.all([getSiteSettings(), getFloat(), getLedger(page)])
+  // The backend's level once the settings API sets it; until then the console's own setting.
+  const lowFloatUnits = float.lowFloatUnits ?? settings.lowFloatUnits
+  const accounts = float.accounts
   const options = accounts.map((a) => ({ id: a.id, label: a.label }))
 
   return (

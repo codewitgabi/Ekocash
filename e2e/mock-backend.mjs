@@ -6,7 +6,8 @@
 //   node e2e/mock-backend.mjs            listens on :3999
 //
 // Test hooks (not part of the handoffs): GET /hooks/login-code?email=,
-// POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment)
+// POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment),
+// POST /hooks/paid-order?flag= (a paid order from a new customer, queued or held)
 
 import { createHmac, randomBytes, randomInt } from "node:crypto"
 import { createServer } from "node:http"
@@ -116,11 +117,27 @@ async function route(req, res, url) {
   if (p === "/health") return send(res, 200, { ok: true })
 
   // Test hooks
+  if (p === "/hooks/paid-order" && m === "POST") {
+    const flag = url.searchParams.get("flag")
+    const pkg = PACKAGES[randomInt(PACKAGES.length)]
+    const now = Date.now()
+    const email = `customer${randomInt(100000)}@example.com`
+    const paidKobo = flag === "underpaid" ? pkg.priceKobo - 50000 : pkg.priceKobo
+    const o = {
+      ref: newRef(), email, packageId: pkg.id, packageName: pkg.name, units: pkg.units, priceKobo: pkg.priceKobo, feeKobo: 0,
+      totalKobo: pkg.priceKobo, username: `player${randomInt(1000)}`, status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED",
+      createdAt: iso(now), expiresAt: iso(now + 30 * MIN), events: [{ status: "CREATED", at: iso(now) }, { status: "PAID", at: iso(now) }, { status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED", at: iso(now) }],
+      paymentMethod: "card", paidKobo, reviewReason: flag || null, lastAttemptFailed: false, transfer: null, attempts: 1, linkTokens: [],
+      claim: null, delivery: null, failure: null, notes: [], paidAt: iso(now),
+    }
+    orders.set(o.ref, o)
+    return send(res, 200, { paid: [o.ref] })
+  }
   if (p === "/hooks/pay" && m === "POST") {
     const o = orders.get(String(url.searchParams.get("ref")).toUpperCase())
     if (!o) return fail(res, 404, "not_found")
     const now = Date.now()
-    Object.assign(o, { paidKobo: o.totalKobo, paymentMethod: "card", status: "QUEUED", lastAttemptFailed: false, transfer: null })
+    Object.assign(o, { paidKobo: o.totalKobo, paymentMethod: "card", status: "QUEUED", lastAttemptFailed: false, transfer: null, paidAt: iso(now) })
     o.events.push({ status: "PAID", at: iso(now) }, { status: "QUEUED", at: iso(now) })
     return send(res, 200, { paid: o.ref })
   }
@@ -418,6 +435,113 @@ async function route(req, res, url) {
     const s = staffFrom(req)
     if (s) staffSessions.delete(s.token)
     return send(res, 204)
+  }
+
+  // Operations (the parts the console's tests use; see OPERATIONS_API_HANDOFF.md)
+  if (api.startsWith("/admin/")) {
+    const s = staffFrom(req)
+    if (!s) return fail(res, 401, "unauthorized")
+    const me = s.member
+    const admin = me.role === "admin"
+    if (me.role === "reporting") return fail(res, 403, "forbidden")
+    const opsOrder = (ref) => orders.get(decodeURIComponent(ref).toUpperCase())
+    const queueOut = (o) => ({
+      ref: o.ref, username: o.username, units: o.units, packageName: o.packageName, totalKobo: o.totalKobo, status: o.status,
+      paidAt: o.paidAt ?? null, firstOrder: true, claimedBy: o.status === "DELIVERING" && o.claim ? { id: o.claim.staffId, name: o.claim.staffName } : null,
+      claimedAt: o.status === "DELIVERING" && o.claim ? o.claim.at : null, flagReason: o.reviewReason ? "Paid less than the total" : null,
+      finishedAt: o.delivery?.at ?? o.failure?.at ?? null, sendFrom: null,
+    })
+    const snapshot = () => {
+      const all = [...orders.values()]
+      const current = all.find((o) => o.status === "DELIVERING" && o.claim?.staffId === me.id) ?? null
+      return {
+        serverNow: iso(Date.now()),
+        queued: all.filter((o) => ["PAID", "QUEUED", "DELIVERING"].includes(o.status)).map(queueOut),
+        mine: all.filter((o) => o.delivery?.staffId === me.id || o.failure?.staffId === me.id).map(queueOut),
+        flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").map(queueOut),
+        current: current ? queueOut(current) : null,
+        currentLapsed: false,
+      }
+    }
+    const handled = (o) => [o.claim?.staffId, o.delivery?.staffId, o.failure?.staffId].includes(me.id)
+    const adminOut = (o) => ({
+      ...orderOut(o), email: admin ? o.email : o.email.slice(0, 2) + "•••@" + o.email.split("@")[1], phone: admin ? null : null,
+      customer: { paidOrders: 1, totalOrders: 1, firstOrder: true },
+      payment: o.paidKobo ? { gatewayRef: "52056237", channel: "card", amountKobo: o.paidKobo, verifiedAt: o.paidAt, rawEvent: admin ? {} : null } : null,
+      claim: o.status === "DELIVERING" ? o.claim : null, delivery: o.delivery ? { ...o.delivery, staffId: undefined } : null,
+      failure: o.failure, sendFrom: null, refund: null, dispute: null, evidence: [], notes: o.notes ?? [], audit: [],
+      actions: { approve: admin && o.status === "FLAGGED_FOR_REVIEW", requeue: false, refund: false, dispute: false, note: true },
+    })
+    if (api === "/admin/queue" && m === "GET") return ok(res, 200, snapshot())
+    if (api === "/admin/queue/claim" && m === "POST") {
+      if ([...orders.values()].some((o) => o.status === "DELIVERING" && o.claim?.staffId === me.id)) return fail(res, 409, "busy")
+      const o = body.ref ? opsOrder(body.ref) : [...orders.values()].find((x) => x.status === "QUEUED")
+      if (!o) return fail(res, body.ref ? 404 : 409, body.ref ? "not_found" : "empty")
+      if (o.status !== "QUEUED") return fail(res, 409, "not_waiting", { claimedBy: null })
+      o.status = "DELIVERING"
+      o.claim = { staffId: me.id, staffName: me.name, at: iso(Date.now()) }
+      o.events.push({ status: "DELIVERING", at: iso(Date.now()) })
+      return ok(res, 200, snapshot())
+    }
+    let qm
+    if ((qm = api.match(/^\/admin\/queue\/([^/]+)\/(keep|release|deliver|fail)$/)) && m === "POST") {
+      const o = opsOrder(qm[1])
+      if (!o) return fail(res, 404, "not_found")
+      if (o.status !== "DELIVERING" || o.claim?.staffId !== me.id) return fail(res, 409, "not_yours", { claimedBy: null })
+      const now = iso(Date.now())
+      if (qm[2] === "keep") o.claim.at = now
+      if (qm[2] === "release") Object.assign(o, { status: "QUEUED", claim: null })
+      if (qm[2] === "deliver") {
+        if (!body.proofRef && !body.proofImageId) return fail(res, 409, "no_proof")
+        if (body.unitsSent !== o.units) return fail(res, 409, "amount_mismatch", { units: o.units })
+        Object.assign(o, { status: "DELIVERED", delivery: { staffId: me.id, staffName: me.name, at: now, unitsSent: body.unitsSent, proofRef: body.proofRef, proofImageId: body.proofImageId } })
+      }
+      if (qm[2] === "fail") {
+        if (body.reason === "other" && !body.note) return fail(res, 409, "note_needed")
+        Object.assign(o, { status: "DELIVERY_FAILED", failure: { staffId: me.id, staffName: me.name, at: now, reason: body.reason, note: body.note ?? null } })
+      }
+      if (qm[2] !== "keep") o.events.push({ status: o.status, at: now })
+      return ok(res, 200, snapshot())
+    }
+    if (api.startsWith("/admin/orders") && m === "GET" && (api === "/admin/orders" || api === "/admin/orders/")) {
+      const list = [...orders.values()].filter((o) => admin || handled(o)).reverse()
+      return ok(res, 200, { orders: list.map((o) => ({ ref: o.ref, createdAt: o.createdAt, email: adminOut(o).email, username: o.username, packageName: o.packageName, units: o.units, totalKobo: o.totalKobo, status: o.status, paymentMethod: o.paymentMethod, operator: o.delivery?.staffName ?? o.claim?.staffName ?? null })), total: list.length, page: 1, pageCount: 1 })
+    }
+    let om2
+    if ((om2 = api.match(/^\/admin\/orders\/([^/]+)(\/approve)?$/))) {
+      const o = opsOrder(om2[1])
+      if (!o || (!admin && !handled(o))) return fail(res, 404, "not_found")
+      if (!om2[2] && m === "GET") return ok(res, 200, adminOut(o))
+      if (om2[2] === "/approve" && m === "POST") {
+        if (!admin) return fail(res, 403, "forbidden")
+        if (o.status !== "FLAGGED_FOR_REVIEW") return fail(res, 409, "not_allowed")
+        o.status = "QUEUED"
+        o.reviewReason = null
+        o.events.push({ status: "QUEUED", at: iso(Date.now()) })
+        return ok(res, 200, adminOut(o))
+      }
+    }
+    if (!admin) return fail(res, 403, "forbidden")
+    if (api === "/admin/review" && m === "GET") {
+      const held = [...orders.values()].filter((o) => o.status === "FLAGGED_FOR_REVIEW")
+      const items = held.map((o) => ({
+        order: adminOut(o), heldAt: o.paidAt, reason: o.reviewReason,
+        detail: `Paid ₦${(o.paidKobo / 100).toLocaleString("en-NG")}: ₦${((o.totalKobo - o.paidKobo) / 100).toLocaleString("en-NG")} short of the ₦${(o.totalKobo / 100).toLocaleString("en-NG")} total.`,
+        history: { placed: 1, paid: 1, delivered: 0, refunded: 0, failed: 0, disputed: 0, firstSeen: o.createdAt }, matches: [],
+      }))
+      return ok(res, 200, { items, count: items.length })
+    }
+    if (api === "/admin/refunds" && m === "GET") return ok(res, 200, { orders: [], counts: { pending: 0, refunded: 0, disputed: 0 } })
+    if (api === "/admin/float" && m === "GET") return ok(res, 200, { accounts: [], lowFloatUnits: null })
+    if (api === "/admin/overview" && m === "GET") {
+      const all = [...orders.values()]
+      return ok(res, 200, {
+        today: { paidOrders: all.filter((o) => o.paidKobo).length, revenueKobo: all.reduce((n, o) => n + (o.paidKobo ?? 0), 0), medianDeliveryMinutes: null },
+        inQueue: all.filter((o) => ["QUEUED", "DELIVERING"].includes(o.status)).length,
+        needAttention: { flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").length, failed: 0, disputed: 0 },
+        float: [], recentActivity: [],
+      })
+    }
   }
 
   // Staff management (enough for the console to load)

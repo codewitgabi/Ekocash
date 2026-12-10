@@ -1,12 +1,10 @@
 import "server-only"
 
-import type { OrderStatus } from "@/lib/order-status"
-import { allOrders, type Order } from "@/lib/orders"
-
-/**
- * Today's numbers for the overview. Computed from the orders stand-in; the
- * backend's reports API will return these directly.
- */
+import { staffData } from "@/lib/admin/api"
+import type { AuditEntry } from "@/lib/admin/audit"
+import type { FloatAccountView } from "@/lib/admin/float-types"
+import { toAudit, type AuditDto } from "@/lib/admin/ops-types"
+import { toMs } from "@/lib/backend"
 
 const LAGOS_OFFSET_MS = 60 * 60_000 // UTC+1, no daylight saving
 
@@ -16,45 +14,30 @@ export function startOfLagosDay(now: number): number {
   return Math.floor((now + LAGOS_OFFSET_MS) / day) * day - LAGOS_OFFSET_MS
 }
 
-function firstAt(order: Order, statuses: OrderStatus[]): number | null {
-  return order.events.find((event) => statuses.includes(event.status))?.at ?? null
-}
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
-}
-
-export type TodayStats = {
-  paidOrders: number
-  revenueKobo: number
+export type Overview = {
+  today: { paidOrders: number; revenueKobo: number; medianDeliveryMinutes: number | null }
+  /** Waiting or being delivered. */
   inQueue: number
-  delivering: number
-  medianDeliveryMinutes: number | null
-  needsAttention: number
+  needAttention: { flagged: number; failed: number; disputed: number }
+  float: FloatAccountView[]
+  /** The latest 10 audit entries. */
+  recentActivity: AuditEntry[]
 }
 
-export function todayStats(now: number): TodayStats {
-  const since = startOfLagosDay(now)
-  const orders = allOrders()
+type OverviewDto = Omit<Overview, "float" | "recentActivity"> & {
+  float: (Omit<FloatAccountView, "lastReconciled"> & { lastReconciled: { at: string; staffName: string | null } | null })[]
+  recentActivity: AuditDto[]
+}
 
-  const paidToday = orders.filter((order) => (firstAt(order, ["PAID", "QUEUED", "FLAGGED_FOR_REVIEW"]) ?? 0) >= since)
-  const deliveryMinutes = orders.flatMap((order) => {
-    const deliveredAt = firstAt(order, ["DELIVERED"])
-    const paidAt = firstAt(order, ["PAID", "QUEUED"])
-    return deliveredAt && paidAt && deliveredAt >= since ? [(deliveredAt - paidAt) / 60_000] : []
-  })
-  const count = (statuses: OrderStatus[]) => orders.filter((order) => statuses.includes(order.status)).length
-  const medianMinutes = median(deliveryMinutes)
-
+/** The console home's numbers for today (Lagos day), from the backend. */
+export async function getOverview(): Promise<Overview> {
+  const d = await staffData<OverviewDto>("/admin/overview")
   return {
-    paidOrders: paidToday.length,
-    revenueKobo: paidToday.reduce((sum, order) => sum + (order.paidKobo ?? order.totalKobo), 0),
-    inQueue: count(["PAID", "QUEUED"]),
-    delivering: count(["DELIVERING"]),
-    medianDeliveryMinutes: medianMinutes === null ? null : Math.round(medianMinutes),
-    needsAttention: count(["FLAGGED_FOR_REVIEW", "DELIVERY_FAILED", "DISPUTED"]),
+    ...d,
+    float: d.float.map((a) => ({
+      ...a,
+      lastReconciled: a.lastReconciled ? { at: toMs(a.lastReconciled.at) ?? 0, staffName: a.lastReconciled.staffName ?? "A former staff member" } : null,
+    })),
+    recentActivity: d.recentActivity.map(toAudit),
   }
 }

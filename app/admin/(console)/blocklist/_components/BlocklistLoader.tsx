@@ -10,10 +10,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { allBlockEntries, BLOCK_FIELDS, type BlockEntry } from "@/lib/admin/blocklist"
+import { BLOCK_FIELDS, getBlocklist, type BlockEntry } from "@/lib/admin/blocklist"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDateTime } from "@/lib/dates"
-import { formatLocalPhone } from "@/lib/phone"
+import { formatLocalPhone, normalisePhone } from "@/lib/phone"
 
 import { removeEntry } from "../actions"
 import { AddEntryDialog } from "./AddEntryDialog"
@@ -22,6 +22,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ""
 const fieldLabel = (field: BlockEntry["field"]) => BLOCK_FIELDS.find((f) => f.value === field)?.label ?? field
+/** "0803 123 4567" → "+2348031234567", so a search finds stored phones; null if it isn't a phone. */
+const toStoredPhone = (q: string) => normalisePhone(q) ?? null
 const shown = (entry: BlockEntry) => (entry.field === "phone" ? formatLocalPhone(entry.value) : entry.value)
 
 /** Blocked and watched customer details. Admins only. */
@@ -32,29 +34,25 @@ export async function BlocklistLoader({ searchParams }: { searchParams: SearchPa
   const field = BLOCK_FIELDS.some((f) => f.value === one(params.field)) ? one(params.field) : ""
   const kind = ["block", "watch"].includes(one(params.kind)) ? one(params.kind) : ""
 
-  const all = allBlockEntries()
-  const entries = all.filter(
-    (e) =>
-      (!field || e.field === field) &&
-      (!kind || e.kind === kind) &&
-      (!q || e.value.includes(q) || shown(e).includes(q) || e.reason.toLowerCase().includes(q))
-  )
+  // The backend filters; a local phone number (0803…) is searched as typed and as +234….
+  const { entries, counts } = await getBlocklist({ q: toStoredPhone(q) ?? q, field, kind })
   const filtered = Boolean(q || field || kind)
-  const blocked = all.filter((e) => e.kind === "block").length
+  const blocked = counts.block
+  const total = counts.block + counts.watch
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
       <PageHeader
         title="Blocklist"
         description={
-          all.length
-            ? `${blocked} blocked, ${all.length - blocked} watched. Blocked details can't order; watched ones are held for review.`
+          total
+            ? `${blocked} blocked, ${total - blocked} watched. Blocked details can't order; watched ones are held for review.`
             : "Blocked details can't order; watched ones are held for review."
         }
         actions={<AddEntryDialog />}
       />
 
-      {all.length > 0 && (
+      {total > 0 && (
         <form method="get" action="/admin/blocklist" role="search" className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
           <div className="flex min-w-48 flex-1 flex-col gap-1.5">
             <Label htmlFor="bl-q" className="text-xs text-muted-foreground">

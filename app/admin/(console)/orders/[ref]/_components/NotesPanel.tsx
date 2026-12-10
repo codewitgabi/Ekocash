@@ -1,5 +1,5 @@
 import { formatDateTime } from "@/lib/dates"
-import type { OrderNote } from "@/lib/orders"
+import type { OrderNote } from "@/lib/admin/ops-types"
 
 import { DetailPanel } from "./DetailPanel"
 import { NoteForm } from "./NoteForm"

@@ -21,7 +21,7 @@ const FIELDS = [
   { value: "email", label: "Email", placeholder: "name@example.com", inputMode: "email" },
   { value: "phone", label: "Phone", placeholder: "0803 123 4567", inputMode: "tel" },
   { value: "username", label: "Game username", placeholder: "player_name", inputMode: "text" },
-  { value: "device", label: "IP or device hash", placeholder: "From the order's payment details", inputMode: "text" },
+  { value: "device", label: "IP address", placeholder: "102.89.4.17", inputMode: "text" },
 ] as const
 
 export function AddEntryDialog() {

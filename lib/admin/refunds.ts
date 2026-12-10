@@ -1,16 +1,12 @@
 import "server-only"
 
-import { recordAudit } from "@/lib/admin/audit"
-import { EVIDENCE_MAX_FILES } from "@/lib/admin/evidence"
-import { refundAmount, startRefund } from "@/lib/admin/order-actions"
-import type { Staff } from "@/lib/admin/staff"
-import { formatKobo } from "@/lib/money"
-import { allOrders, setStatus, updateOrder, type DisputeOutcome, type EvidenceRef, type Order } from "@/lib/orders"
+import { refPath, staffApi, staffData, staffRaw } from "@/lib/admin/api"
+import { toAdminOrder, type AdminOrder, type AdminOrderDto, type DisputeOutcome } from "@/lib/admin/ops-types"
 
 /**
- * Refunds and disputes. The backend will send refunds through Flutterwave
- * and mark them done from its webhook; this stand-in moves the status and
- * records who did what.
+ * Refunds and disputes (OPERATIONS_API_HANDOFF.md, "Refunds and disputes").
+ * Flutterwave sends refunds and the backend closes them from its webhook;
+ * refunds Flutterwave refuses stay pending with `refund.error`.
  */
 
 export const OUTCOME_LABELS: Record<DisputeOutcome, string> = {
@@ -19,85 +15,36 @@ export const OUTCOME_LABELS: Record<DisputeOutcome, string> = {
   chargeback_lost: "Chargeback lost: the bank took the money back",
 }
 
-const actor = (staff: Staff) => ({ id: staff.id, name: staff.name })
-const statusAt = (order: Order, status: Order["status"]) => order.events.findLast((e) => e.status === status)?.at ?? order.createdAt
+export const EVIDENCE_MAX_FILES = 10
+export const EVIDENCE_MAX_BYTES = 5 * 1024 * 1024
 
-export function refundsView() {
-  const orders = allOrders()
-  const by = (status: Order["status"]) => orders.filter((o) => o.status === status)
-  return {
-    pending: by("REFUND_PENDING").sort((a, b) => statusAt(a, "REFUND_PENDING") - statusAt(b, "REFUND_PENDING")),
-    refunded: by("REFUNDED").sort((a, b) => statusAt(b, "REFUNDED") - statusAt(a, "REFUNDED")),
-    disputed: by("DISPUTED").sort((a, b) => (a.dispute?.at ?? 0) - (b.dispute?.at ?? 0)),
-  }
+export type RefundTab = "pending" | "refunded" | "disputed"
+type RefundsDto = { orders: AdminOrderDto[]; counts: Record<RefundTab, number> }
+
+/** One tab's orders (without their audit), and the count for every tab. */
+export async function getRefunds(tab: RefundTab): Promise<{ orders: AdminOrder[]; counts: Record<RefundTab, number> }> {
+  const d = await staffData<RefundsDto>(`/admin/refunds?tab=${tab}`)
+  return { orders: d.orders.map(toAdminOrder), counts: d.counts }
 }
 
-export function disputeCount(): number {
-  return allOrders().filter((o) => o.status === "DISPUTED").length
+/** Open disputes, for the sidebar. 0 if it can't be read (the sidebar never blocks a page). */
+export async function disputeCount(): Promise<number> {
+  const res = await staffApi<RefundsDto>("/admin/refunds?tab=disputed")
+  return res.ok ? res.data.counts.disputed : 0
 }
 
-export type RefundsResult = { ok: true } | { ok: false; reason: "not_allowed" | "no_delivery" | "too_many_files" }
+export type EvidenceResult = { ok: true } | { ok: false; reason: "not_allowed" | "too_many_files" | "too_large" | "wrong_type" | "invalid" | "unavailable" }
 
-/** A refund someone made in the Flutterwave dashboard: closes the pending refund with its ID. */
-export function recordRefundDone(staff: Staff, order: Order, gatewayRef: string): RefundsResult {
-  if (order.status !== "REFUND_PENDING" || !order.refund) return { ok: false, reason: "not_allowed" }
-  const completedAt = Date.now()
-  setStatus(order, "REFUNDED", { refund: { ...order.refund, gatewayRef, completedAt } })
-  recordAudit({
-    actor: actor(staff),
-    action: "order.refund_recorded",
-    summary: `Recorded the Flutterwave refund of ${formatKobo(order.refund.amountKobo)}`,
-    orderRef: order.ref,
-    detail: { gatewayRef, amountKobo: order.refund.amountKobo },
-  })
-  return { ok: true }
-}
-
-/** Closes a dispute one of three ways. "delivered" needs a recorded delivery. */
-export function resolveDispute(staff: Staff, order: Order, result: DisputeOutcome, note: string): RefundsResult {
-  if (order.status !== "DISPUTED" || !order.dispute) return { ok: false, reason: "not_allowed" }
-  const outcome = { result, note, staffName: staff.name, at: Date.now() }
-  const dispute = { ...order.dispute, outcome }
-
-  if (result === "delivered") {
-    if (!order.delivery) return { ok: false, reason: "no_delivery" }
-    setStatus(order, "DELIVERED", { dispute })
-  } else if (result === "refunded") {
-    if (!startRefund(staff, order, note)) return { ok: false, reason: "not_allowed" }
-    updateOrder(order.ref, { dispute })
-  } else {
-    const amountKobo = refundAmount(order)
-    setStatus(order, "REFUNDED", {
-      dispute,
-      refund: { amountKobo, reason: `Chargeback lost: ${note}`, staffName: staff.name, requestedAt: outcome.at, gatewayRef: null, completedAt: outcome.at },
-    })
-  }
-
-  recordAudit({
-    actor: actor(staff),
-    action: "order.dispute_resolved",
-    summary: `Closed the dispute: ${OUTCOME_LABELS[result].toLowerCase()}`,
-    orderRef: order.ref,
-    detail: { result, note },
-  })
-  return { ok: true }
-}
-
-/** Evidence can be added while an order has a dispute (open or closed). */
-export function canAddEvidence(order: Order): boolean {
-  return order.dispute !== null && order.evidence.length < EVIDENCE_MAX_FILES
-}
-
-export function addEvidence(staff: Staff, order: Order, file: Omit<EvidenceRef, "staffName" | "at">): RefundsResult {
-  if (!order.dispute) return { ok: false, reason: "not_allowed" }
-  if (order.evidence.length >= EVIDENCE_MAX_FILES) return { ok: false, reason: "too_many_files" }
-  updateOrder(order.ref, { evidence: [...order.evidence, { ...file, staffName: staff.name, at: Date.now() }] })
-  recordAudit({
-    actor: actor(staff),
-    action: "order.evidence_added",
-    summary: `Added evidence: ${file.name}`,
-    orderRef: order.ref,
-    detail: { fileId: file.id, type: file.type, size: file.size, note: file.note },
-  })
-  return { ok: true }
+/** Attaches a dispute evidence file (screenshots already shrunk in the browser). */
+export async function addEvidence(ref: string, file: File, note: string | null): Promise<EvidenceResult> {
+  const form = new FormData()
+  form.append("file", file, file.name || "evidence")
+  if (note) form.append("note", note)
+  const res = await staffRaw(`/admin/orders/${refPath(ref)}/evidence`, { method: "POST", body: form })
+  if (!res) return { ok: false, reason: "unavailable" }
+  if (res.ok) return { ok: true }
+  const error = ((await res.json().catch(() => null)) as { error?: string } | null)?.error
+  if (error === "not_allowed" || error === "too_many_files" || error === "too_large" || error === "wrong_type") return { ok: false, reason: error }
+  if (error === "not_found") return { ok: false, reason: "not_allowed" }
+  return { ok: false, reason: error === "validation_failed" ? "invalid" : "unavailable" }
 }

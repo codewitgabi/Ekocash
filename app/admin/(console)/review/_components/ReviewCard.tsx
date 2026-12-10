@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
-import { refundAmount } from "@/lib/admin/order-actions"
+import { refundAmount } from "@/lib/admin/ops-types"
 import type { ReviewItem } from "@/lib/admin/review"
 import { reviewLabel } from "@/lib/admin/review-reasons"
 import { formatDate } from "@/lib/dates"

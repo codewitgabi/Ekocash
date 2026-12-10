@@ -19,7 +19,7 @@ export type BackendResult<T> =
   | BackendError;
 
 type Options = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   token?: string;
   /** Extra request headers, e.g. Idempotency-Key. */
@@ -127,6 +127,31 @@ export function isOutage(result: BackendError): boolean {
   );
 }
 
-/** ISO 8601 from the backend → milliseconds. */
-export const toMs = (iso: string | null | undefined): number | null =>
-  iso ? Date.parse(iso) : null;
+export { toMs } from "@/lib/backend-time";
+
+/**
+ * A raw call for files and downloads (multipart uploads, images, CSV):
+ * the same headers as backend(), but the body goes as given and the
+ * Response comes back untouched. null when the backend can't be reached.
+ */
+export async function backendRaw(
+  path: string,
+  { method = "GET", body, token }: { method?: "GET" | "POST"; body?: BodyInit; token?: string } = {},
+): Promise<Response | null> {
+  try {
+    return await fetch(`${baseUrl()}${path}`, {
+      method,
+      cache: "no-store",
+      signal: AbortSignal.timeout(30_000),
+      headers: {
+        "x-frontend-key": process.env.BACKEND_API_KEY ?? "",
+        ...(await forwarded()),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body,
+    });
+  } catch (error) {
+    console.error(`[backend] ${method} ${path} failed`, error);
+    return null;
+  }
+}

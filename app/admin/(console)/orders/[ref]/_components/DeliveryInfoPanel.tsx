@@ -2,7 +2,7 @@ import { FAIL_REASONS } from "@/lib/admin/queue-types"
 import { OUTCOME_LABELS } from "@/lib/admin/refunds"
 import { formatDateTime } from "@/lib/dates"
 import { formatKobo, formatUnits } from "@/lib/money"
-import type { Order } from "@/lib/orders"
+import type { AdminOrder as Order } from "@/lib/admin/ops-types"
 
 import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
 
@@ -17,7 +17,7 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
           <DetailRow label="Operator">{delivery.staffName}</DetailRow>
           <DetailRow label="Delivered">{formatDateTime(delivery.at)}</DetailRow>
           <DetailRow label="Sent">
-            <span className="data">{formatUnits(delivery.unitsSent)}</span>
+            {delivery.unitsSent === null ? <span className="text-muted-foreground">Not recorded</span> : <span className="data">{formatUnits(delivery.unitsSent)}</span>}
           </DetailRow>
           <DetailRow label="Transaction ID">{delivery.proofRef ? <span className="data">{delivery.proofRef}</span> : null}</DetailRow>
           <DetailRow label="Screenshot">
@@ -38,10 +38,13 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
         </DetailRows>
       ) : claim ? (
         <p className="text-sm">
-          {claim.staffName} has been delivering this since {formatDateTime(claim.at)}.
+          {claim.staffName} has been delivering this since {formatDateTime(claim.at)}
+          {order.sendFrom ? `, from ${order.sendFrom}` : ""}.
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Not delivered yet.</p>
+        <p className="text-sm text-muted-foreground">
+          Not delivered yet.{order.sendFrom ? ` Held on ${order.sendFrom}.` : ""}
+        </p>
       )}
 
       {refund && (
@@ -55,7 +58,17 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
               {formatDateTime(refund.requestedAt)} by {refund.staffName}
             </DetailRow>
             <DetailRow label="Reason">{refund.reason}</DetailRow>
-            <DetailRow label="Status">{refund.completedAt ? `Refunded ${formatDateTime(refund.completedAt)}` : "Waiting for Flutterwave"}</DetailRow>
+            <DetailRow label="Status">
+              {refund.completedAt ? (
+                `Refunded ${formatDateTime(refund.completedAt)}`
+              ) : refund.error ? (
+                <span className="text-destructive">
+                  Flutterwave refused it: {refund.error}. Refund by hand in the Flutterwave dashboard, then record it in Refunds.
+                </span>
+              ) : (
+                "Waiting for Flutterwave"
+              )}
+            </DetailRow>
             {refund.gatewayRef && (
               <DetailRow label="Refund ID">
                 <span className="data">{refund.gatewayRef}</span>

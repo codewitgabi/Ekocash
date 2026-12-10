@@ -2,61 +2,59 @@
 
 import { refresh } from "next/cache"
 
-import { REASON_MAX, NOTE_MAX, addNote, approveOrder, markDisputed, requeueOrder, startRefund } from "@/lib/admin/order-actions"
-import { canSeeOrder } from "@/lib/admin/orders"
+import { REASON_MAX, NOTE_MAX, addNote, approveOrder, markDisputed, requeueOrder, startRefund, type ActionResult } from "@/lib/admin/order-actions"
 import { requireStaff } from "@/lib/admin/session"
 import { normaliseOrderRef } from "@/lib/order-ref"
-import { findOrder } from "@/lib/orders"
 
 export type OrderActionState = { error: string | null; done: number }
 
-const NOT_ALLOWED = "That can't be done to this order now. Reload the page to see its latest status."
-
-async function withOrder(ref: string) {
-  const staff = await requireStaff(["admin", "operator"])
-  const order = findOrder(normaliseOrderRef(ref))
-  return order && canSeeOrder(staff, order) ? { staff, order } : null
+const MESSAGES: Record<Exclude<ActionResult, { ok: true }>["reason"], string> = {
+  not_allowed: "That can't be done to this order now. Reload the page to see its latest status.",
+  not_found: "That order isn't available any more. Reload the page.",
+  no_delivery: "This order was never delivered.",
+  invalid: "Check what you entered and try again.",
+  unavailable: "That didn't go through. Try again in a moment.",
 }
 
 function text(formData: FormData, name: string, max: number) {
   return String(formData.get(name) ?? "").trim().replace(/\s+\n/g, "\n").slice(0, max)
 }
 
-function finish(prev: OrderActionState, ok: boolean): OrderActionState {
-  if (!ok) return { error: NOT_ALLOWED, done: prev.done }
+function finish(prev: OrderActionState, result: ActionResult): OrderActionState {
+  if (!result.ok) return { error: MESSAGES[result.reason], done: prev.done }
   refresh()
   return { error: null, done: prev.done + 1 }
 }
 
-/** Order actions shared by the order page and the review page. */
+/** Order actions shared by the order page and the review page. The backend checks roles and statuses. */
 
 export async function approve(ref: string, prev: OrderActionState): Promise<OrderActionState> {
-  const found = await withOrder(ref)
-  return finish(prev, !!found && approveOrder(found.staff, found.order))
+  await requireStaff(["admin"])
+  return finish(prev, await approveOrder(normaliseOrderRef(ref)))
 }
 
 export async function requeue(ref: string, prev: OrderActionState): Promise<OrderActionState> {
-  const found = await withOrder(ref)
-  return finish(prev, !!found && requeueOrder(found.staff, found.order))
+  await requireStaff(["admin"])
+  return finish(prev, await requeueOrder(normaliseOrderRef(ref)))
 }
 
 export async function refund(ref: string, prev: OrderActionState, formData: FormData): Promise<OrderActionState> {
+  await requireStaff(["admin"])
   const reason = text(formData, "reason", REASON_MAX)
   if (!reason) return { error: "Say why you're refunding.", done: prev.done }
-  const found = await withOrder(ref)
-  return finish(prev, !!found && startRefund(found.staff, found.order, reason))
+  return finish(prev, await startRefund(normaliseOrderRef(ref), reason))
 }
 
 export async function dispute(ref: string, prev: OrderActionState, formData: FormData): Promise<OrderActionState> {
+  await requireStaff(["admin"])
   const reason = text(formData, "reason", REASON_MAX)
   if (!reason) return { error: "Say what the customer is disputing.", done: prev.done }
-  const found = await withOrder(ref)
-  return finish(prev, !!found && markDisputed(found.staff, found.order, reason))
+  return finish(prev, await markDisputed(normaliseOrderRef(ref), reason))
 }
 
 export async function note(ref: string, prev: OrderActionState, formData: FormData): Promise<OrderActionState> {
+  await requireStaff(["admin", "operator"])
   const body = text(formData, "note", NOTE_MAX)
   if (!body) return { error: "Write the note first.", done: prev.done }
-  const found = await withOrder(ref)
-  return finish(prev, !!found && addNote(found.staff, found.order, body))
+  return finish(prev, await addNote(normaliseOrderRef(ref), body))
 }

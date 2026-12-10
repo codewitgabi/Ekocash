@@ -3,8 +3,11 @@ import { defineConfig, devices } from "@playwright/test"
 /**
  * End-to-end tests. They start their own dev server on :3100 (build folder
  * .next-e2e) so they don't touch yours, using Cloudflare's published
- * Turnstile test keys, which always pass, and no login-code webhook, so codes
- * are read from the local-only /api/dev helpers (404 in production).
+ * Turnstile test keys, which always pass.
+ *
+ * The app talks to a mock of the sign-in API (e2e/mock-backend.mjs, on
+ * :3999) that follows auth.md. To test against the real backend instead, set
+ * E2E_BACKEND_URL and E2E_BACKEND_KEY, plus the test hooks in e2e/helpers.ts.
  *
  *   pnpm test:e2e
  *
@@ -12,6 +15,15 @@ import { defineConfig, devices } from "@playwright/test"
  */
 const PORT = 3100
 const baseURL = `http://localhost:${PORT}`
+
+const MOCK_PORT = 3999
+const useMock = !process.env.E2E_BACKEND_URL
+const backendUrl = process.env.E2E_BACKEND_URL ?? `http://localhost:${MOCK_PORT}`
+if (useMock) {
+  // The mock's test hooks, read by e2e/helpers.ts.
+  process.env.E2E_LOGIN_CODE_URL ??= `${backendUrl}/hooks/login-code`
+  process.env.E2E_CREATE_STAFF_URL ??= `${backendUrl}/hooks/staff`
+}
 
 // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
 const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA"
@@ -39,18 +51,31 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" },
     },
   ],
-  webServer: {
-    command: `pnpm exec next dev --port ${PORT}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 240_000,
-    env: {
-      NEXT_DIST_DIR: ".next-e2e",
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
-      TURNSTILE_SECRET_KEY: TURNSTILE_TEST_SECRET,
-      LOGIN_CODE_WEBHOOK_URL: "",
-      STAFF_SEED_EMAIL: "",
-      MAINTENANCE_MODE: "",
+  webServer: [
+    ...(useMock
+      ? [
+          {
+            command: "node e2e/mock-backend.mjs",
+            url: `${backendUrl}/health`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 30_000,
+            env: { MOCK_BACKEND_PORT: String(MOCK_PORT) },
+          },
+        ]
+      : []),
+    {
+      command: `pnpm exec next dev --port ${PORT}`,
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 240_000,
+      env: {
+        NEXT_DIST_DIR: ".next-e2e",
+        BACKEND_API_URL: backendUrl,
+        BACKEND_API_KEY: process.env.E2E_BACKEND_KEY ?? "",
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
+        TURNSTILE_SECRET_KEY: TURNSTILE_TEST_SECRET,
+        MAINTENANCE_MODE: "",
+      },
     },
-  },
+  ],
 })

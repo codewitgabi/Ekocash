@@ -1,33 +1,33 @@
-import { NextResponse } from "next/server"
+import { NextResponse } from "next/server";
 
-import { getProfile } from "@/lib/auth/profiles"
-import { getSession } from "@/lib/auth/session"
-import { ordersFor, toPublicOrder } from "@/lib/orders"
+import { exportAccount, getProfile, savedUsernames } from "@/lib/auth/profiles";
+import { getSession } from "@/lib/auth/session";
+import { ordersFor, toPublicOrder } from "@/lib/orders";
 
-/** GET /account/data: the signed-in customer's data as a JSON file (NDPA access request). */
+/**
+ * GET /account/data: the signed-in customer's data as a JSON file (NDPA
+ * access request). The backend's export, plus the orders and saved usernames
+ * this app still keeps itself until the backend has them.
+ */
 export async function GET() {
-  const session = await getSession()
-  const profile = session ? getProfile(session.email) : null
-  if (!session || !profile) return NextResponse.json({ error: "not_signed_in" }, { status: 401 })
+  const session = await getSession().catch(() => null);
+  const profile = session ? await getProfile(session).catch(() => null) : null;
+  if (!session || !profile)
+    return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
 
-  const orders = ordersFor(session.email)
+  const account = await exportAccount(session);
   const data = {
-    exportedAt: new Date().toISOString(),
-    profile: {
-      email: profile.email,
-      phone: profile.phone,
-      confirmedAdultAt: new Date(profile.confirmedAdultAt).toISOString(),
-      acceptedTermsAt: new Date(profile.acceptedTermsAt).toISOString(),
-      marketingOptIn: profile.marketingOptIn,
-      deletionRequestedAt: profile.deletionRequestedAt ? new Date(profile.deletionRequestedAt).toISOString() : null,
-    },
-    savedUsernames: profile.usernames.map(({ id, username, label }) => ({
+    ...account,
+    savedUsernames: savedUsernames(profile).map(({ id, username, label }) => ({
       username,
       label,
       isDefault: id === profile.defaultUsernameId,
     })),
-    orders: orders.map((o) => ({ ...toPublicOrder(o), phone: o.phone })),
-  }
+    orders: ordersFor(session.email).map((o) => ({
+      ...toPublicOrder(o),
+      phone: o.phone,
+    })),
+  };
 
   return new NextResponse(JSON.stringify(data, null, 2), {
     headers: {
@@ -35,5 +35,5 @@ export async function GET() {
       "content-disposition": 'attachment; filename="my-data.json"',
       "cache-control": "no-store",
     },
-  })
+  });
 }

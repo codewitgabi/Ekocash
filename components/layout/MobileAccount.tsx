@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { LogOutButton } from "@/components/layout/LogOutButton"
 import { buttonVariants } from "@/components/ui/button"
-import { getSession } from "@/lib/auth/session"
+import { peekSession } from "@/lib/auth/session"
 import { cn } from "@/lib/utils"
 
 const rowLink =
@@ -10,7 +10,7 @@ const rowLink =
 
 /** Bottom of the mobile menu: account links and Log out, or Log in. */
 export async function MobileAccount() {
-  const session = await getSession()
+  const session = await peekSession()
 
   if (!session) {
     return (

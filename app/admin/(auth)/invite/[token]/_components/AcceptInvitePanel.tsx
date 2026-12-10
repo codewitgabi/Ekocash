@@ -3,7 +3,6 @@ import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { ROLE_LABELS } from "@/lib/admin/roles"
 import { findInvite, PASSWORD_MIN } from "@/lib/admin/staff-admin"
-import { requestTime } from "@/lib/server-time"
 
 import { AdminAuthHeading } from "../../../_components/AdminAuthHeading"
 import { AcceptInviteForm } from "./AcceptInviteForm"
@@ -16,8 +15,8 @@ const DEAD_LINK = {
 
 /** Shows who the invite is for and asks for a password. */
 export async function AcceptInvitePanel({ params }: { params: Promise<{ token: string }> }) {
-  const [{ token }, now] = await Promise.all([params, requestTime()])
-  const found = findInvite(token, now)
+  const { token } = await params
+  const found = await findInvite(token)
 
   if ("reason" in found) {
     const copy = DEAD_LINK[found.reason]
@@ -38,8 +37,9 @@ export async function AcceptInvitePanel({ params }: { params: Promise<{ token: s
     <>
       <AdminAuthHeading title={`Welcome, ${invite.name.split(" ")[0]}`}>
         <p>
-          {invite.invitedBy} invited <span className="font-medium text-foreground">{invite.email}</span> to join as{" "}
-          {ROLE_LABELS[invite.role]}. Choose a password, then sign in and set up your authenticator app.
+          You&apos;ve been invited to join as {ROLE_LABELS[invite.role]}, signing in as{" "}
+          <span className="font-medium text-foreground">{invite.email}</span>. Choose a password, then sign in and set up your
+          authenticator app.
         </p>
       </AdminAuthHeading>
       <AcceptInviteForm token={token} email={invite.email} minLength={PASSWORD_MIN} />

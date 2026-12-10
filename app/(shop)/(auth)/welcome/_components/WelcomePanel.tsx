@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation"
 
 import { safeNextPath } from "@/lib/auth/next-path"
-import { hasCompletedWelcome } from "@/lib/auth/profiles"
 import { getSession } from "@/lib/auth/session"
 
 import { WelcomeForm } from "./WelcomeForm"
@@ -14,7 +13,7 @@ export async function WelcomePanel({ searchParams }: { searchParams: SearchParam
   const next = safeNextPath(params.next)
 
   if (!session) redirect("/login?next=/welcome")
-  if (hasCompletedWelcome(session.email)) redirect(next ?? "/packages")
+  if (session.profileComplete) redirect(next ?? "/packages")
 
   return <WelcomeForm next={next} />
 }

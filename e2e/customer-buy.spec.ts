@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test"
 
-import { signInCustomer, testEmail, waitForBotCheck } from "./helpers"
+import { SKIP_CUSTOMER, signInCustomer, testEmail, waitForBotCheck } from "./helpers"
+
+test.skip(Boolean(SKIP_CUSTOMER), String(SKIP_CUSTOMER))
 
 test("a new customer logs in, buys a package and sees it paid", async ({ page, request }) => {
   const email = testEmail("buyer")

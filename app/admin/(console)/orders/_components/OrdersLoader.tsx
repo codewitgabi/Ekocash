@@ -7,7 +7,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { filterQuery, hasFilters, parseOrderFilters } from "@/lib/admin/order-filters"
 import { pageOfOrders } from "@/lib/admin/orders"
 import { requireStaff } from "@/lib/admin/session"
-import { allStaff } from "@/lib/admin/staff"
+import { listStaff } from "@/lib/admin/staff-admin"
 
 import { OrderFilterForm } from "./OrderFilterForm"
 import { OrdersPager } from "./OrdersPager"
@@ -22,7 +22,7 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
   const admin = staff.role === "admin"
   const { orders, total, page, pageCount } = pageOfOrders(staff, filters)
   const operators = admin
-    ? (await allStaff()).filter((s) => s.role !== "reporting").map((s) => ({ id: s.id, name: s.name }))
+    ? (await listStaff()).filter((s) => s.role !== "reporting").map((s) => ({ id: s.id, name: s.name }))
     : []
 
   return (

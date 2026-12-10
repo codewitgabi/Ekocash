@@ -4,12 +4,11 @@ import { updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { recordAudit } from "@/lib/admin/audit"
-import { endStaffSession, getStaff, requireStaff } from "@/lib/admin/session"
+import { endStaffSession, requireStaff } from "@/lib/admin/session"
 import { SETTINGS_TAG, changeSiteSettings, getSiteSettings } from "@/lib/settings"
 
+/** Ends the staff session; the backend records the sign-out. */
 export async function signOut() {
-  const staff = await getStaff()
-  if (staff) recordAudit({ actor: { id: staff.id, name: staff.name }, action: "staff.sign_out", summary: "Signed out" })
   await endStaffSession()
   redirect("/admin/login")
 }

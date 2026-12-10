@@ -31,7 +31,9 @@ export async function staffLogin(prev: StaffLoginState, formData: FormData): Pro
     return fail(
       result.reason === "locked"
         ? `Too many wrong attempts. Try again in ${result.retryInMinutes} minutes.`
-        : "That email and password don't match a staff account."
+        : result.reason === "unavailable"
+          ? "We couldn't sign you in just now. Try again in a minute."
+          : "That email and password don't match a staff account."
     )
   }
 

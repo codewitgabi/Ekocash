@@ -2,8 +2,7 @@
 
 import { redirect } from "next/navigation"
 
-import { RESEND_AFTER_MS, sendLoginCode, verifyLoginCode } from "@/lib/auth/login-code"
-import { getPendingLogin } from "@/lib/auth/session"
+import { resendLoginCode, verifyLoginCode } from "@/lib/auth/login-code"
 
 export type VerifyState = {
   error: string | null
@@ -36,6 +35,8 @@ export async function verifyCode(prev: VerifyState, formData: FormData): Promise
       return fail(
         `That code isn't right. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? "try" : "tries"} left.`
       )
+    case "unavailable":
+      return { ...prev, error: "We couldn't check your code just now. Try again in a minute." }
   }
 }
 
@@ -44,21 +45,25 @@ export type ResendState = {
   serverNow: number
   error: string | null
   sent: boolean
+  /** Bumped on every try, so the security check renders again. */
+  attempt: number
 }
 
 /** Sends a fresh code to the same email. */
-export async function resendCode(prev: ResendState): Promise<ResendState> {
-  const pending = await getPendingLogin()
-  if (!pending) redirect("/login")
+export async function resendCode(prev: ResendState, formData: FormData): Promise<ResendState> {
+  const token = formData.get("cf-turnstile-response")
+  const result = await resendLoginCode(typeof token === "string" && token ? token : null)
+  const attempt = prev.attempt + 1
+  if (result.ok) return { resendAt: result.resendAt, serverNow: result.serverNow, error: null, sent: true, attempt }
 
-  const result = await sendLoginCode(pending.email, pending.next)
-  const now = Date.now()
-  if (!result.ok) {
-    const error =
-      result.reason === "too_soon"
-        ? `Try again in ${result.retryInSeconds}s.`
-        : "We couldn't send a new code. Try again in a minute."
-    return { ...prev, serverNow: now, sent: false, error }
+  switch (result.reason) {
+    case "no_login":
+      redirect("/login")
+    case "too_soon":
+      return { ...prev, attempt, sent: false, error: `Try again in ${result.retryInSeconds}s.` }
+    case "bot_check":
+      return { ...prev, attempt, sent: false, error: "Wait for the security check to finish, then try again." }
+    default:
+      return { ...prev, attempt, sent: false, error: "We couldn't send a new code. Try again in a minute." }
   }
-  return { resendAt: now + RESEND_AFTER_MS, serverNow: now, error: null, sent: true }
 }

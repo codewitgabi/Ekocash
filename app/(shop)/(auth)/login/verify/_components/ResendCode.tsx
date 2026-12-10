@@ -2,23 +2,24 @@
 
 import { useActionState } from "react"
 
+import { Turnstile } from "@/components/common/Turnstile"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { useCountdown } from "@/hooks/useCountdown"
 
 import { resendCode, type ResendState } from "../actions"
 
-/** "Resend code" link, held back by a 60-second countdown. */
+/** "Resend code" link, held back by a 60-second countdown, with its own security check. */
 export function ResendCode({ resendAt, serverNow }: { resendAt: number; serverNow: number }) {
   const [state, action, pending] = useActionState(
-    async (prev: ResendState) => {
-      const result = await resendCode(prev)
+    async (prev: ResendState, formData: FormData) => {
+      const result = await resendCode(prev, formData)
       if (result.sent) {
         toast.add({ title: "New code sent", description: "It can take a minute to arrive." })
       }
       return result
     },
-    { resendAt, serverNow, error: null, sent: false }
+    { resendAt, serverNow, error: null, sent: false, attempt: 0 }
   )
   const secondsLeft = useCountdown(state.resendAt, state.serverNow)
 
@@ -38,6 +39,11 @@ export function ResendCode({ resendAt, serverNow }: { resendAt: number; serverNo
         <span role="alert" className="text-destructive">
           {state.error}
         </span>
+      )}
+      {secondsLeft <= 0 && (
+        <div className="basis-full">
+          <Turnstile resetKey={state.attempt} />
+        </div>
       )}
     </form>
   )

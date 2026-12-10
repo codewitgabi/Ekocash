@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test"
 
-import { createPaidOrder, createStaff, signInNewStaff } from "./helpers"
+import { SKIP_STAFF, createPaidOrder, createStaff, signInNewStaff } from "./helpers"
+
+test.skip(Boolean(SKIP_STAFF), String(SKIP_STAFF))
 
 test("a new operator sets up two-step sign-in and only reaches their pages", async ({ page, request }) => {
   await signInNewStaff(page, await createStaff(request, "operator"))

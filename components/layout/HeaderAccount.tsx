@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { AccountMenu } from "@/components/layout/AccountMenu"
 import { buttonVariants } from "@/components/ui/button"
-import { getSession } from "@/lib/auth/session"
+import { peekSession } from "@/lib/auth/session"
 import { cn } from "@/lib/utils"
 
 /**
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  * On mobile the account links live in the menu sheet, so the avatar is hidden.
  */
 export async function HeaderAccount() {
-  const session = await getSession()
+  const session = await peekSession()
   if (session) return <AccountMenu email={session.email} className="hidden md:inline-flex" />
 
   return (

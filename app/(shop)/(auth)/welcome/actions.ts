@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation"
 
 import { safeNextPath } from "@/lib/auth/next-path"
-import { createProfile } from "@/lib/auth/profiles"
+import { completeProfile } from "@/lib/auth/profiles"
 import { getSession } from "@/lib/auth/session"
 import { normalisePhone, PHONE_ERROR } from "@/lib/phone"
 import { normaliseUsername, usernameError } from "@/lib/username"
@@ -12,6 +12,13 @@ export type WelcomeField = "adult" | "terms" | "phone" | "username"
 
 export type WelcomeState = {
   errors: Partial<Record<WelcomeField, string>>
+  formError?: string
+}
+
+const USERNAME_REASONS: Record<string, string> = {
+  too_short: "Usernames are at least 3 characters.",
+  too_long: "Usernames are at most 32 characters.",
+  invalid: "Use letters, numbers, dots, dashes and underscores only.",
 }
 
 /** Saves the first-login details, then sends them on their way. */
@@ -30,11 +37,20 @@ export async function completeWelcome(_prev: WelcomeState, formData: FormData): 
   if (badUsername) errors.username = badUsername
   if (Object.keys(errors).length) return { errors }
 
-  const now = Date.now()
-  createProfile(
-    { email: session.email, confirmedAdultAt: now, acceptedTermsAt: now, phone: phone ?? null },
-    username || null
-  )
+  const result = await completeProfile(session, { phone: phone ?? null, firstUsername: username || null })
+  if (!result.ok && result.reason === "invalid") {
+    // The backend checks again; show its findings with our own words.
+    const f = result.fields
+    return {
+      errors: {
+        ...(f.confirmedAdult ? { adult: "You need to be 18 or older to buy game cash." } : {}),
+        ...(f.acceptedTerms ? { terms: "Accept the Terms and Privacy Policy to continue." } : {}),
+        ...(f.phone ? { phone: PHONE_ERROR } : {}),
+        ...(f.firstUsername ? { username: USERNAME_REASONS[f.firstUsername] ?? USERNAME_REASONS.invalid } : {}),
+      },
+    }
+  }
 
+  // Done now, or already done in another tab: either way, carry on.
   redirect(safeNextPath(formData.get("next")) ?? "/packages")
 }

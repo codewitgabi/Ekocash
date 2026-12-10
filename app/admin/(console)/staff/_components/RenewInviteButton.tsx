@@ -36,7 +36,7 @@ export function RenewInviteButton({ inviteId }: { inviteId: string }) {
             <DialogTitle>New invite link</DialogTitle>
             <DialogDescription>The previous link no longer works.</DialogDescription>
           </DialogHeader>
-          {result?.link && result.sentTo && <InviteLink path={result.link} email={result.sentTo} />}
+          {result?.link && result.sentTo && <InviteLink url={result.link} email={result.sentTo} emailSent={result.emailSent} />}
           <DialogFooter>
             <DialogClose render={<Button type="button" />}>Done</DialogClose>
           </DialogFooter>

@@ -1,212 +1,151 @@
 import "server-only"
 
-import { randomBytes, randomUUID } from "node:crypto"
+import { redirect } from "next/navigation"
 
-import { recordAudit } from "@/lib/admin/audit"
-import { ROLE_LABELS, type StaffRole } from "@/lib/admin/roles"
-import { allStaff, createStaff, findStaff, findStaffByEmail, updateStaff, type Staff } from "@/lib/admin/staff"
-import { sign } from "@/lib/signed-cookie"
+import type { StaffRole } from "@/lib/admin/roles"
+import { staffToken } from "@/lib/admin/session"
+import type { StaffListItem } from "@/lib/admin/staff"
+import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
 
 /**
- * Staff management: invites, roles, access and two-step resets. Stand-in
- * until the backend's staff API exists (see the sign-in handoff). Any change
- * to someone's access ends their sessions at once.
+ * Staff management against the backend (see auth.md, "Staff management").
+ * Admins only; the backend checks the role itself and writes the audit
+ * entries. Any change to someone's access ends their sessions at once.
  */
 
 export const INVITE_HOURS = 72
 export const PASSWORD_MIN = 12
 export const PASSWORD_MAX = 128
 
-export type Invite = {
-  id: string
-  /** HMAC of the link token; the token itself is only ever shown once. */
-  tokenHash: string
-  name: string
-  email: string
-  role: StaffRole
-  invitedBy: string
-  createdAt: number
-  expiresAt: number
-  acceptedAt: number | null
-  revokedAt: number | null
+type StaffItemDto = Omit<StaffListItem, "lastLoginAt" | "createdAt"> & { lastLoginAt: string | null; createdAt: string }
+type InviteDto = { id: string; name: string; email: string; role: StaffRole; invitedBy: string; createdAt: string; expiresAt: string }
+
+export type Invite = { id: string; name: string; email: string; role: StaffRole; invitedBy: string; createdAt: number; expiresAt: number }
+
+const toItem = (s: StaffItemDto): StaffListItem => ({ ...s, lastLoginAt: toMs(s.lastLoginAt), createdAt: toMs(s.createdAt)! })
+const toInvite = (i: InviteDto): Invite => ({ ...i, createdAt: toMs(i.createdAt)!, expiresAt: toMs(i.expiresAt)! })
+
+/** Calls a staff endpoint with the signed-in admin's token. Signed out (401): back to sign-in. */
+async function asAdmin<T>(path: string, options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {}) {
+  const token = await staffToken()
+  if (!token) redirect("/admin/login")
+  const res = await backend<T>(path, { ...options, token })
+  if (!res.ok && res.status === 401) redirect("/admin/login")
+  return res
 }
 
-const invites = ((globalThis as { __ekInvites?: Invite[] }).__ekInvites ??= [])
-
-const actorOf = (staff: Staff) => ({ id: staff.id, name: staff.name })
-const hashToken = (token: string) => sign(`staff-invite:${token}`)
-
-/** Invites not yet used, revoked or expired, newest first. */
-export function openInvites(now: number): Invite[] {
-  return invites.filter((i) => !i.acceptedAt && !i.revokedAt && i.expiresAt > now).reverse()
+function unavailable(res: BackendError): never {
+  throw new Error(`The staff service didn't answer (${res.error}).`)
 }
 
-export type StaffChange =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "cannot_change_self" | "last_admin" | "unchanged" }
-
-/** Active admins other than `except`, so we never leave the console without one. */
-async function otherActiveAdmins(except: string): Promise<number> {
-  return (await allStaff()).filter((s) => s.id !== except && s.active && s.role === "admin").length
+/** Everyone who can sign in, by name. */
+export async function listStaff(): Promise<StaffListItem[]> {
+  const res = await asAdmin<{ staff: StaffItemDto[] }>("/staff")
+  if (!res.ok) unavailable(res)
+  return res.data.staff.map(toItem)
 }
 
-/** Loads the target and applies the guards every change shares. */
-async function guarded(actor: Staff, id: string, losesAdmin: boolean): Promise<{ target: Staff } | { error: StaffChange }> {
-  const target = await findStaff(id)
-  if (!target) return { error: { ok: false, reason: "not_found" } }
-  if (target.id === actor.id) return { error: { ok: false, reason: "cannot_change_self" } }
-  if (losesAdmin && target.role === "admin" && target.active && (await otherActiveAdmins(target.id)) === 0) {
-    return { error: { ok: false, reason: "last_admin" } }
+/** Invites not yet used, cancelled or expired, newest first. */
+export async function openInvites(): Promise<Invite[]> {
+  const res = await asAdmin<{ invites: InviteDto[] }>("/staff/invites")
+  if (!res.ok) unavailable(res)
+  return res.data.invites.map(toInvite)
+}
+
+export type StaffChange = { ok: true } | { ok: false; reason: "not_found" | "cannot_change_self" | "last_admin" | "unchanged" | "forbidden" }
+
+function changeResult(res: Awaited<ReturnType<typeof asAdmin>>): StaffChange {
+  if (res.ok) return { ok: true }
+  if (["not_found", "cannot_change_self", "last_admin", "unchanged", "forbidden"].includes(res.error)) {
+    return { ok: false, reason: res.error as Exclude<StaffChange, { ok: true }>["reason"] }
   }
-  return { target }
+  return unavailable(res)
 }
+
+const staffPath = (id: string, rest = "") => `/staff/${encodeURIComponent(id)}${rest}`
 
 /** New role; their sessions end so the console reloads with the right pages. */
-export async function changeRole(actor: Staff, id: string, role: StaffRole): Promise<StaffChange> {
-  const found = await guarded(actor, id, role !== "admin")
-  if ("error" in found) return found.error
-  const { target } = found
-  if (target.role === role) return { ok: false, reason: "unchanged" }
-  updateStaff(id, { role, sessionVersion: target.sessionVersion + 1 })
-  recordAudit({
-    actor: actorOf(actor),
-    action: "staff.role_changed",
-    summary: `Changed ${target.name} from ${ROLE_LABELS[target.role]} to ${ROLE_LABELS[role]}`,
-    detail: { staffId: id, email: target.email, from: target.role, to: role },
-  })
-  return { ok: true }
+export async function changeRole(id: string, role: StaffRole): Promise<StaffChange> {
+  return changeResult(await asAdmin(staffPath(id), { method: "PATCH", body: { role } }))
 }
 
 /** Off: signed out now and can't sign in. On: can sign in again. */
-export async function setActive(actor: Staff, id: string, active: boolean): Promise<StaffChange> {
-  const found = await guarded(actor, id, !active)
-  if ("error" in found) return found.error
-  const { target } = found
-  if (target.active === active) return { ok: false, reason: "unchanged" }
-  updateStaff(id, active ? { active, failedPasswords: 0, passwordLockedUntil: null } : { active, sessionVersion: target.sessionVersion + 1 })
-  recordAudit({
-    actor: actorOf(actor),
-    action: active ? "staff.enabled" : "staff.disabled",
-    summary: `${active ? "Turned on" : "Turned off"} ${target.name}'s access`,
-    detail: { staffId: id, email: target.email },
-  })
-  return { ok: true }
+export async function setActive(id: string, active: boolean): Promise<StaffChange> {
+  return changeResult(await asAdmin(staffPath(id, active ? "/enable" : "/disable"), { method: "POST" }))
 }
 
 /** Clears the authenticator and backup codes; setup runs again at their next sign-in. */
-export async function resetTwoFactor(actor: Staff, id: string): Promise<StaffChange> {
-  const found = await guarded(actor, id, false)
-  if ("error" in found) return found.error
-  const { target } = found
-  updateStaff(id, {
-    totpSecret: null,
-    pendingTotpSecret: null,
-    lastTotpStep: null,
-    backupCodeHashes: [],
-    setupNonce: null,
-    failedCodes: 0,
-    codeLockedUntil: null,
-    sessionVersion: target.sessionVersion + 1,
-  })
-  recordAudit({
-    actor: actorOf(actor),
-    action: "staff.2fa_reset",
-    summary: `Reset ${target.name}'s two-step verification`,
-    detail: { staffId: id, email: target.email },
-  })
-  return { ok: true }
+export async function resetTwoFactor(id: string): Promise<StaffChange> {
+  return changeResult(await asAdmin(staffPath(id, "/reset-2fa"), { method: "POST" }))
 }
 
-export type InviteResult = { ok: true; token: string; invite: Invite } | { ok: false; reason: "already_staff" }
+export type InviteResult =
+  | { ok: true; link: string; emailSent: boolean; invite: Invite }
+  | { ok: false; reason: "already_staff" | "not_found" }
+  | { ok: false; reason: "invalid"; fields: Record<string, string> }
 
-/**
- * Invites someone by email. Returns the link token once; only its hash is
- * kept. An earlier open invite to the same email is replaced.
- */
-export async function inviteStaff(actor: Staff, input: { name: string; email: string; role: StaffRole }): Promise<InviteResult> {
-  if (await findStaffByEmail(input.email)) return { ok: false, reason: "already_staff" }
-  const now = Date.now()
-  for (const old of invites) if (old.email === input.email && !old.acceptedAt && !old.revokedAt) old.revokedAt = now
-
-  const token = randomBytes(32).toString("base64url")
-  const invite: Invite = {
-    id: randomUUID(),
-    tokenHash: hashToken(token),
-    ...input,
-    invitedBy: actor.name,
-    createdAt: now,
-    expiresAt: now + INVITE_HOURS * 60 * 60_000,
-    acceptedAt: null,
-    revokedAt: null,
-  }
-  invites.push(invite)
-  recordAudit({
-    actor: actorOf(actor),
-    action: "staff.invited",
-    summary: `Invited ${input.name} as ${ROLE_LABELS[input.role]}`,
-    detail: { email: input.email, role: input.role, expiresAt: new Date(invite.expiresAt).toISOString() },
-  })
-  return { ok: true, token, invite }
+function inviteResult(res: Awaited<ReturnType<typeof asAdmin<{ invite: InviteDto; link: string; emailSent: boolean }>>>): InviteResult {
+  if (res.ok) return { ok: true, link: res.data.link, emailSent: res.data.emailSent, invite: toInvite(res.data.invite) }
+  if (res.error === "already_staff" || res.error === "not_found") return { ok: false, reason: res.error }
+  if (res.error === "validation_failed") return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as Record<string, string> }
+  return unavailable(res)
 }
 
-/** A fresh link for the same invite, valid for another INVITE_HOURS. The old link stops working. */
-export function renewInvite(actor: Staff, inviteId: string): InviteResult | { ok: false; reason: "not_found" } {
-  const invite = invites.find((i) => i.id === inviteId && !i.acceptedAt && !i.revokedAt)
-  if (!invite) return { ok: false, reason: "not_found" }
-  const token = randomBytes(32).toString("base64url")
-  invite.tokenHash = hashToken(token)
-  invite.expiresAt = Date.now() + INVITE_HOURS * 60 * 60_000
-  recordAudit({
-    actor: actorOf(actor),
-    action: "staff.invite_renewed",
-    summary: `Made a new invite link for ${invite.name}`,
-    detail: { email: invite.email, expiresAt: new Date(invite.expiresAt).toISOString() },
-  })
-  return { ok: true, token, invite }
+/** Invites someone; the backend emails the link and returns it once, so an admin can copy it too. */
+export async function inviteStaff(input: { name: string; email: string; role: StaffRole }): Promise<InviteResult> {
+  return inviteResult(await asAdmin("/staff/invites", { method: "POST", body: input }))
 }
 
-export function revokeInvite(actor: Staff, inviteId: string): boolean {
-  const invite = invites.find((i) => i.id === inviteId && !i.acceptedAt && !i.revokedAt)
-  if (!invite) return false
-  invite.revokedAt = Date.now()
-  recordAudit({ actor: actorOf(actor), action: "staff.invite_revoked", summary: `Cancelled ${invite.name}'s invite`, detail: { email: invite.email } })
-  return true
+/** A fresh link for the same invite. The old link stops working. */
+export async function renewInvite(inviteId: string): Promise<InviteResult> {
+  return inviteResult(await asAdmin(`/staff/invites/${encodeURIComponent(inviteId)}/renew`, { method: "POST" }))
 }
+
+export async function revokeInvite(inviteId: string): Promise<boolean> {
+  const res = await asAdmin(`/staff/invites/${encodeURIComponent(inviteId)}`, { method: "DELETE" })
+  if (res.ok) return true
+  if (res.error === "not_found") return false
+  return unavailable(res)
+}
+
+// ── Invite links (the invitee isn't signed in) ───────────────────────────
+
+export type InviteLookup = { invite: { name: string; email: string; role: StaffRole } } | { reason: "invalid" | "used" | "expired" }
 
 /** The open invite behind a link, or why it can't be used. */
-export function findInvite(token: string, now: number): { invite: Invite } | { reason: "invalid" | "used" | "expired" } {
-  const hash = hashToken(token)
-  const invite = invites.find((i) => i.tokenHash === hash)
-  if (!invite || invite.revokedAt) return { reason: "invalid" }
-  if (invite.acceptedAt) return { reason: "used" }
-  if (invite.expiresAt <= now) return { reason: "expired" }
-  return { invite }
+export async function findInvite(token: string): Promise<InviteLookup> {
+  const res = await backend<{ name: string; email: string; role: StaffRole }>(`/staff/invites/${encodeURIComponent(token)}`)
+  if (res.ok) return { invite: res.data }
+  if (res.error === "used") return { reason: "used" }
+  if (res.error === "expired") return { reason: "expired" }
+  if (isOutage(res)) unavailable(res)
+  return { reason: "invalid" }
 }
 
-/** A short reason the password won't do, or null. */
-export function passwordProblem(password: string, email: string): string | null {
-  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`
-  if (password.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`
-  const lower = password.toLowerCase()
-  const name = email.split("@")[0].toLowerCase()
-  if (name.length >= 4 && lower.includes(name)) return "Don't include your email address in it."
-  if (/^(.)\1+$/.test(password) || /^(?:0123456789|1234567890|password|qwerty)/.test(lower)) return "That's too easy to guess. Try a few unrelated words."
-  return null
+const WEAK_REASONS: Record<string, string> = {
+  too_short: `Use at least ${PASSWORD_MIN} characters.`,
+  too_long: `Use at most ${PASSWORD_MAX} characters.`,
+  contains_email: "Don't include your email address in it.",
+  too_common: "That's too easy to guess. Try a few unrelated words.",
+  breached: "That password has appeared in a data breach elsewhere. Choose a different one.",
 }
 
 export type AcceptResult = { ok: true } | { ok: false; reason: "invalid" | "used" | "expired" | "already_staff" | "weak"; problem?: string }
 
 /** Creates the account from the invite. They then sign in and set up two-step verification. */
 export async function acceptInvite(token: string, password: string): Promise<AcceptResult> {
-  const found = findInvite(token, Date.now())
-  if ("reason" in found) return { ok: false, reason: found.reason }
-  const { invite } = found
-  const problem = passwordProblem(password, invite.email)
-  if (problem) return { ok: false, reason: "weak", problem }
-  if (await findStaffByEmail(invite.email)) return { ok: false, reason: "already_staff" }
-
-  invite.acceptedAt = Date.now()
-  const staff = await createStaff({ name: invite.name, email: invite.email, role: invite.role, password })
-  recordAudit({ actor: actorOf(staff), action: "staff.invite_accepted", summary: "Accepted the invite and set a password" })
-  return { ok: true }
+  const res = await backend<{ email: string }>(`/staff/invites/${encodeURIComponent(token)}/accept`, { method: "POST", body: { password } })
+  if (res.ok) return { ok: true }
+  switch (res.error) {
+    case "weak_password":
+      return { ok: false, reason: "weak", problem: WEAK_REASONS[String(res.reason)] ?? "Choose a stronger password." }
+    case "used":
+    case "expired":
+    case "already_staff":
+      return { ok: false, reason: res.error }
+    case "not_found":
+      return { ok: false, reason: "invalid" }
+    default:
+      return unavailable(res)
+  }
 }

@@ -14,12 +14,17 @@ export type CodeState = {
 
 export type SetupState = CodeState & { backupCodes: string[] | null }
 
-type Failure = { reason: "expired" } | { reason: "wrong"; attemptsLeft: number } | { reason: "locked"; retryInMinutes: number }
+type Failure =
+  | { reason: "expired" | "unavailable" }
+  | { reason: "wrong"; attemptsLeft: number }
+  | { reason: "locked"; retryInMinutes: number }
 
 function failureMessage(result: Failure): string {
   switch (result.reason) {
     case "expired":
       redirect("/admin/login?reason=expired")
+    case "unavailable":
+      return "We couldn't check your code just now. Try again in a minute."
     case "locked":
       return `Too many wrong codes. Try again in ${result.retryInMinutes} minutes.`
     case "wrong":

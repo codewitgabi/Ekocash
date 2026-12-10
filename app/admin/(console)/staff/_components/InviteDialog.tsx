@@ -37,7 +37,7 @@ export function InviteDialog() {
 
 function InviteForm() {
   const [role, setRole] = useState<keyof typeof ROLE_HINTS>("operator")
-  const [state, dispatch, pending] = useActionState(inviteAction, { error: null, link: null, sentTo: null })
+  const [state, dispatch, pending] = useActionState(inviteAction, { error: null, link: null, sentTo: null, emailSent: false })
   const errorFor = (name: InviteState["field"]) => (state.field === name ? state.error : null)
 
   if (state.link && state.sentTo) {
@@ -47,7 +47,7 @@ function InviteForm() {
           <DialogTitle>Invite ready</DialogTitle>
           <DialogDescription>They set their own password, then set up two-step verification at their first sign-in.</DialogDescription>
         </DialogHeader>
-        <InviteLink path={state.link} email={state.sentTo} />
+        <InviteLink url={state.link} email={state.sentTo} emailSent={state.emailSent} />
         <DialogFooter>
           <DialogClose render={<Button type="button" />}>Done</DialogClose>
         </DialogFooter>

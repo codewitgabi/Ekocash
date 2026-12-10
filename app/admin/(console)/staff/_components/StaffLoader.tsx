@@ -4,10 +4,8 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ROLE_LABELS } from "@/lib/admin/roles"
 import { requireStaff } from "@/lib/admin/session"
-import { allStaff } from "@/lib/admin/staff"
-import { openInvites } from "@/lib/admin/staff-admin"
+import { listStaff, openInvites } from "@/lib/admin/staff-admin"
 import { formatDateTime } from "@/lib/dates"
-import { requestTime } from "@/lib/server-time"
 
 import { revokeInviteAction } from "../actions"
 import { InviteDialog } from "./InviteDialog"
@@ -17,9 +15,7 @@ import { RenewInviteButton } from "./RenewInviteButton"
 /** Everyone who can sign in to the console, and invites not yet accepted. Admins only. */
 export async function StaffLoader() {
   const me = await requireStaff(["admin"])
-  const now = await requestTime()
-  const staff = await allStaff()
-  const invites = openInvites(now)
+  const [staff, invites] = await Promise.all([listStaff(), openInvites()])
   const active = staff.filter((s) => s.active).length
 
   return (
@@ -56,7 +52,7 @@ export async function StaffLoader() {
                 </TableCell>
                 <TableCell>{ROLE_LABELS[s.role]}</TableCell>
                 <TableCell>
-                  {s.totpSecret ? (
+                  {s.twoFactorSetUp ? (
                     <span>Set up</span>
                   ) : (
                     <span className="text-warning">At next sign-in</span>
@@ -68,7 +64,7 @@ export async function StaffLoader() {
                 </TableCell>
                 <TableCell className="text-right">
                   <ManageStaffDialog
-                    person={{ id: s.id, name: s.name, email: s.email, role: s.role, active: s.active, twoFactor: Boolean(s.totpSecret) }}
+                    person={{ id: s.id, name: s.name, email: s.email, role: s.role, active: s.active, twoFactor: s.twoFactorSetUp }}
                     isSelf={s.id === me.id}
                   />
                 </TableCell>

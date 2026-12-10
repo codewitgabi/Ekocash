@@ -18,15 +18,24 @@ export async function TwoStepPanel() {
   const staff = await getStaff()
   if (staff) redirect(ROLE_HOME[staff.role])
 
-  const current = await getPendingSignIn(now)
-  if (!current) redirect("/admin/login?reason=expired")
-  const { pending, staff: signingIn } = current
+  const pending = await getPendingSignIn(now)
+  if (!pending) redirect("/admin/login?reason=expired")
 
-  const lockedMinutes = signingIn.codeLockedUntil && signingIn.codeLockedUntil > now ? Math.ceil((signingIn.codeLockedUntil - now) / 60_000) : 0
-  const lockedMessage = lockedMinutes > 0 ? `Too many wrong codes. Try again in ${lockedMinutes} minutes.` : null
+  // A lock shows when a code is tried (the backend reports it then).
+  const lockedMinutes = 0
+  const lockedMessage = null
 
-  if (!signingIn.totpSecret) {
-    const setup = startTotpSetup(signingIn)
+  if (pending.secondStep === "setup") {
+    const setup = await startTotpSetup(pending)
+    // Setup already confirmed in this sign-in (the page was reloaded before continuing).
+    if (!setup) {
+      return (
+        <>
+          <AdminAuthHeading title="Two-step verification is on" />
+          <FinishSetup />
+        </>
+      )
+    }
     // Dark modules on white, whatever the theme: scanners need the contrast.
     const qrSvg = await QRCode.toString(setup.uri, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#141413", light: "#ffffff" } })
     return (
@@ -38,16 +47,6 @@ export async function TwoStepPanel() {
           </p>
         </AdminAuthHeading>
         <SetupFlow qrSvg={qrSvg} secret={setup.secret} locked={lockedMinutes > 0} lockedMessage={lockedMessage} />
-      </>
-    )
-  }
-
-  // Setup just finished in this sign-in, but the page was reloaded before continuing.
-  if (signingIn.setupNonce === pending.nonce) {
-    return (
-      <>
-        <AdminAuthHeading title="Two-step verification is on" />
-        <FinishSetup />
       </>
     )
   }

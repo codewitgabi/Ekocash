@@ -2,6 +2,20 @@ import { createHmac, randomBytes } from "node:crypto"
 
 import { expect, type APIRequestContext, type Page } from "@playwright/test"
 
+/**
+ * Signed-in tests need a running backend (BACKEND_API_URL in .env.local) and
+ * two test hooks on it, which don't exist yet:
+ *   E2E_LOGIN_CODE_URL   GET, returns { code } for ?email=  (the last code sent)
+ *   E2E_CREATE_STAFF_URL POST, returns { email, password } for ?role=
+ * Without them those tests are skipped; public-page tests always run.
+ */
+export const backendHooks = {
+  loginCode: process.env.E2E_LOGIN_CODE_URL,
+  createStaff: process.env.E2E_CREATE_STAFF_URL,
+}
+export const SKIP_CUSTOMER = !backendHooks.loginCode && "Needs the backend running and E2E_LOGIN_CODE_URL (see e2e/helpers.ts)"
+export const SKIP_STAFF = !backendHooks.createStaff && "Needs the backend running and E2E_CREATE_STAFF_URL (see e2e/helpers.ts)"
+
 /** A fresh address per test, so tests don't share customers. */
 export function testEmail(label: string): string {
   return `e2e-${label}-${randomBytes(4).toString("hex")}@example.com`
@@ -36,7 +50,7 @@ export async function signInCustomer(page: Page, request: APIRequestContext, ema
   await page.getByRole("button", { name: /continue/i }).click()
   await page.waitForURL("**/login/verify")
 
-  const res = await request.get(`/api/dev/login-code?email=${encodeURIComponent(email)}`)
+  const res = await request.get(`${backendHooks.loginCode}?email=${encodeURIComponent(email)}`)
   expect(res.ok()).toBeTruthy()
   const { code } = (await res.json()) as { code: string }
   await page.locator("#code").fill(code)
@@ -53,7 +67,7 @@ export async function signInCustomer(page: Page, request: APIRequestContext, ema
 export type StaffLogin = { email: string; password: string }
 
 export async function createStaff(request: APIRequestContext, role: "admin" | "operator" | "reporting"): Promise<StaffLogin> {
-  const res = await request.post(`/api/dev/staff?role=${role}`)
+  const res = await request.post(`${backendHooks.createStaff}?role=${role}`)
   expect(res.ok()).toBeTruthy()
   return (await res.json()) as StaffLogin
 }

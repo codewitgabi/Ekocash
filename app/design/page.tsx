@@ -18,6 +18,10 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
+import type { Metadata } from "next"
+
+/** The internal component showcase: not for search results or sharing. */
+export const metadata: Metadata = { title: "Design system", robots: { index: false, follow: false } }
 
 import {
   LoadingDemo,

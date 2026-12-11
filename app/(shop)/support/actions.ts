@@ -54,6 +54,12 @@ export async function sendSupportMessage(prev: SupportState, formData: FormData)
         ? { errors: backendErrors, attempt }
         : { errors: {}, formError: "Something in your message wasn't accepted. Check it and send again.", attempt }
     }
+    case "unconfirmed":
+      return {
+        errors: {},
+        formError: "We didn't hear back in time, so your message may already have reached us. Check your inbox for our confirmation email before sending it again.",
+        attempt,
+      }
     default:
       return { errors: {}, formError: "We couldn't send your message just now. Try again in a minute.", attempt }
   }

@@ -24,6 +24,8 @@ type Options = {
   token?: string;
   /** Extra request headers, e.g. Idempotency-Key. */
   headers?: Record<string, string>;
+  /** How long to wait for an answer. Calls that send email take longer (EMAIL_TIMEOUT_MS). */
+  timeoutMs?: number;
   /**
    * Leave out the visitor's IP, user agent and request id. Required inside
    * "use cache" (no request there) and right for shared, public data.
@@ -32,6 +34,8 @@ type Options = {
 };
 
 const TIMEOUT_MS = 10_000;
+/** For calls the backend answers only after sending an email (login codes, order links, support, invites). */
+export const EMAIL_TIMEOUT_MS = 30_000;
 
 function baseUrl(): string {
   const url = process.env.BACKEND_API_URL;
@@ -63,14 +67,14 @@ async function forwarded(): Promise<Record<string, string>> {
 
 export async function backend<T>(
   path: string,
-  { method = "GET", body, token, headers: extra, anonymous = false }: Options = {},
+  { method = "GET", body, token, headers: extra, anonymous = false, timeoutMs = TIMEOUT_MS }: Options = {},
 ): Promise<BackendResult<T>> {
   let res: Response;
   try {
     res = await fetch(`${baseUrl()}${path}`, {
       method,
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         "x-frontend-key": process.env.BACKEND_API_KEY ?? "",

@@ -1,6 +1,6 @@
 import "server-only"
 
-import { backend, isOutage, toMs } from "@/lib/backend"
+import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs } from "@/lib/backend"
 
 import { clearPendingLogin, getPendingLogin, savePendingLogin, startSession } from "@/lib/auth/session"
 
@@ -35,6 +35,7 @@ function sendFailure(res: { error: string; status: number } & Record<string, unk
 export async function sendLoginCode(email: string, next: string | null, turnstileToken: string | null): Promise<SendResult> {
   const res = await backend<Sent>("/auth/customer/login-codes", {
     method: "POST",
+    timeoutMs: EMAIL_TIMEOUT_MS,
     body: { email, ...(turnstileToken ? { turnstileToken } : {}) },
   })
   if (!res.ok) return sendFailure(res)
@@ -52,6 +53,7 @@ export async function resendLoginCode(turnstileToken: string | null): Promise<Re
   if (!pending) return { ok: false, reason: "no_login" }
   const res = await backend<{ resendAt: string; serverNow: string }>(`/auth/customer/login-codes/${encodeURIComponent(pending.loginId)}/resend`, {
     method: "POST",
+    timeoutMs: EMAIL_TIMEOUT_MS,
     body: turnstileToken ? { turnstileToken } : {},
   })
   if (res.ok) return { ok: true, resendAt: toMs(res.data.resendAt)!, serverNow: toMs(res.data.serverNow)! }

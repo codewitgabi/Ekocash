@@ -3,7 +3,7 @@ import "server-only"
 import { redirect } from "next/navigation"
 
 import { getSession, type Session } from "@/lib/auth/session"
-import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
+import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs, type BackendError } from "@/lib/backend"
 import type { OrderStatus } from "@/lib/order-status"
 import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
 
@@ -188,6 +188,7 @@ export type TrackLinkResult = { ok: true } | { ok: false; reason: "bot_check" | 
 export async function requestOrderLink(ref: string, email: string, turnstileToken: string | null): Promise<TrackLinkResult> {
   const res = await backend("/orders/track-link", {
     method: "POST",
+    timeoutMs: EMAIL_TIMEOUT_MS,
     body: { ref, email, ...(turnstileToken ? { turnstileToken } : {}) },
   })
   if (res.ok) return { ok: true }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import type { StaffRole } from "@/lib/admin/roles"
 import { staffToken } from "@/lib/admin/session"
 import type { StaffListItem } from "@/lib/admin/staff"
-import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
+import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs, type BackendError } from "@/lib/backend"
 
 /**
  * Staff management against the backend (see auth.md, "Staff management").
@@ -26,7 +26,7 @@ const toItem = (s: StaffItemDto): StaffListItem => ({ ...s, lastLoginAt: toMs(s.
 const toInvite = (i: InviteDto): Invite => ({ ...i, createdAt: toMs(i.createdAt)!, expiresAt: toMs(i.expiresAt)! })
 
 /** Calls a staff endpoint with the signed-in admin's token. Signed out (401): back to sign-in. */
-async function asAdmin<T>(path: string, options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {}) {
+async function asAdmin<T>(path: string, options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; timeoutMs?: number } = {}) {
   const token = await staffToken()
   if (!token) redirect("/admin/login")
   const res = await backend<T>(path, { ...options, token })
@@ -93,12 +93,12 @@ function inviteResult(res: Awaited<ReturnType<typeof asAdmin<{ invite: InviteDto
 
 /** Invites someone; the backend emails the link and returns it once, so an admin can copy it too. */
 export async function inviteStaff(input: { name: string; email: string; role: StaffRole }): Promise<InviteResult> {
-  return inviteResult(await asAdmin("/staff/invites", { method: "POST", body: input }))
+  return inviteResult(await asAdmin("/staff/invites", { method: "POST", body: input, timeoutMs: EMAIL_TIMEOUT_MS }))
 }
 
 /** A fresh link for the same invite. The old link stops working. */
 export async function renewInvite(inviteId: string): Promise<InviteResult> {
-  return inviteResult(await asAdmin(`/staff/invites/${encodeURIComponent(inviteId)}/renew`, { method: "POST" }))
+  return inviteResult(await asAdmin(`/staff/invites/${encodeURIComponent(inviteId)}/renew`, { method: "POST", timeoutMs: EMAIL_TIMEOUT_MS }))
 }
 
 export async function revokeInvite(inviteId: string): Promise<boolean> {

@@ -11,7 +11,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
       <div className="rounded-[28px] bg-brand text-brand-foreground">
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-14 sm:px-8 lg:grid-cols-[1.2fr_2fr]">
           <div className="flex flex-col gap-4">
-            <Wordmark brandName={settings.brandName} />
+            <Wordmark brandName={settings.brandName} tone="mono" />
             <p className="max-w-xs text-sm text-brand-foreground/80">
               Game Naira delivered to your in-game username by real people, during{" "}
               {settings.hoursLabel}.

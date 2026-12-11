@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
 import { useTheme } from "next-themes"
 
+import { Logo, LogoIcon } from "@/components/brand/Logo"
 import { THEME_OPTIONS } from "@/components/layout/ThemeToggle"
 import {
   DropdownMenu,
@@ -61,7 +62,13 @@ export function AdminSidebar({
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center gap-2 px-1 group-data-[collapsible=icon]:px-0">
-          <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">{brandName} Admin</span>
+          <Link href="/admin" className="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden">
+            <Logo label={brandName} className="h-5" />
+            <span className="text-xs font-medium text-muted-foreground">Admin</span>
+          </Link>
+          <Link href="/admin" aria-label={`${brandName} Admin`} className="hidden rounded-md group-data-[collapsible=icon]:block">
+            <LogoIcon label={`${brandName} Admin`} className="size-8" />
+          </Link>
           <SidebarTrigger className="ml-auto hidden md:inline-flex" />
         </div>
         <div

@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { openReconciliationCount } from "@/lib/admin/reconciliation"
 import { disputeCount } from "@/lib/admin/refunds"
 import { reviewCount } from "@/lib/admin/review"
 import { getStaff } from "@/lib/admin/session"
@@ -15,7 +16,11 @@ export async function ConsoleShell({ children }: { children: React.ReactNode }) 
   if (!staff) redirect("/admin/login")
   const counts: Record<string, number> =
     staff.role === "admin"
-      ? await Promise.all([reviewCount(), disputeCount()]).then(([review, disputes]) => ({ "/admin/review": review, "/admin/refunds": disputes }))
+      ? await Promise.all([reviewCount(), disputeCount(), openReconciliationCount()]).then(([review, disputes, recon]) => ({
+          "/admin/review": review,
+          "/admin/refunds": disputes,
+          "/admin/reconciliation": recon,
+        }))
       : {}
 
   return (

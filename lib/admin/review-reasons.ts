@@ -8,6 +8,7 @@ export const REVIEW_LABELS: Record<ReviewReason, string> = {
   first_large: "Large first order",
   velocity: "Many orders in a short time",
   blocklist: "Matches the blocklist",
+  payment_not_found: "Flutterwave doesn't show this payment",
 }
 
 export function reviewLabel(reason: string | null): string | null {

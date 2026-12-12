@@ -45,6 +45,28 @@ const customerSessions = new Map() // token → { email, expiresAt }
 const staff = new Map() // id → { id, name, email, role, password, totp, pendingTotp, backup[], active, lastStep, codeFails, codeLockedUntil, pwFails, pwLockedUntil }
 const signIns = new Map() // signInId → { staffId, expiresAt, setupConfirmed, done }
 const staffSessions = new Map() // token → { staffId, expiresAt }
+function reconRun(at, extra = {}) {
+  const day = new Date(at + 60 * MIN).toISOString().slice(0, 10)
+  return {
+    id: id("run_"), day, trigger: "schedule", staffName: null, startedAt: iso(at), finishedAt: iso(at + 40_000), status: "completed", error: null,
+    flutterwave: { count: 52, totalKobo: 73150000 }, matched: 49, missingHere: 1, amountMismatch: 1, missingAtFlutterwave: 1,
+    stuck: { checked: 4, foundPaid: 1, notPaid: 3, failed: 0 }, ...extra,
+  }
+}
+const reconItem = (n, kind, extra) => ({
+  id: `item_${n}`, kind, foundBy: "daily_compare", day: "2026-12-11", foundAt: iso(Date.now() - n * 60 * MIN), orderRef: `EK-RECON${n}`, orderStatus: "QUEUED",
+  txRef: `EK-RECON${n}-1`, flutterwaveId: String(4829300 + n), flutterwaveStatus: "successful", flutterwaveKobo: 1465000, ourKobo: 1465000, currency: "NGN",
+  channel: "card", email: `buyer${n}@example.com`, paidAt: iso(Date.now() - (n + 10) * 60 * MIN), action: "none", resolution: null, ...extra,
+})
+const recon = {
+  runs: [reconRun(Date.now() - 8 * 60 * MIN), reconRun(Date.now() - 32 * 60 * MIN, { status: "failed", error: "Flutterwave didn't answer", finishedAt: null })],
+  items: [
+    reconItem(1, "missing_here", { foundBy: "stuck_recheck", ourKobo: null, action: "recorded" }),
+    reconItem(2, "amount_mismatch", { ourKobo: 1500000, orderStatus: "DELIVERED" }),
+    reconItem(3, "missing_at_flutterwave", { flutterwaveStatus: null, flutterwaveId: null, flutterwaveKobo: null, orderStatus: "FLAGGED_FOR_REVIEW", action: "held", channel: null }),
+    reconItem(4, "missing_here", { orderRef: null, orderStatus: null, txRef: "FLW-OTHER-77", ourKobo: null, resolution: { note: "Not ours: a test payment from setup. Refunded in Flutterwave.", staffName: "Ada O.", at: iso(Date.now() - 20 * 60 * MIN) } }),
+  ],
+}
 
 // ── TOTP ───────────────────────────────────────────────────────────────
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
@@ -613,6 +635,35 @@ async function route(req, res, url) {
     if (api === "/admin/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.map(packageOut) })
     if (api === "/admin/refunds" && m === "GET") return ok(res, 200, { orders: [], counts: { pending: 0, refunded: 0, disputed: 0 } })
     if (api === "/admin/float" && m === "GET") return ok(res, 200, { accounts: [], lowFloatUnits: null })
+    if (api.startsWith("/admin/reconciliation")) {
+      if (!admin) return fail(res, 403, "forbidden")
+      if (api === "/admin/reconciliation" && m === "GET") {
+        const tab = url.searchParams.get("tab") === "resolved" ? "resolved" : "open"
+        const open = recon.items.filter((i) => !i.resolution)
+        return ok(res, 200, {
+          running: false,
+          runs: recon.runs,
+          items: tab === "open" ? open : recon.items.filter((i) => i.resolution),
+          counts: { open: open.length, resolved: recon.items.length - open.length },
+          page: 1,
+          pageCount: 1,
+        })
+      }
+      if (api === "/admin/reconciliation/runs" && m === "POST") {
+        recon.runs.unshift(reconRun(Date.now(), { trigger: "staff", staffName: me.name, matched: 3, flutterwave: { count: 3, totalKobo: 4500000 } }))
+        return ok(res, 202, recon.runs[0])
+      }
+      const rm = api.match(/^\/admin\/reconciliation\/items\/([^/]+)\/resolve$/)
+      if (rm && m === "POST") {
+        const item = recon.items.find((i) => i.id === decodeURIComponent(rm[1]))
+        if (!item) return fail(res, 404, "not_found")
+        if (item.resolution) return fail(res, 409, "already_resolved")
+        const note = String(body.note ?? "").trim()
+        if (!note || note.length > 300) return fail(res, 422, "validation_failed", { fields: { note: note ? "too_long" : "required" } })
+        item.resolution = { note, staffName: me.name, at: iso(Date.now()) }
+        return ok(res, 200, item)
+      }
+    }
     if (api === "/admin/overview" && m === "GET") {
       const all = [...orders.values()]
       return ok(res, 200, {

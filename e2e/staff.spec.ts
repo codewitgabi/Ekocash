@@ -59,3 +59,21 @@ test("reporting staff land on reports and can't open orders", async ({ page, req
   await page.goto("/admin/orders")
   await page.waitForURL(/\/admin\/reports/, { timeout: 60_000 })
 })
+
+test("an admin resolves a payment the nightly check couldn't match", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+
+  await page.goto("/admin/reconciliation")
+  await expect(page.getByRole("heading", { name: "Reconciliation" })).toBeVisible()
+  const card = page.getByRole("article").filter({ hasText: "EK-RECON2" })
+  await expect(card.getByText("Amounts differ")).toBeVisible()
+  await card.getByRole("button", { name: "Mark resolved" }).click()
+  const dialog = page.getByRole("alertdialog")
+  await dialog.getByLabel("What you found and what you did").fill("Customer paid ₦350 extra by mistake; returned it from Flutterwave.")
+  await dialog.getByRole("button", { name: "Mark resolved" }).click()
+  await expect(page.getByText("Marked resolved")).toBeVisible()
+  await expect(page.getByRole("article").filter({ hasText: "EK-RECON2" })).toHaveCount(0)
+
+  await page.getByRole("link", { name: /Resolved/ }).click()
+  await expect(page.getByText("returned it from Flutterwave")).toBeVisible()
+})

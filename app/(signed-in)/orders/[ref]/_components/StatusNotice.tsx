@@ -17,6 +17,7 @@ const REVIEW_TEXT = {
   first_large: () => QUICK_CHECK,
   velocity: () => QUICK_CHECK,
   blocklist: () => QUICK_CHECK,
+  payment_not_found: () => QUICK_CHECK,
 } satisfies Record<ReviewReason, (o: PublicOrder) => string>
 
 /** What the customer should know (or do) for states off the happy path. */

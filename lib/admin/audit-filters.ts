@@ -12,6 +12,7 @@ export const AUDIT_AREAS = [
   { value: "staff.", label: "Staff sign-in and 2FA" },
   { value: "orders.", label: "Order exports" },
   { value: "reports.", label: "Report exports" },
+  { value: "reconciliation.", label: "Reconciliation" },
 ] as const
 
 export type AuditFilters = { actor: string; action: string; order: string; from: string; to: string; page: number }

@@ -29,6 +29,8 @@ function guidance(item: ReconItem): string {
     return "Flutterwave and our record disagree. Check the transaction in Flutterwave, put the order right from its page, then resolve this."
   if (item.action === "held")
     return "Flutterwave doesn't show this payment, so the check held the order. Don't approve it unless Flutterwave shows the money."
+  if (item.orderStatus === "DELIVERING")
+    return "Flutterwave doesn't show this payment and an operator is delivering the order now. Ask them to stop until you've checked it in Flutterwave."
   return "Flutterwave doesn't show this payment and the order had already moved on. Check it in Flutterwave; if the money never came, open a dispute on the order."
 }
 

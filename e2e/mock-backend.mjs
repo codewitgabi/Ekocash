@@ -48,7 +48,7 @@ const staffSessions = new Map() // token → { staffId, expiresAt }
 function reconRun(at, extra = {}) {
   const day = new Date(at + 60 * MIN).toISOString().slice(0, 10)
   return {
-    id: id("run_"), day, trigger: "schedule", staffName: null, startedAt: iso(at), finishedAt: iso(at + 40_000), status: "completed", error: null,
+    id: id("run_"), day, trigger: "schedule", scope: "daily", staffName: null, startedAt: iso(at), finishedAt: iso(at + 40_000), status: "completed", error: null,
     flutterwave: { count: 52, totalKobo: 73150000 }, matched: 49, missingHere: 1, amountMismatch: 1, missingAtFlutterwave: 1,
     stuck: { checked: 4, foundPaid: 1, notPaid: 3, failed: 0 }, ...extra,
   }
@@ -59,12 +59,15 @@ const reconItem = (n, kind, extra) => ({
   channel: "card", email: `buyer${n}@example.com`, paidAt: iso(Date.now() - (n + 10) * 60 * MIN), action: "none", resolution: null, ...extra,
 })
 const recon = {
-  runs: [reconRun(Date.now() - 8 * 60 * MIN), reconRun(Date.now() - 32 * 60 * MIN, { status: "failed", error: "Flutterwave didn't answer", finishedAt: null })],
+  runs: [
+    reconRun(Date.now() - 2 * 60 * MIN, { scope: "stuck", flutterwave: { count: 0, totalKobo: 0 }, matched: 0, amountMismatch: 0, missingAtFlutterwave: 0, stuck: { checked: 2, foundPaid: 1, notPaid: 1, failed: 0 } }),
+    reconRun(Date.now() - 8 * 60 * MIN), reconRun(Date.now() - 32 * 60 * MIN, { status: "failed", error: "Flutterwave didn't answer", finishedAt: null }),
+  ],
   items: [
     reconItem(1, "missing_here", { foundBy: "stuck_recheck", ourKobo: null, action: "recorded" }),
     reconItem(2, "amount_mismatch", { ourKobo: 1500000, orderStatus: "DELIVERED" }),
     reconItem(3, "missing_at_flutterwave", { flutterwaveStatus: null, flutterwaveId: null, flutterwaveKobo: null, orderStatus: "FLAGGED_FOR_REVIEW", action: "held", channel: null }),
-    reconItem(4, "missing_here", { orderRef: null, orderStatus: null, txRef: "FLW-OTHER-77", ourKobo: null, resolution: { note: "Not ours: a test payment from setup. Refunded in Flutterwave.", staffName: "Ada O.", at: iso(Date.now() - 20 * 60 * MIN) } }),
+    reconItem(4, "missing_here", { orderRef: null, orderStatus: null, txRef: "EK-Z9Z9Z9-1", ourKobo: null, resolution: { note: "No order with this ref: a test payment from setup. Refunded in Flutterwave.", staffName: "Ada O.", at: iso(Date.now() - 20 * 60 * MIN) } }),
   ],
 }
 

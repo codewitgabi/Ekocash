@@ -47,7 +47,8 @@ function parse(params: Record<string, string | string[] | undefined>): { tab: Re
 const problems = (run: ReconRun) => run.missingHere + run.amountMismatch + run.missingAtFlutterwave
 
 function ranBy(run: ReconRun): string {
-  return run.trigger === "staff" ? `started by ${run.staffName ?? "staff"}` : "nightly"
+  if (run.trigger === "staff") return `started by ${run.staffName ?? "staff"}`
+  return run.scope === "stuck" ? "stuck-order re-check" : "nightly"
 }
 
 /** Flutterwave's payments vs ours, the stuck orders the check re-asked about, and what's left to look at. Admins only. */
@@ -57,7 +58,9 @@ export async function ReconciliationLoader({ searchParams }: { searchParams: Sea
   const data = await getReconciliation(tab, page)
   if (!data) return <NotConnected />
   const { runs, items, counts, running, pageCount } = data
-  const last = runs[0]
+  // The card shows the last full comparison. 15-minute stuck-order re-checks and a check still running are only in the table.
+  const daily = runs.filter((r) => r.scope === "daily")
+  const last = daily.find((r) => r.status !== "running") ?? daily[0]
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
@@ -126,7 +129,7 @@ function LastRun({ run }: { run: ReconRun }) {
   return (
     <section aria-labelledby="last-run" className="flex flex-col gap-3">
       <h2 id="last-run" className="text-sm text-muted-foreground">
-        <span className="font-medium text-foreground">Last check: {day(run.day)}</span> · {run.status === "running" ? "running since" : "ran"}{" "}
+        <span className="font-medium text-foreground">Last full check: {day(run.day)}</span> · {run.status === "running" ? "running since" : "ran"}{" "}
         {formatDateTime(run.startedAt)}, {ranBy(run)}
       </h2>
       {run.status === "failed" && (
@@ -203,7 +206,16 @@ function RunHistory({ runs }: { runs: ReconRun[] }) {
                   {formatDateTime(run.startedAt)}
                   <span className="block text-xs">{ranBy(run)}</span>
                 </TableCell>
-                {run.status === "completed" ? (
+                {run.status === "completed" && run.scope === "stuck" ? (
+                  <>
+                    <TableCell className="text-right text-muted-foreground">—</TableCell>
+                    <TableCell className="text-right text-muted-foreground">—</TableCell>
+                    <TableCell className={cn("data text-right", run.missingHere > 0 && "font-semibold text-warning")}>{formatUnits(run.missingHere)}</TableCell>
+                    <TableCell className="data text-right">
+                      {run.stuck.foundPaid} of {run.stuck.checked}
+                    </TableCell>
+                  </>
+                ) : run.status === "completed" ? (
                   <>
                     <TableCell className="data text-right">
                       {formatUnits(run.flutterwave.count)}

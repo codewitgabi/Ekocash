@@ -9,9 +9,9 @@ import { backend, toMs } from "@/lib/backend"
 import { deleteCookie, readSignedCookie, writeSignedCookie, type CookieScope } from "@/lib/signed-cookie"
 
 /**
- * Staff sessions, owned by the backend (see auth.md, "Staff sign-in"). The
- * cookies hold only the token and the sign-in in progress, are sent only to
- * /admin, and never on cross-site requests.
+ * Staff sessions, owned by the backend. The cookies hold only the token and
+ * the sign-in in progress, are sent only to /admin, and never on cross-site
+ * requests.
  */
 
 const SESSION_COOKIE = "ek_staff"
@@ -47,8 +47,8 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 })
 
 /**
- * The signed-in staff member, if their role may see this page. Signed out:
- * to the login page. Wrong role: to their own home page.
+ * The signed-in staff member, if their role may see this page. Redirects to
+ * the login page when signed out, and to the role's home page otherwise.
  */
 export async function requireStaff(roles?: StaffRole[]): Promise<Staff> {
   const staff = await getStaff()

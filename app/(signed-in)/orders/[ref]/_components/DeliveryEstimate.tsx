@@ -12,7 +12,7 @@ export type DeliveryHours = {
   averageMinutes: number | null
 }
 
-/** "Usually within X min during [HOURS]", or when we'll deliver if we're closed. */
+/** "Usually within X min during [HOURS]", or the next opening time while the shop is closed. */
 export function DeliveryEstimate({ hours }: { hours: DeliveryHours }) {
   const status = useOperatingStatus(hours.opensAt, hours.closesAt)
 

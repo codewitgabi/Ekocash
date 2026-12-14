@@ -1,11 +1,11 @@
-// A small stand-in for the backend's sign-in API, following auth.md: the
-// response envelope, error codes, tokens and rules. For the end-to-end tests
-// (pnpm test:e2e:mock) and for working on the frontend without the backend.
-// Not the real thing: in memory, no email, no rate limits beyond the code rules.
+// A small in-memory stand-in for the backend API, with the same response
+// envelope, error codes, tokens and rules for the parts the frontend uses. For
+// the end-to-end tests (pnpm test:e2e:mock) and for working on the frontend
+// without the backend. It sends no email and rate-limits only login codes.
 //
 //   node e2e/mock-backend.mjs            listens on :3999
 //
-// Test hooks (not part of the handoffs): GET /hooks/login-code?email=,
+// Test hooks, which the production API doesn't serve: GET /hooks/login-code?email=,
 // POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment),
 // POST /hooks/paid-order?flag= (a paid order from a new customer, queued or held)
 
@@ -19,7 +19,7 @@ const MIN = 60_000
 const id = (prefix) => `${prefix}${randomBytes(12).toString("hex")}`
 const iso = (ms) => new Date(ms).toISOString()
 
-// ── State ──────────────────────────────────────────────────────────────
+// In-memory state, reset whenever the mock restarts.
 const logins = new Map() // loginId → { email, codeHash, sentAt, expiresAt, done }
 const emailState = new Map() // email → { lastSentAt, attempts, lockedUntil, latestLoginId, lastCode }
 const customers = new Map() // email → { profile|null, usernames: [] }
@@ -50,7 +50,7 @@ const pushDevices = new Map() // endpoint → staffId
 let alertSeq = 0
 // A real P-256 public key, so browsers accept it; the mock never sends pushes.
 const MOCK_VAPID_PUBLIC_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U"
-// Operators get orders to deliver and support messages; everything else is admin-only (STAFF_ALERTS_API_HANDOFF.md).
+// Operators get orders to deliver and support messages; everything else is admin-only.
 const FOR_OPERATORS = new Set(["order.queued", "support.message"])
 function alert(type, o, reason = null, extra = {}) {
   const roles = FOR_OPERATORS.has(type) ? ["admin", "operator"] : ["admin"]
@@ -89,7 +89,7 @@ const recon = {
   ],
 }
 
-// ── TOTP ───────────────────────────────────────────────────────────────
+// TOTP (RFC 6238), matching the codes authenticator apps produce.
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 function b32encode(buf) {
   let bits = ""
@@ -114,7 +114,7 @@ function matchTotp(secret, code, lastStep) {
   return null
 }
 
-// ── HTTP helpers ───────────────────────────────────────────────────────
+// HTTP helpers
 function send(res, status, body) {
   if (status === 204) return res.writeHead(204).end()
   res.writeHead(status, { "content-type": "application/json" })
@@ -159,7 +159,7 @@ function expire(o) {
 const staffOut = (m) => ({ id: m.id, name: m.name, email: m.email, role: m.role })
 const hash = (s) => createHmac("sha256", "mock").update(s).digest("hex")
 
-// ── Routes ─────────────────────────────────────────────────────────────
+// Routes
 async function route(req, res, url) {
   const p = url.pathname
   const m = req.method
@@ -504,14 +504,14 @@ async function route(req, res, url) {
     return send(res, 204)
   }
 
-  // Operations (the parts the console's tests use; see OPERATIONS_API_HANDOFF.md)
+  // Operations: only the parts the console's tests use.
   if (api.startsWith("/admin/")) {
     const s = staffFrom(req)
     if (!s) return fail(res, 401, "unauthorized")
     const me = s.member
     const admin = me.role === "admin"
 
-    // Staff alerts (STAFF_ALERTS_API_HANDOFF.md). No replay and no real pushes here.
+    // Staff alerts, without event replay or real pushes.
     if (api === "/admin/events" && m === "GET") {
       if (me.role === "reporting") return fail(res, 403, "forbidden")
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform" })

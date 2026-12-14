@@ -3,10 +3,9 @@ import "server-only";
 import { headers } from "next/headers";
 
 /**
- * Calls the backend API (see auth.md, "Calling the API"). Server only: the
- * frontend key and tokens never reach the browser. Unwraps the response
- * envelope so callers get `data` or the error code; the backend's `message`
- * is never shown to people.
+ * Calls the backend API. Server only: the frontend key and tokens never reach
+ * the browser. Unwraps the response envelope so callers get `data` or the
+ * error code; the backend's `message` is never shown to people.
  */
 
 export type BackendError = {
@@ -56,7 +55,7 @@ async function forwarded(): Promise<Record<string, string>> {
         incoming.get("x-real-ip") ??
         "",
       "user-agent": incoming.get("user-agent") ?? "",
-      // The backend generates one when it's missing (auth.md), so none is made up here.
+      // The backend generates one when it's missing, so none is made up here.
       ...(incoming.get("x-request-id") ? { "x-request-id": incoming.get("x-request-id")! } : {}),
     };
   } catch {

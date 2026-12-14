@@ -13,7 +13,8 @@ import { BackupCodes } from "./BackupCodes"
 
 /**
  * First sign-in: scan the QR code, enter the first code, then save the
- * backup codes. `qrSvg` is generated on the server from our own data.
+ * backup codes. `qrSvg` is rendered on the server by the qrcode library, so
+ * its markup is safe to inject as HTML.
  */
 export function SetupFlow({
   qrSvg,

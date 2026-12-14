@@ -1,7 +1,7 @@
 /*
  * Staff console service worker (scope /admin/). Shows the backend's push
- * alerts (STAFF_ALERTS_API_HANDOFF.md) and opens the right page when one is
- * tapped. The wording matches lib/admin/staff-alerts.ts; change both together.
+ * alerts and opens the right page when one is tapped. The wording matches
+ * lib/admin/staff-alerts.ts; change both together.
  * Nothing is cached: the console always loads fresh.
  */
 

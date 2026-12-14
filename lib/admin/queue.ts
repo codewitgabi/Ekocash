@@ -5,9 +5,9 @@ import type { FailReason, QueueOrder, QueueSnapshot } from "@/lib/admin/queue-ty
 import { toMs, type BackendResult } from "@/lib/backend"
 
 /**
- * The delivery queue, from the backend (OPERATIONS_API_HANDOFF.md, "Delivery
- * queue"). Every queue call returns the full snapshot, so the board redraws
- * from the response. Claims lapse after 10 minutes on the backend.
+ * The delivery queue, from the backend. Every queue call returns the full
+ * snapshot, so the board redraws from the response. The backend lapses
+ * claims after 10 minutes.
  */
 
 type Iso = string

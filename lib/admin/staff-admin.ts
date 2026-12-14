@@ -8,9 +8,8 @@ import type { StaffListItem } from "@/lib/admin/staff"
 import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs, type BackendError } from "@/lib/backend"
 
 /**
- * Staff management against the backend (see auth.md, "Staff management").
- * Admins only; the backend checks the role itself and writes the audit
- * entries. Any change to someone's access ends their sessions at once.
+ * Staff management against the backend. Admins only; the backend checks the
+ * role itself and writes the audit entries. Any change to someone's access ends their sessions at once.
  */
 
 export const INVITE_HOURS = 72
@@ -25,7 +24,7 @@ export type Invite = { id: string; name: string; email: string; role: StaffRole;
 const toItem = (s: StaffItemDto): StaffListItem => ({ ...s, lastLoginAt: toMs(s.lastLoginAt), createdAt: toMs(s.createdAt)! })
 const toInvite = (i: InviteDto): Invite => ({ ...i, createdAt: toMs(i.createdAt)!, expiresAt: toMs(i.expiresAt)! })
 
-/** Calls a staff endpoint with the signed-in admin's token. Signed out (401): back to sign-in. */
+/** Calls a staff endpoint with the signed-in admin's token. Redirects to sign-in when signed out or on a 401. */
 async function asAdmin<T>(path: string, options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; timeoutMs?: number } = {}) {
   const token = await staffToken()
   if (!token) redirect("/admin/login")
@@ -64,12 +63,12 @@ function changeResult(res: Awaited<ReturnType<typeof asAdmin>>): StaffChange {
 
 const staffPath = (id: string, rest = "") => `/staff/${encodeURIComponent(id)}${rest}`
 
-/** New role; their sessions end so the console reloads with the right pages. */
+/** Changes the role. The person's sessions end so the console reloads with the right pages. */
 export async function changeRole(id: string, role: StaffRole): Promise<StaffChange> {
   return changeResult(await asAdmin(staffPath(id), { method: "PATCH", body: { role } }))
 }
 
-/** Off: signed out now and can't sign in. On: can sign in again. */
+/** Disabling signs the person out at once and blocks sign-in; enabling allows it again. */
 export async function setActive(id: string, active: boolean): Promise<StaffChange> {
   return changeResult(await asAdmin(staffPath(id, active ? "/enable" : "/disable"), { method: "POST" }))
 }
@@ -108,7 +107,7 @@ export async function revokeInvite(inviteId: string): Promise<boolean> {
   return unavailable(res)
 }
 
-// ── Invite links (the invitee isn't signed in) ───────────────────────────
+// Invite links: the invitee isn't signed in, so these calls carry no token.
 
 export type InviteLookup = { invite: { name: string; email: string; role: StaffRole } } | { reason: "invalid" | "used" | "expired" }
 

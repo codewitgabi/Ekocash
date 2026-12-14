@@ -74,7 +74,7 @@ export async function AuditLoader({ searchParams }: { searchParams: SearchParams
   )
 }
 
-/** Until the backend's audit endpoint is connected: say so, and where entries show meanwhile. */
+/** Shown while the backend's audit endpoint isn't connected; points to where entries are visible meanwhile. */
 function AuditNotConnected() {
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">

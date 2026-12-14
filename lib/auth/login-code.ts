@@ -5,8 +5,8 @@ import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs } from "@/lib/backend"
 import { clearPendingLogin, getPendingLogin, savePendingLogin, startSession } from "@/lib/auth/session"
 
 /**
- * Email login codes, made, emailed and checked by the backend (see auth.md,
- * "Customer sign-in by code"). The backend also checks the bot-check token.
+ * Email login codes, made, emailed and checked by the backend. The backend
+ * also checks the bot-check token.
  */
 
 type Sent = { loginId: string; resendAt: string; expiresAt: string; serverNow: string }

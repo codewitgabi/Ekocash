@@ -22,7 +22,7 @@ export async function FloatLoader({ searchParams }: { searchParams: SearchParams
   const rawPage = (await searchParams).page
   const page = Number.parseInt(String(Array.isArray(rawPage) ? rawPage[0] : (rawPage ?? "1")), 10) || 1
   const [float, ledger] = await Promise.all([getFloat(), getLedger(page)])
-  // null until an admin saves Operations in Settings; then nothing is marked low.
+  // null until an admin saves Operations in Settings; while null, nothing is marked low.
   const lowFloatUnits = float.lowFloatUnits
   const accounts = float.accounts
   const options = accounts.map((a) => ({ id: a.id, label: a.label }))

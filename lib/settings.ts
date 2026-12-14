@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { backend } from "@/lib/backend"
 
 /**
- * Site settings and content, from the backend (SETTINGS_API_HANDOFF.md).
+ * Site settings and content, from the backend.
  * The shop reads the public part (GET /settings); the console reads the
  * staff part (getAdminSettings in lib/admin/settings.ts).
  */
@@ -36,7 +36,7 @@ export type ShopClosure = {
 
 export type SiteSettings = {
   brandName: string
-  /** The game the cash is for (shown in confirmations, never as our brand). */
+  /** The game the cash is for (shown in confirmations, never as the shop's brand). */
   gameName: string
   /** These four show a bracketed placeholder until an admin sets them; the console warns until then. */
   registeredName: string

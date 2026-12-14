@@ -5,8 +5,8 @@ import { toMs } from "@/lib/backend"
 import { normalisePhone } from "@/lib/phone"
 
 /**
- * Blocked and watched customers (OPERATIONS_API_HANDOFF.md, "Blocklist").
- * "block" stops new orders; "watch" holds them for review. The backend
+ * Blocked and watched customers. "block" stops new orders; "watch" holds
+ * them for review. The backend
  * normalises values (phones as +234…) and checks them at order time.
  */
 

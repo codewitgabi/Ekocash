@@ -16,9 +16,9 @@ const MAX_BACKOFF_MS = 60_000
 const HIDDEN_CLOSE_MS = 5 * 60_000
 
 /**
- * Listens for alerts while the console is open (STAFF_ALERTS_API_HANDOFF.md):
- * a pop-up with a chime, the page and sidebar counts refreshed, and a count in
- * the tab title while it's in the background. Renders nothing.
+ * Listens on the /admin/events stream while the console is open. Each alert
+ * shows a pop-up with a chime, refreshes the page and sidebar counts, and adds
+ * to a count in the tab title while the tab is in the background. Renders nothing.
  */
 export function StaffAlerts() {
   const router = useRouter()
@@ -89,7 +89,7 @@ export function StaffAlerts() {
       if (seen.size > 200) seen.delete(seen.values().next().value as string)
       refreshSoon()
       announceAlert()
-      // Their own approve, release or fail: the page already said so.
+      // This staff member's own approve, release or fail: the page already confirmed it.
       if (alert.order && isOwnAction(alert.order.ref)) return
       const text = describeAlert(alert)
       if (!text) return

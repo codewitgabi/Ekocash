@@ -1,4 +1,3 @@
-/** A titled card on the profile page. */
 export function ProfileSection({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   const id = `section-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`
   return (

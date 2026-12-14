@@ -3,9 +3,9 @@ import { cacheLife, cacheTag } from "next/cache"
 import { backend } from "@/lib/backend"
 
 /**
- * Game cash packages. The shop reads them from the backend (GET /packages,
- * see ORDERS_API_HANDOFF.md); prices are in kobo. Admins edit them through
- * lib/admin/settings.ts; each save clears the cached list.
+ * Game cash packages. The shop reads them from the backend (GET /packages);
+ * prices are in kobo. Admins edit them through lib/admin/settings.ts; each
+ * save clears the cached list.
  */
 
 export type PackageTag = "popular" | "best-value"

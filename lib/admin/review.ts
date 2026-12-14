@@ -7,9 +7,9 @@ import { toMs } from "@/lib/backend"
 import type { ReviewReason } from "@/lib/order-types"
 
 /**
- * Orders held for review (OPERATIONS_API_HANDOFF.md, "Risk review"), longest
- * waiting first, with the real reason, a ready-made sentence about it, the
- * customer's history and any blocklist matches.
+ * Orders held for review, longest waiting first, with the real reason, a
+ * ready-made sentence about it, the customer's history and any blocklist
+ * matches.
  */
 
 export type CustomerHistory = { placed: number; paid: number; delivered: number; refunded: number; failed: number; disputed: number; firstSeen: number }

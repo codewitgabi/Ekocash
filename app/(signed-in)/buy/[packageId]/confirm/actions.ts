@@ -43,7 +43,7 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
     case "limit_exceeded":
       return { error: overLimitMessage(result.cap, result.maxKobo, result.remainingKobo) }
     case "invalid":
-      // The backend refused a detail our own checks allowed: say which, and how to fix it.
+      // The backend rejected a detail the client-side checks allowed: say which, and how to fix it.
       if (result.fields.username) {
         return { error: "That username can't be used. Edit it: 3 to 32 letters, numbers, dots, dashes or underscores." }
       }

@@ -7,9 +7,9 @@ import { PACKAGES_TAG, type PackageTag, type StoredPackage } from "@/lib/package
 import { SETTINGS_TAG, withPlaceholders, type OrderLimits, type SettingsDto, type ShopClosure, type SiteSettings } from "@/lib/settings"
 
 /**
- * The console's Settings page and shop open/closed, against the backend
- * (SETTINGS_API_HANDOFF.md). The backend checks every rule again, builds the
- * hours label and writes the audit entries. Each save clears the shop's
+ * The console's Settings page and shop open/closed, against the backend. The
+ * backend checks every rule again, builds the hours label and writes the
+ * audit entries. Each save clears the shop's
  * cached settings or packages, so changes show at once.
  */
 
@@ -53,8 +53,6 @@ export const saveContent = (input: { registeredName: string; cacNo: string; supp
 export const closeShop = (closure: { reopensLabel: string; ordering: ShopClosure["ordering"] }) => save("/admin/shop/close", "POST", closure, SETTINGS_TAG)
 
 export const openShop = () => save("/admin/shop/open", "POST", {}, SETTINGS_TAG)
-
-// ── Packages ────────────────────────────────────────────────────────────
 
 /** Every package, hidden ones included, in display order. */
 export async function getAdminPackages(): Promise<StoredPackage[]> {

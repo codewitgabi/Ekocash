@@ -4,9 +4,9 @@ import type { ReportRange } from "@/lib/admin/report-range"
 
 /**
  * Daily numbers for the reports page. They come from the backend's reports
- * API (reports-audit-handoff.md), which isn't connected yet: orders, payments
- * and the float now live in the backend, so nothing here can count them.
- * The page says so instead of showing zeros.
+ * API, which isn't connected yet. Orders, payments and the float live in the
+ * backend, so nothing here can count them; the page says so instead of
+ * showing zeros.
  */
 
 export type DayRow = {

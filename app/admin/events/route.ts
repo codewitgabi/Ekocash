@@ -4,10 +4,9 @@ import { staffToken } from "@/lib/admin/session"
 import { backendStream } from "@/lib/backend"
 
 /**
- * Live staff alerts (STAFF_ALERTS_API_HANDOFF.md, "Live stream"): the
- * backend's server-sent events, passed through so the staff token stays on
- * the server. The backend ends each stream after about 290 seconds, inside
- * maxDuration, and the console reconnects with Last-Event-ID.
+ * Live staff alerts: the backend's server-sent events, passed through so the
+ * staff token stays on the server. The backend ends each stream after about
+ * 290 seconds, inside maxDuration, and the console reconnects with Last-Event-ID.
  */
 
 export const maxDuration = 300

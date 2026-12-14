@@ -4,8 +4,8 @@ import { refPath, staffApi, staffData, staffRaw } from "@/lib/admin/api"
 import { toAdminOrder, type AdminOrder, type AdminOrderDto, type DisputeOutcome } from "@/lib/admin/ops-types"
 
 /**
- * Refunds and disputes (OPERATIONS_API_HANDOFF.md, "Refunds and disputes").
- * Flutterwave sends refunds and the backend closes them from its webhook;
+ * Refunds and disputes. Flutterwave sends refunds and the backend closes them
+ * from its webhook;
  * refunds Flutterwave refuses stay pending with `refund.error`.
  */
 

@@ -1,4 +1,3 @@
-/** Titled section on the how-it-works page. */
 export function HowSection({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id}>

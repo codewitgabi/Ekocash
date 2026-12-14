@@ -8,9 +8,8 @@ import type { OrderStatus } from "@/lib/order-status"
 import type { PaymentMethod } from "@/lib/order-types"
 
 /**
- * Staff orders from the backend (OPERATIONS_API_HANDOFF.md, "Staff orders").
- * The backend decides who sees what: operators only get orders they handled,
- * with the email masked and no phone.
+ * Staff orders from the backend. The backend decides who sees what:
+ * operators only get orders they handled, with the email masked and no phone.
  */
 
 export type AdminOrderListItem = {

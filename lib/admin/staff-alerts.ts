@@ -1,6 +1,6 @@
 /**
- * Staff alerts (STAFF_ALERTS_API_HANDOFF.md): what the backend sends when
- * something needs a person, and how it reads to staff. Shared by the server
+ * Staff alerts: what the backend sends when something needs a person, and
+ * how it reads to staff. Shared by the server
  * and the console. public/admin/sw.js words push notifications the same way;
  * change both together.
  */

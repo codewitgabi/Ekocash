@@ -1,6 +1,6 @@
 import type { StaffRole } from "@/lib/admin/roles"
 
-/** A signed-in staff member, as GET /auth/staff/me returns them (see auth.md). */
+/** A signed-in staff member, as GET /auth/staff/me returns them. */
 export type Staff = {
   id: string
   name: string

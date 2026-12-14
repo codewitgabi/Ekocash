@@ -8,9 +8,9 @@ import { toMs } from "@/lib/backend"
 import { PACKAGES_TAG } from "@/lib/packages"
 
 /**
- * Float accounts and their ledger, from the backend (OPERATIONS_API_HANDOFF.md,
- * "Float"). Units are held when an order is paid and queued, freed on fail or
- * refund, and spent on delivery; the ledger is append-only.
+ * Float accounts and their ledger, from the backend. Units are held when an
+ * order is paid and queued, freed on fail or refund, and spent on delivery;
+ * the ledger is append-only.
  */
 
 type Iso = string

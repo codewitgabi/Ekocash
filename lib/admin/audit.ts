@@ -3,9 +3,9 @@ import "server-only"
 /**
  * The audit log. The backend writes every entry (staff sign-in and
  * management, orders, float, blocklist, settings, the shop); the console
- * reads them back through the backend's audit endpoint
- * (reports-audit-handoff.md), which isn't connected yet. Until then, each
- * order page and the overview show their entries from the operations API.
+ * reads them back through the backend's audit endpoint, which isn't
+ * connected yet. Until it is, each order page and the overview show their
+ * entries from the operations API.
  */
 
 export type AuditActor = { id: string; name: string }

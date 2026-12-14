@@ -7,8 +7,8 @@ import { getStaff, staffToken } from "@/lib/admin/session"
 import { backend, backendRaw, type BackendError, type BackendResult } from "@/lib/backend"
 
 /**
- * Calls the backend's staff API with the signed-in staff member's token
- * (see OPERATIONS_API_HANDOFF.md). The backend checks roles itself.
+ * Calls the backend's staff API with the signed-in staff member's token.
+ * The backend enforces roles itself.
  */
 
 type Options = { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown }
@@ -27,7 +27,10 @@ export async function staffRaw(path: string, init: { method?: "GET" | "POST"; bo
   return backendRaw(path, { ...init, token })
 }
 
-/** Session over: to sign-in. Wrong role: to their own home page. Only where redirects are allowed. */
+/**
+ * Redirects to sign-in on a 401, and to the staff member's role home on a
+ * 403 "forbidden". Only call where redirects are allowed.
+ */
 export async function leaveIfNotAllowed(res: BackendError): Promise<void> {
   if (res.status === 401) redirect("/admin/login")
   if (res.status === 403 && res.error === "forbidden") {

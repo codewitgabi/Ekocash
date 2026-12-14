@@ -137,8 +137,6 @@ async function save(prev: SettingsState, run: () => Promise<void>): Promise<Sett
   }
 }
 
-// ── Packages ────────────────────────────────────────────────────────────
-
 const TAGS: (PackageTag | "")[] = ["", "popular", "best-value"]
 
 export async function savePackageAction(id: string | null, prev: SettingsState, formData: FormData) {
@@ -164,8 +162,6 @@ export async function movePackageAction(id: string, direction: "up" | "down"): P
   return "It didn't move. Try again in a moment."
 }
 
-// ── Limits ──────────────────────────────────────────────────────────────
-
 export async function saveLimits(prev: SettingsState, formData: FormData) {
   return save(prev, async () => {
     const maxOrders = whole(formData, "velocityOrders", "number of orders", 1000, true)
@@ -190,8 +186,6 @@ export async function saveLimits(prev: SettingsState, formData: FormData) {
   })
 }
 
-// ── Operations ──────────────────────────────────────────────────────────
-
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export async function saveOperations(prev: SettingsState, formData: FormData) {
@@ -211,8 +205,6 @@ export async function saveOperations(prev: SettingsState, formData: FormData) {
     )
   })
 }
-
-// ── Content ─────────────────────────────────────────────────────────────
 
 export async function saveContent(prev: SettingsState, formData: FormData) {
   return save(prev, async () => {

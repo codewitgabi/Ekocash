@@ -7,7 +7,7 @@
 
 
 /*
- * Terracotta & Bark — design tokens v1
+ * Terracotta & Bark design tokens.
  *
  * Base colours
  *   Terracotta #D97757  primary: main actions, focus ring, key highlights
@@ -85,7 +85,7 @@
   --animate-shake: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* ---------- Light ---------- */
+/* Light theme */
 :root {
   --radius: 0.75rem;
 
@@ -142,7 +142,7 @@
   --glass-blur: 22px;
 }
 
-/* ---------- Dark ---------- */
+/* Dark theme */
 .dark {
   --background: #141413;
   --foreground: #f5efea;
@@ -189,8 +189,8 @@
   --glass-shadow: 0 10px 40px -8px rgb(0 0 0 / 0.6);
 }
 
-/* ---------- Liquid glass ----------
- * Use only over something with colour or texture behind it: nav bars,
+/*
+ * Liquid glass. Use only over something with colour or texture behind it: nav bars,
  * floating order cards, modals over the hero. Keep glass opacity at 55%+ in
  * light mode so text stays readable on the busiest part of the backdrop.
  */
@@ -217,7 +217,7 @@
   }
 }
 
-/* ---------- Button motion ---------- */
+/* Button motion: press scale shared by the btn-* variants below. */
 @utility btn-motion {
   position: relative;
   overflow: hidden;
@@ -263,7 +263,6 @@
   }
 }
 
-/* Hero CTA: pulse ring (use once per page, landing only) */
 /* Wrong-code nudge on the OTP boxes. */
 @keyframes shake {
   20%,
@@ -276,6 +275,7 @@
   }
 }
 
+/* Hero CTA pulse ring. Use once per page, on the landing page only. */
 @keyframes pulse-ring {
   0% {
     box-shadow: 0 0 0 0 rgb(217 119 87 / 0.6);

@@ -140,7 +140,7 @@ export async function ReportsLoader({ searchParams }: { searchParams: SearchPara
   )
 }
 
-/** Until the backend's reports API is connected: say so, rather than show zeros as if they were real. */
+/** Shown while the backend's reports API isn't connected, rather than zeros that look like real figures. */
 function ReportsNotConnected() {
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">

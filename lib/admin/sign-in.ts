@@ -5,9 +5,9 @@ import type { Staff } from "@/lib/admin/staff"
 import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
 
 /**
- * Staff sign-in against the backend (see auth.md, "Staff sign-in"): email
- * and password, then an authenticator or backup code. The first sign-in sets
- * up the authenticator. The backend writes the audit entries.
+ * Staff sign-in against the backend: email and password, then an
+ * authenticator or backup code. The first sign-in sets up the authenticator.
+ * The backend writes the audit entries.
  */
 
 type Signed = { token: string; expiresAt: string; staff: Staff }
@@ -18,10 +18,9 @@ export type PasswordResult =
   | { ok: false; reason: "locked"; retryInMinutes: number }
 
 /**
- * Checks email + password; on success starts the second step. The backend
- * also verifies the bot-check token, the only place it's checked: a token
- * works once, so the frontend must never verify it as well
- * (staff-signin-bot-check-handoff.md).
+ * Checks email + password; on success starts the second step. Only the
+ * backend verifies the bot-check token: a token works once, so the frontend
+ * must never verify it as well.
  */
 export async function checkPassword(email: string, password: string, turnstileToken: string | null): Promise<PasswordResult> {
   const res = await backend<{ signInId: string; expiresAt: string; secondStep: "setup" | "code" }>("/auth/staff/sign-ins", {

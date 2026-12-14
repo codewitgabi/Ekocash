@@ -15,7 +15,7 @@ import { changeRoleAction, resetTwoFactorAction, setActiveAction } from "../acti
 
 type Person = { id: string; name: string; email: string; role: StaffRole; active: boolean; twoFactor: boolean }
 
-/** Role, two-step reset and access for one person. Your own account is read-only here. */
+/** Role, two-step reset and access for one person. The signed-in admin's own account is read-only here. */
 export function ManageStaffDialog({ person, isSelf }: { person: Person; isSelf: boolean }) {
   return (
     <Dialog>

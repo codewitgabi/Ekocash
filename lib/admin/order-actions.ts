@@ -4,9 +4,8 @@ import { refPath, staffAction } from "@/lib/admin/api"
 import { toAdminOrder, type AdminOrder, type AdminOrderDto } from "@/lib/admin/ops-types"
 
 /**
- * Order actions (OPERATIONS_API_HANDOFF.md, "Order actions"). The backend
- * decides what's allowed from each status; the order page shows the buttons
- * from `order.actions`.
+ * Staff actions on an order. The backend decides what's allowed from each
+ * status; the order page shows the buttons from `order.actions`.
  */
 
 export const NOTE_MAX = 500
@@ -24,7 +23,7 @@ async function act(path: string, body?: unknown): Promise<ActionResult> {
 
 const order = (ref: string, rest: string) => `/admin/orders/${refPath(ref)}${rest}`
 
-/** Checked and fine: into the delivery queue. */
+/** Clears a reviewed order into the delivery queue. */
 export const approveOrder = (ref: string) => act(order(ref, "/approve"))
 /** Back to the queue, e.g. after fixing a wrong username with the customer. */
 export const requeueOrder = (ref: string) => act(order(ref, "/requeue"))

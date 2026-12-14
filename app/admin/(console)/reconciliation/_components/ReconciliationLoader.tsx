@@ -51,7 +51,7 @@ function ranBy(run: ReconRun): string {
   return run.scope === "stuck" ? "stuck-order re-check" : "nightly"
 }
 
-/** Flutterwave's payments vs ours, the stuck orders the check re-asked about, and what's left to look at. Admins only. */
+/** Flutterwave's payments compared with the shop's orders, the stuck orders the check re-asked about, and what's left to look at. Admins only. */
 export async function ReconciliationLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const { tab, page } = parse(await searchParams)

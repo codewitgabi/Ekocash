@@ -4,9 +4,7 @@ import { getPackages } from "@/lib/packages"
 
 const TEASER_COUNT = 4
 
-/**
- * Swipeable row on phones, grid from 640px.
- */
+/** Swipeable row on phones, grid from 640px. */
 export async function PackageTeaserGrid() {
   const packages = (await getPackages()).slice(0, TEASER_COUNT)
 

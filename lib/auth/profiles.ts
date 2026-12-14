@@ -4,8 +4,7 @@ import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
 import type { Session } from "@/lib/auth/session"
 
 /**
- * Customer profiles and saved usernames, owned by the backend (see auth.md,
- * "First login and profile", and ORDERS_API_HANDOFF.md, "Saved usernames").
+ * Customer profiles and saved usernames, owned by the backend.
  */
 
 export const MAX_SAVED_USERNAMES = 10
@@ -105,8 +104,6 @@ export async function exportAccount(session: Session): Promise<unknown> {
   }
   return res.data
 }
-
-// ── Saved usernames ──────────────────────────────────────────────────────
 
 /** The default saved username first, then the rest. */
 export function savedUsernames(profile: Pick<Profile, "usernames" | "defaultUsernameId">): SavedUsername[] {

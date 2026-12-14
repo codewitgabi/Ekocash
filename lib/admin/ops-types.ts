@@ -4,8 +4,8 @@ import type { OrderStatus } from "@/lib/order-status"
 import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
 
 /**
- * Staff-side order shapes from the operations API (OPERATIONS_API_HANDOFF.md),
- * with timestamps as milliseconds. The DTO types are the backend's JSON.
+ * Staff-side order shapes from the operations API, with timestamps as
+ * milliseconds. The DTO types are the backend's JSON.
  */
 
 export type FailReasonCode = "username_not_found" | "cannot_receive" | "not_enough_float" | "game_unavailable" | "other"
@@ -50,7 +50,7 @@ export type AdminOrder = PublicOrder & {
   actions: OrderActions
 }
 
-// ── Backend JSON ─────────────────────────────────────────────────────────
+// Backend JSON, with ISO timestamps
 
 type Iso = string
 type StaffRefDto = { id: string; name: string }

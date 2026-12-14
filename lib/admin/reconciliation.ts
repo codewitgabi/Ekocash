@@ -5,10 +5,10 @@ import { toMs } from "@/lib/backend"
 import type { OrderStatus } from "@/lib/order-status"
 
 /**
- * Payment reconciliation (reconciliation-handoff.md). The backend compares
- * Flutterwave's successful transactions with our payments each night and
- * re-checks orders stuck waiting for payment (every 15 minutes too); staff
- * close what didn't match. As built: RECONCILIATION_API_HANDOFF.md.
+ * Payment reconciliation. Each night the backend compares Flutterwave's
+ * successful transactions with the shop's recorded payments and re-checks
+ * orders stuck waiting for payment; the stuck-order re-check also runs every
+ * 15 minutes. Staff close the items that didn't match.
  */
 
 export type ReconTab = "open" | "resolved"
@@ -19,7 +19,11 @@ export type ReconRun = {
   id: string
   day: string
   trigger: "schedule" | "staff"
-  /** daily: both parts (nightly, "Check now"). stuck: a 15-minute stuck-order re-check that found a payment; part 1's counts are 0. */
+  /**
+   * "daily": the Flutterwave comparison plus the stuck-order re-check (nightly
+   * or "Check now"). "stuck": a 15-minute stuck-order re-check that found a
+   * payment; its comparison counts are 0.
+   */
   scope: "daily" | "stuck"
   staffName: string | null
   startedAt: number

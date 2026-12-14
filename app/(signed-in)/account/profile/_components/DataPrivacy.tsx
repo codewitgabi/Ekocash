@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 
 import { requestAccountDeletion } from "../actions"
 
-/** Download a copy of your data, or ask for the account to be deleted. */
+/** Data download link and the account deletion request. */
 export function DataPrivacy({ deletionRequestedAt }: { deletionRequestedAt: number | null }) {
   const [pending, startTransition] = useTransition()
 

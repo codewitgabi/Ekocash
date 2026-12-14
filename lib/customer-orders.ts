@@ -8,10 +8,10 @@ import type { OrderStatus } from "@/lib/order-status"
 import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
 
 /**
- * A customer's orders, from the backend (see ORDERS_API_HANDOFF.md). The
- * backend owns prices, payments and statuses; this app only reads them and
- * asks for the next step. Another customer's order and an unknown ref both
- * come back as null, so refs can't be probed.
+ * A customer's orders, from the backend. The backend owns prices, payments
+ * and statuses; this app only reads them and asks for the next step. Another
+ * customer's order and an unknown ref both come back as null, so refs can't
+ * be probed.
  */
 
 export type CustomerOrder = PublicOrder & {
@@ -55,8 +55,6 @@ export function toPublicOrder(order: CustomerOrder): PublicOrder {
 
 const orderPath = (ref: string, rest = "") => `/orders/${encodeURIComponent(ref.trim())}${rest}`
 
-// ── Reading ─────────────────────────────────────────────────────────────
-
 /** This customer's order, or null if there's no such order or it's someone else's. */
 export async function findOwnOrder(session: Session, ref: string): Promise<CustomerOrder | null> {
   const res = await backend<OrderDto>(orderPath(ref), { token: session.token })
@@ -94,8 +92,6 @@ export async function listMyOrders(session: Session, filter: OrderFilter = "all"
   if (!res.ok) return unavailable(res)
   return { ...res.data, orders: res.data.orders.map((o) => toPublicOrder(toOrder(o))) }
 }
-
-// ── Placing and paying ──────────────────────────────────────────────────
 
 export type LimitCap = "first_order" | "per_order" | "daily"
 
@@ -179,8 +175,6 @@ export async function cancelMyOrder(session: Session, ref: string): Promise<"ok"
   if (res.error === "not_cancellable" || res.error === "not_found") return "not_cancellable"
   return "unavailable"
 }
-
-// ── Order links ─────────────────────────────────────────────────────────
 
 export type TrackLinkResult = { ok: true } | { ok: false; reason: "bot_check" | "unavailable" } | { ok: false; reason: "too_soon"; retryInSeconds: number }
 

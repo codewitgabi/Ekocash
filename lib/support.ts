@@ -7,9 +7,9 @@ import { backend, EMAIL_TIMEOUT_MS } from "@/lib/backend"
 import type { SupportTopic } from "@/lib/support-topics"
 
 /**
- * Support messages (SETTINGS_API_HANDOFF.md, "Support messages"). The backend
- * checks the bot test, stores the ticket, emails the team (reply-to the
- * customer) and sends the customer an acknowledgement.
+ * Support messages. The backend checks the bot test, stores the ticket,
+ * emails the team (reply-to the customer) and sends the customer an
+ * acknowledgement.
  */
 
 export type TicketResult =

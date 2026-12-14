@@ -1,4 +1,4 @@
-/** The bits of Flutterwave Inline (checkout.flutterwave.com/v3.js) we use. */
+/** Types for the subset of Flutterwave Inline (checkout.flutterwave.com/v3.js) used by checkout. */
 
 export type FlutterwaveInlineOptions = {
   public_key: string

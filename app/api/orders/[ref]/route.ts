@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!order) return NextResponse.json({ error: "not_found" }, { status: 404, headers: NO_STORE })
     return NextResponse.json(toPublicOrder(order), { headers: NO_STORE })
   } catch {
-    // The backend didn't answer: the page keeps polling.
+    // Backend unreachable. The status page ignores non-OK responses and polls again.
     return NextResponse.json({ error: "unavailable" }, { status: 503, headers: NO_STORE })
   }
 }

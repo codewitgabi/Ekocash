@@ -2,12 +2,13 @@ import { defineConfig, devices } from "@playwright/test"
 
 /**
  * End-to-end tests. They start their own dev server on :3100 (build folder
- * .next-e2e) so they don't touch yours, using Cloudflare's published
- * Turnstile test site key, whose tokens always pass (the backend verifies them).
+ * .next-e2e) so they don't disturb a regular dev server, using Cloudflare's
+ * published Turnstile test site key, whose tokens always pass (the backend
+ * verifies them).
  *
- * The app talks to a mock of the sign-in API (e2e/mock-backend.mjs, on
- * :3999) that follows auth.md, ORDERS_API_HANDOFF.md and OPERATIONS_API_HANDOFF.md. To test against the real backend instead, set
- * E2E_BACKEND_URL and E2E_BACKEND_KEY, plus the test hooks in e2e/helpers.ts.
+ * The app talks to a mock of the backend API (e2e/mock-backend.mjs, on
+ * :3999). To run against a real backend, set E2E_BACKEND_URL and
+ * E2E_BACKEND_KEY, plus the test hooks listed in e2e/helpers.ts.
  *
  *   pnpm test:e2e
  *

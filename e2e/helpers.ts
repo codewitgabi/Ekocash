@@ -3,13 +3,14 @@ import { createHmac, randomBytes } from "node:crypto"
 import { expect, type APIRequestContext, type Page } from "@playwright/test"
 
 /**
- * Signed-in tests need a running backend (BACKEND_API_URL in .env.local) and
- * two test hooks on it, which don't exist yet:
+ * Signed-in tests need a running backend with these test hooks, each URL given
+ * by an environment variable. playwright.config.ts points them at
+ * e2e/mock-backend.mjs unless E2E_BACKEND_URL names a real backend.
  *   E2E_LOGIN_CODE_URL   GET, returns { code } for ?email=  (the last code sent)
  *   E2E_CREATE_STAFF_URL POST, returns { email, password } for ?role=
  *   E2E_PAY_ORDER_URL    POST, marks ?ref= paid as Flutterwave's webhook would
  *   E2E_PAID_ORDER_URL   POST, returns { paid: [ref] }: a new customer's paid order (?flag=underpaid holds it)
- * Without them those tests are skipped; public-page tests always run.
+ * Tests whose hooks are unset are skipped; public-page tests always run.
  */
 export const backendHooks = {
   loginCode: process.env.E2E_LOGIN_CODE_URL,
@@ -48,7 +49,7 @@ export async function waitForBotCheck(page: Page) {
   if ((await token.count()) > 0) await expect(token.first()).not.toHaveValue("", { timeout: 20_000 })
 }
 
-/** Signs a customer in with the emailed code (read from the dev helper), finishing first login if asked. */
+/** Signs a customer in with the emailed code (read from the login-code test hook), finishing first login if asked. */
 export async function signInCustomer(page: Page, request: APIRequestContext, email: string, next = "/packages") {
   await page.goto(`/login?next=${encodeURIComponent(next)}`)
   await page.getByLabel("Email address").fill(email)

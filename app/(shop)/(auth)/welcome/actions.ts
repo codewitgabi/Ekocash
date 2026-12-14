@@ -39,7 +39,7 @@ export async function completeWelcome(_prev: WelcomeState, formData: FormData): 
 
   const result = await completeProfile(session, { phone: phone ?? null, firstUsername: username || null })
   if (!result.ok && result.reason === "invalid") {
-    // The backend checks again; show its findings with our own words.
+    // The backend validates again; map its field errors onto the form's own messages.
     const f = result.fields
     return {
       errors: {
@@ -51,6 +51,6 @@ export async function completeWelcome(_prev: WelcomeState, formData: FormData): 
     }
   }
 
-  // Done now, or already done in another tab: either way, carry on.
+  // Completed here or already completed in another tab: either way, continue.
   redirect(safeNextPath(formData.get("next")) ?? "/packages")
 }

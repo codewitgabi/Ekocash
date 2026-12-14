@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
-  // The end-to-end tests run their own dev server beside yours, with its own build folder.
+  // The end-to-end tests run their own dev server with its own build folder, so it can run beside a regular one.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     agentFeedback: true,

@@ -1,9 +1,9 @@
 /**
- * The Ekocash wordmark and "ek" app icon, from the brand assets (concept A).
+ * The Ekocash wordmark and "ek" app icon, outlined from the brand artwork.
  * Inline SVG so the logo follows the theme with no request and no flash:
  * "eko" takes the text colour (charcoal #141413 by day, cream #F5EFEA by
  * night, as in the primary and reversed logos) and "cash" the terracotta
- * primary. Don't restyle or retype it (see the brand README).
+ * primary. Don't restyle the paths or retype them as live text.
  */
 
 import { cn } from "@/lib/utils"

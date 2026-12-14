@@ -7,9 +7,9 @@ import { backend } from "@/lib/backend"
 type Exchanged = { token: string; expiresAt: string; profileComplete: boolean }
 
 /**
- * Where the backend sends people back after Google (see auth.md, "Google
- * sign-in"). Swaps the one-time ticket for a session, then carries on as
- * after a verified email code.
+ * Return URL for Google sign-in: the backend redirects here with a one-time
+ * `ticket`. Swaps the ticket for a session, then continues as after a
+ * verified email code.
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams

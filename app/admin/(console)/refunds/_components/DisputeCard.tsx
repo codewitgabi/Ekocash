@@ -13,7 +13,7 @@ function size(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-/** One open dispute: what's claimed, what we have, and the decision. */
+/** One open dispute: the customer's claim, the payment and delivery records, and the decision. */
 export function DisputeCard({ order }: { order: Order }) {
   const { dispute, delivery, payment, evidence } = order
   if (!dispute) return null

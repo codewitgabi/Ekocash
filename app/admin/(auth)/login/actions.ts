@@ -21,7 +21,7 @@ export async function staffLogin(prev: StaffLoginState, formData: FormData): Pro
 
   if (!isEmail(email)) return fail("Enter your work email address.", "email")
   if (!password) return fail("Enter your password.", "password")
-  // The backend checks the security check (a token works only once, so not here as well).
+  // Only the backend verifies the security-check token: tokens are single-use, so verifying here too would spend it.
   const token = formData.get("cf-turnstile-response")
   const result = await checkPassword(email, password, typeof token === "string" && token ? token : null)
   if (!result.ok) {

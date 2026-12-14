@@ -3,9 +3,8 @@ import "server-only"
 import { staffApi } from "@/lib/admin/api"
 
 /**
- * Push notifications for staff devices (STAFF_ALERTS_API_HANDOFF.md). The
- * backend keeps the VAPID keys and sends every push; this only passes a
- * device's subscription on.
+ * Push notifications for staff devices. The backend keeps the VAPID keys and
+ * sends every push; this module only passes a device's subscription on.
  */
 
 export type PushSubscriptionInput = {

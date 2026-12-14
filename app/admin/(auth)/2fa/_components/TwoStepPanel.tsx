@@ -21,7 +21,7 @@ export async function TwoStepPanel() {
   const pending = await getPendingSignIn(now)
   if (!pending) redirect("/admin/login?reason=expired")
 
-  // A lock shows when a code is tried (the backend reports it then).
+  // A lockout is only known once a code is submitted; the backend reports it in that response.
   const lockedMinutes = 0
   const lockedMessage = null
 

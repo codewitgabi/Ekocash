@@ -6,8 +6,8 @@ import { backend, toMs } from "@/lib/backend"
 import { deleteCookie, readSignedCookie, writeSignedCookie } from "@/lib/signed-cookie"
 
 /**
- * Customer session and in-progress login. The backend owns sessions (see
- * auth.md); the browser holds only the token, in an httpOnly signed cookie.
+ * Customer session and in-progress login. The backend owns sessions; the
+ * browser holds only the token, in an httpOnly signed cookie.
  */
 
 const SESSION_COOKIE = "ek_session"
@@ -64,7 +64,7 @@ export async function startSession(token: string, expiresAt: string) {
   await writeSignedCookie(SESSION_COOKIE, { token } satisfies SessionCookie, seconds)
 }
 
-/** Log out here only. */
+/** Ends the session on this device only. */
 export async function endSession() {
   const token = await sessionToken()
   if (token) await backend("/auth/customer/session", { method: "DELETE", token })

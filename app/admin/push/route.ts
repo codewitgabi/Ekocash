@@ -3,9 +3,9 @@ import type { NextRequest } from "next/server"
 import { pushPublicKey, readSubscription, removePushSubscription, savePushSubscription } from "@/lib/admin/push"
 
 /**
- * This device's push subscription (STAFF_ALERTS_API_HANDOFF.md). A route, not a
- * server action, because the service worker calls it too when the browser
- * renews a subscription. Same-origin requests only.
+ * This device's push subscription. A route rather than a server action,
+ * because the service worker also calls it when the browser renews a
+ * subscription. Same-origin requests only.
  */
 
 const json = (status: number, body?: unknown) =>

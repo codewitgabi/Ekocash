@@ -9,7 +9,8 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test"
  *   E2E_LOGIN_CODE_URL   GET, returns { code } for ?email=  (the last code sent)
  *   E2E_CREATE_STAFF_URL POST, returns { email, password } for ?role=
  *   E2E_PAY_ORDER_URL    POST, marks ?ref= paid as Flutterwave's webhook would
- *   E2E_PAID_ORDER_URL   POST, returns { paid: [ref] }: a new customer's paid order (?flag=underpaid holds it)
+ *   E2E_PAID_ORDER_URL   POST, returns { paid: [ref] }: a new customer's paid order (?flag=underpaid holds it;
+ *                        ?outcome=unconfirmed or notfound sets how its automatic delivery ends)
  * Tests whose hooks are unset are skipped; public-page tests always run.
  */
 export const backendHooks = {

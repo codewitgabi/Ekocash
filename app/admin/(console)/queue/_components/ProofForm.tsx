@@ -42,7 +42,8 @@ export function ProofForm({
     const next: Errors = {}
     if (!proofRef && !hasImage) next.proof = "Add the in-game transaction ID or a screenshot."
     if (!/^\d+$/.test(units)) next.units = "Enter the amount you sent, in digits."
-    else if (Number(units) !== order.units) next.units = `You must send exactly ${formatUnits(order.units)}. If you sent a different amount, mark it failed and explain.`
+    else if (Number(units) !== order.units)
+      next.units = `You must send exactly ${formatUnits(order.units)}. If you sent a different amount, mark it failed and explain.`
     setErrors(next)
     if (next.proof || next.units) return
 
@@ -74,7 +75,7 @@ export function ProofForm({
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          className="data h-10"
+          className="h-10 data"
           aria-invalid={errors.proof ? true : undefined}
           aria-describedby="proof-hint"
         />
@@ -96,7 +97,7 @@ export function ProofForm({
           name="unitsSent"
           inputMode="numeric"
           autoComplete="off"
-          className="data h-10"
+          className="h-10 data"
           aria-invalid={errors.units ? true : undefined}
           aria-describedby={errors.units ? "units-error" : undefined}
         />

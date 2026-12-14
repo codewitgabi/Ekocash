@@ -28,7 +28,7 @@ export async function ConfirmPanel({ params }: { params: Promise<{ packageId: st
     <div className="flex flex-col gap-8">
       <h1 className="font-heading text-[2rem] leading-tight font-normal tracking-[-0.01em] text-balance sm:text-[2.6rem]">
         You&apos;re sending <Units value={pkg.units} className="font-heading" /> Game Naira to
-        <span className="data mt-3 block rounded-2xl bg-muted px-5 py-4 text-3xl [overflow-wrap:anywhere] sm:text-4xl">
+        <span className="mt-3 block rounded-2xl bg-muted px-5 py-4 text-3xl data [overflow-wrap:anywhere] sm:text-4xl">
           {draft.username}
         </span>
       </h1>

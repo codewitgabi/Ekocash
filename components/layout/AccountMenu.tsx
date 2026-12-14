@@ -24,11 +24,12 @@ export function AccountMenu({ email, className }: { email: string; className?: s
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button variant="ghost" size="icon" aria-label="Your account" className={cn("size-11 rounded-full p-0", className)} />
-        }
+        render={<Button variant="ghost" size="icon" aria-label="Your account" className={cn("size-11 rounded-full p-0", className)} />}
       >
-        <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-brand text-base font-semibold text-brand-foreground uppercase">
+        <span
+          aria-hidden="true"
+          className="flex size-9 items-center justify-center rounded-full bg-brand text-base font-semibold text-brand-foreground uppercase"
+        >
           {email.charAt(0)}
         </span>
       </DropdownMenuTrigger>

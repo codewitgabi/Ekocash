@@ -23,7 +23,7 @@ export function StatusHero({ status }: { status: OrderStatus }) {
       <span
         key={status}
         className={cn(
-          "flex size-14 items-center justify-center rounded-full motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in motion-safe:duration-500",
+          "flex size-14 items-center justify-center rounded-full motion-safe:animate-in motion-safe:duration-500 motion-safe:zoom-in-50 motion-safe:fade-in",
           TONE[tone]
         )}
       >

@@ -27,8 +27,7 @@ export async function startBankTransfer(ref: string): Promise<TransferState> {
 }
 
 export type CardPayment =
-  | { ok: true; txRef: string; amountKobo: number; customerEmail: string }
-  | { ok: false; error: string; reload?: boolean }
+  { ok: true; txRef: string; amountKobo: number; customerEmail: string } | { ok: false; error: string; reload?: boolean }
 
 /** A fresh Flutterwave reference for one card or USSD attempt. */
 export async function startCardPayment(ref: string): Promise<CardPayment> {
@@ -38,7 +37,10 @@ export async function startCardPayment(ref: string): Promise<CardPayment> {
     case "not_payable":
       return { ok: false, error: "This order can't be paid any more.", reload: true }
     case "ordering_closed":
-      return { ok: false, error: result.reopensLabel ? `We're not taking payments right now. ${result.reopensLabel}` : "We're not taking payments right now." }
+      return {
+        ok: false,
+        error: result.reopensLabel ? `We're not taking payments right now. ${result.reopensLabel}` : "We're not taking payments right now.",
+      }
     case "unavailable":
       return { ok: false, error: "We couldn't start the payment just now. Try again in a minute, or pay by bank transfer." }
   }
@@ -49,5 +51,7 @@ export async function cancelOrder(ref: string): Promise<{ error: string }> {
   const result = await cancelMyOrder(await signedIn(ref), ref)
   if (result === "ok") redirect("/packages")
   if (result === "unavailable") return { error: "We couldn't cancel it just now. Try again in a minute." }
-  return { error: "This order can't be cancelled now. If you've started a bank transfer, wait for it to confirm or for the account to expire." }
+  return {
+    error: "This order can't be cancelled now. If you've started a bank transfer, wait for it to confirm or for the account to expire.",
+  }
 }

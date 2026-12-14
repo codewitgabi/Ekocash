@@ -19,7 +19,14 @@ export function LimitsForm({ limits }: { limits: OrderLimits }) {
       <InputGroupAddon>
         <InputGroupText>₦</InputGroupText>
       </InputGroupAddon>
-      <InputGroupInput {...inputProps(name, true)} defaultValue={nairaValue(kobo)} inputMode="decimal" autoComplete="off" placeholder="No limit" className="data" />
+      <InputGroupInput
+        {...inputProps(name, true)}
+        defaultValue={nairaValue(kobo)}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="No limit"
+        className="data"
+      />
     </InputGroup>
   )
 
@@ -43,7 +50,9 @@ export function LimitsForm({ limits }: { limits: OrderLimits }) {
 
       <FieldSet>
         <FieldLegend>Hold for review</FieldLegend>
-        <FieldDescription>Paid orders that trip these wait in Risk review instead of the queue. Customers aren&apos;t told why.</FieldDescription>
+        <FieldDescription>
+          Paid orders that trip these wait in Risk review instead of the queue. Customers aren&apos;t told why.
+        </FieldDescription>
         <SettingsField name="reviewOver" label="Orders above" hint="Blank to never hold an order for its size." state={state}>
           <div className="sm:max-w-56">{money("reviewOver", limits.reviewOverKobo)}</div>
         </SettingsField>
@@ -52,13 +61,25 @@ export function LimitsForm({ limits }: { limits: OrderLimits }) {
           <div className="flex flex-wrap items-start gap-3">
             <SettingsField name="velocityOrders" label="More than" state={state} className="w-auto">
               <div className="flex items-center gap-2">
-                <Input {...inputProps("velocityOrders")} defaultValue={limits.velocity?.maxOrders ?? ""} inputMode="numeric" autoComplete="off" className="data w-24" />
+                <Input
+                  {...inputProps("velocityOrders")}
+                  defaultValue={limits.velocity?.maxOrders ?? ""}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  className="w-24 data"
+                />
                 <span className="text-sm text-muted-foreground">orders</span>
               </div>
             </SettingsField>
             <SettingsField name="velocityHours" label="Within" state={state} className="w-auto">
               <div className="flex items-center gap-2">
-                <Input {...inputProps("velocityHours")} defaultValue={limits.velocity?.perHours ?? ""} inputMode="numeric" autoComplete="off" className="data w-24" />
+                <Input
+                  {...inputProps("velocityHours")}
+                  defaultValue={limits.velocity?.perHours ?? ""}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  className="w-24 data"
+                />
                 <span className="text-sm text-muted-foreground">hours</span>
               </div>
             </SettingsField>

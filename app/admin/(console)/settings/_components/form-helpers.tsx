@@ -23,14 +23,17 @@ export function useSettingsForm(
   success: string,
   onSaved?: () => void
 ) {
-  const [state, dispatch, pending] = useActionState(async (prev: SettingsState, formData: FormData) => {
-    const result = await action(prev, formData)
-    if (!result.error) {
-      toast.add({ title: success })
-      onSaved?.()
-    }
-    return result
-  }, { error: null, done: 0 })
+  const [state, dispatch, pending] = useActionState(
+    async (prev: SettingsState, formData: FormData) => {
+      const result = await action(prev, formData)
+      if (!result.error) {
+        toast.add({ title: success })
+        onSaved?.()
+      }
+      return result
+    },
+    { error: null, done: 0 }
+  )
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

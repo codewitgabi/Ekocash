@@ -56,7 +56,12 @@ export async function getBlocklist(filters: { q: string; field: string; kind: st
   const d = await staffData<ListDto>(`/admin/blocklist${query ? `?${query}` : ""}`)
   return {
     counts: d.counts,
-    entries: d.entries.map((e): BlockEntry => ({ ...e, at: toMs(e.at) ?? 0, reason: e.reason ?? "", staffName: e.staffName ?? "A former staff member" })),
+    entries: d.entries.map((e): BlockEntry => ({
+      ...e,
+      at: toMs(e.at) ?? 0,
+      reason: e.reason ?? "",
+      staffName: e.staffName ?? "A former staff member",
+    })),
   }
 }
 
@@ -64,7 +69,10 @@ export type AddResult = "added" | "upgraded" | "unchanged" | "invalid_value" | "
 
 /** Adds an entry, or upgrades watch to block. */
 export async function addBlockEntry(field: BlockField, value: string, kind: BlockKind, reason: string): Promise<AddResult> {
-  const res = await staffAction<{ result: "added" | "upgraded" }>("/admin/blocklist", { method: "POST", body: { field, value, kind, reason } })
+  const res = await staffAction<{ result: "added" | "upgraded" }>("/admin/blocklist", {
+    method: "POST",
+    body: { field, value, kind, reason },
+  })
   if (res.ok) return res.data.result
   if (res.error === "unchanged") return "unchanged"
   if (res.error === "validation_failed") return (res.fields as Record<string, string> | undefined)?.value ? "invalid_value" : "invalid"

@@ -88,7 +88,9 @@ export type SettingsDto = Omit<SiteSettings, keyof typeof CONTENT_PLACEHOLDERS> 
   [K in keyof typeof CONTENT_PLACEHOLDERS]: string | null
 }
 
-export function withPlaceholders<T extends SettingsDto>(d: T): Omit<T, keyof typeof CONTENT_PLACEHOLDERS> & Pick<SiteSettings, keyof typeof CONTENT_PLACEHOLDERS> {
+export function withPlaceholders<T extends SettingsDto>(
+  d: T
+): Omit<T, keyof typeof CONTENT_PLACEHOLDERS> & Pick<SiteSettings, keyof typeof CONTENT_PLACEHOLDERS> {
   return {
     ...d,
     registeredName: d.registeredName ?? CONTENT_PLACEHOLDERS.registeredName,

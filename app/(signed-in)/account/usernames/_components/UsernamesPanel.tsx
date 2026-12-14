@@ -13,9 +13,7 @@ export async function UsernamesPanel() {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
       <div>
-        <AccountHeading title="Saved usernames">
-          Pick one with a tap when you buy. The default is filled in for you.
-        </AccountHeading>
+        <AccountHeading title="Saved usernames">Pick one with a tap when you buy. The default is filled in for you.</AccountHeading>
         {usernames.length === 0 ? (
           <p className="rounded-3xl border border-dashed px-6 py-10 text-center text-muted-foreground">
             No saved usernames yet. Add the game accounts you buy for most.

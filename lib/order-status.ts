@@ -27,14 +27,7 @@ export type OrderStatus =
   | "REFUNDED"
   | "DISPUTED"
 
-export type StatusTone =
-  | "muted"
-  | "brand"
-  | "primary"
-  | "success"
-  | "warning"
-  | "destructive"
-  | "secondary"
+export type StatusTone = "muted" | "brand" | "primary" | "success" | "warning" | "destructive" | "secondary"
 
 type StatusMeta = { label: string; tone: StatusTone; icon: LucideIcon }
 

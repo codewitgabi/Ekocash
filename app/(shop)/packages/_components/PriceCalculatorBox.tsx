@@ -37,7 +37,7 @@ export function PriceCalculatorBox({ options, defaultId }: { options: Calculator
         {options.map((o) => (
           <label
             key={o.id}
-            className="relative flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors has-data-checked:border-primary has-data-checked:bg-primary/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="relative flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:border-primary has-data-checked:bg-primary/10"
           >
             <RadioGroupItem value={o.id} className="mr-2" />
             {o.name}
@@ -61,9 +61,7 @@ export function PriceCalculatorBox({ options, defaultId }: { options: Calculator
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-muted-foreground">
-        You see the final total, including any payment fee, before you pay.
-      </p>
+      <p className="mt-4 text-sm text-muted-foreground">You see the final total, including any payment fee, before you pay.</p>
 
       <Link href={`/buy/${selected.id}`} className={cn(buttonVariants({ size: "lg" }), "mt-6 w-full rounded-full")}>
         Buy {selected.name}

@@ -8,17 +8,18 @@ import { cn } from "@/lib/utils"
 export function FloatAccountCard({ account, lowUnits, action }: { account: FloatAccountView; lowUnits: number; action?: React.ReactNode }) {
   const low = account.available < lowUnits
   return (
-    <section
-      aria-label={account.label}
-      className={cn("flex flex-col gap-3 rounded-lg border bg-card p-4", low && "border-warning/60")}
-    >
+    <section aria-label={account.label} className={cn("flex flex-col gap-3 rounded-lg border bg-card p-4", low && "border-warning/60")}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-semibold">{account.label}</h3>
-        {low && <Badge variant="outline" className="border-warning/60 text-warning">Low</Badge>}
+        {low && (
+          <Badge variant="outline" className="border-warning/60 text-warning">
+            Low
+          </Badge>
+        )}
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Available</p>
-        <p className="data text-2xl font-semibold tracking-tight">{formatUnits(account.available)}</p>
+        <p className="text-2xl data font-semibold tracking-tight">{formatUnits(account.available)}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2 text-sm">
         <div>

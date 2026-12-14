@@ -46,7 +46,13 @@ export function FailDialog({
     if (data.get("reason") === "other" && !String(data.get("note") ?? "").trim()) return setError("Say what went wrong.")
     setError(null)
     data.set("ref", order.ref)
-    if (await run(actingOn(order.ref, () => fail(data)), "Marked failed")) onOpenChange(false)
+    if (
+      await run(
+        actingOn(order.ref, () => fail(data)),
+        "Marked failed"
+      )
+    )
+      onOpenChange(false)
   }
 
   return (
@@ -60,14 +66,20 @@ export function FailDialog({
           <DialogHeader>
             <DialogTitle>Mark delivery failed</DialogTitle>
             <DialogDescription>
-              <span className="data">{order.username}</span> · <span className="data">{order.ref}</span>. The customer is told
-              there&apos;s a delivery problem and an admin follows up.
+              <span className="data">{order.username}</span> · <span className="data">{order.ref}</span>. The customer is told there&apos;s
+              a delivery problem and an admin follows up.
             </DialogDescription>
           </DialogHeader>
 
           <Field>
             <FieldLabel htmlFor="reason">What went wrong?</FieldLabel>
-            <NativeSelect id="reason" name="reason" value={reason} onChange={(event) => setReason(event.target.value)} className="w-full [&_select]:h-10">
+            <NativeSelect
+              id="reason"
+              name="reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              className="w-full [&_select]:h-10"
+            >
               <NativeSelectOption value="" disabled>
                 Pick a reason
               </NativeSelectOption>

@@ -6,7 +6,16 @@ import { PlusIcon } from "lucide-react"
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
@@ -51,56 +60,75 @@ function PackageForm({ pkg, onSaved }: { pkg: StoredPackage | null; onSaved: () 
   )
 
   return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-5">
-          <DialogHeader>
-            <DialogTitle>{pkg ? `Edit ${pkg.name}` : "Add a package"}</DialogTitle>
-            <DialogDescription>
-              {pkg ? "Orders already placed keep the price they were placed at." : "It shows in the shop as soon as you add it, unless you untick Show in the shop."}
-            </DialogDescription>
-          </DialogHeader>
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
+      <DialogHeader>
+        <DialogTitle>{pkg ? `Edit ${pkg.name}` : "Add a package"}</DialogTitle>
+        <DialogDescription>
+          {pkg
+            ? "Orders already placed keep the price they were placed at."
+            : "It shows in the shop as soon as you add it, unless you untick Show in the shop."}
+        </DialogDescription>
+      </DialogHeader>
 
-          <SettingsField name="name" label="Name" state={state}>
-            <Input {...inputProps("name")} defaultValue={pkg?.name} maxLength={30} autoComplete="off" />
-          </SettingsField>
+      <SettingsField name="name" label="Name" state={state}>
+        <Input {...inputProps("name")} defaultValue={pkg?.name} maxLength={30} autoComplete="off" />
+      </SettingsField>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <SettingsField name="units" label="Game Naira" state={state}>
-              <Input {...inputProps("units")} defaultValue={pkg?.units.toLocaleString("en-NG")} inputMode="numeric" autoComplete="off" className="data" />
-            </SettingsField>
-            <SettingsField name="price" label="Price" state={state}>
-              <InputGroup>
-                <InputGroupAddon>
-                  <InputGroupText>₦</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput {...inputProps("price")} defaultValue={pkg ? nairaValue(pkg.priceKobo) : ""} inputMode="decimal" autoComplete="off" className="data" />
-              </InputGroup>
-            </SettingsField>
-          </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <SettingsField name="units" label="Game Naira" state={state}>
+          <Input
+            {...inputProps("units")}
+            defaultValue={pkg?.units.toLocaleString("en-NG")}
+            inputMode="numeric"
+            autoComplete="off"
+            className="data"
+          />
+        </SettingsField>
+        <SettingsField name="price" label="Price" state={state}>
+          <InputGroup>
+            <InputGroupAddon>
+              <InputGroupText>₦</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              {...inputProps("price")}
+              defaultValue={pkg ? nairaValue(pkg.priceKobo) : ""}
+              inputMode="decimal"
+              autoComplete="off"
+              className="data"
+            />
+          </InputGroup>
+        </SettingsField>
+      </div>
 
-          <SettingsField name="tag" label="Label" hint="Moves from any package that has it now." state={state}>
-            <NativeSelect {...inputProps("tag", true)} defaultValue={pkg?.tag ?? ""}>
-              <NativeSelectOption value="">None</NativeSelectOption>
-              <NativeSelectOption value="popular">Popular</NativeSelectOption>
-              <NativeSelectOption value="best-value">Best value</NativeSelectOption>
-            </NativeSelect>
-          </SettingsField>
+      <SettingsField name="tag" label="Label" hint="Moves from any package that has it now." state={state}>
+        <NativeSelect {...inputProps("tag", true)} defaultValue={pkg?.tag ?? ""}>
+          <NativeSelectOption value="">None</NativeSelectOption>
+          <NativeSelectOption value="popular">Popular</NativeSelectOption>
+          <NativeSelectOption value="best-value">Best value</NativeSelectOption>
+        </NativeSelect>
+      </SettingsField>
 
-          <div className="flex items-start gap-3">
-            {active && <input type="hidden" name="active" value="on" />}
-            <Checkbox id={`package-active-${pkg?.id ?? "new"}`} checked={active} onCheckedChange={(checked) => setActive(checked === true)} className="mt-0.5" />
-            <Label htmlFor={`package-active-${pkg?.id ?? "new"}`} className="flex flex-col items-start gap-0.5 font-normal">
-              <span className="font-medium">Show in the shop</span>
-              <span className="text-muted-foreground">Hidden packages can&apos;t be bought, even from an old link.</span>
-            </Label>
-          </div>
+      <div className="flex items-start gap-3">
+        {active && <input type="hidden" name="active" value="on" />}
+        <Checkbox
+          id={`package-active-${pkg?.id ?? "new"}`}
+          checked={active}
+          onCheckedChange={(checked) => setActive(checked === true)}
+          className="mt-0.5"
+        />
+        <Label htmlFor={`package-active-${pkg?.id ?? "new"}`} className="flex flex-col items-start gap-0.5 font-normal">
+          <span className="font-medium">Show in the shop</span>
+          <span className="text-muted-foreground">Hidden packages can&apos;t be bought, even from an old link.</span>
+        </Label>
+      </div>
 
-          <FormMessage>{formLevelError(state)}</FormMessage>
-          <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-            <Button type="submit" loading={pending}>
-              {pkg ? "Save package" : "Add package"}
-            </Button>
-          </DialogFooter>
-        </form>
+      <FormMessage>{formLevelError(state)}</FormMessage>
+      <DialogFooter>
+        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <Button type="submit" loading={pending}>
+          {pkg ? "Save package" : "Add package"}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

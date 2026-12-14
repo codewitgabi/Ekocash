@@ -22,8 +22,10 @@ type Props = {
 /** What approving means for this order, so the admin decides with the money in view. */
 function approveNote({ reason, paidKobo, totalKobo, blocked }: Props): string {
   if (blocked) return "This customer is on the blocklist. Approve only if you've checked it's a mistake."
-  if (reason === "underpaid") return `They paid ${formatKobo(totalKobo - paidKobo)} less than the total. Approving delivers the full order anyway.`
-  if (reason === "overpaid") return `They paid ${formatKobo(paidKobo - totalKobo)} extra. Approving delivers the order; return the extra separately.`
+  if (reason === "underpaid")
+    return `They paid ${formatKobo(totalKobo - paidKobo)} less than the total. Approving delivers the full order anyway.`
+  if (reason === "overpaid")
+    return `They paid ${formatKobo(paidKobo - totalKobo)} extra. Approving delivers the order; return the extra separately.`
   return "It goes to the delivery queue like any paid order."
 }
 

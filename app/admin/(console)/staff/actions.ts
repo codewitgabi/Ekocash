@@ -68,14 +68,20 @@ function linkResult(result: InviteResult): InviteState {
   }
   if (result.reason === "already_staff") return { ...EMPTY, error: "That email already has a staff account.", field: "email" }
   if (result.reason === "not_found") return { ...EMPTY, error: "That invite was already used or cancelled. Reload the page." }
-  if ("fields" in result && result.fields.email) return { ...EMPTY, error: "Enter their work email, like name@company.com.", field: "email" }
+  if ("fields" in result && result.fields.email)
+    return { ...EMPTY, error: "Enter their work email, like name@company.com.", field: "email" }
   return { ...EMPTY, error: "Enter their name as colleagues know it.", field: "name" }
 }
 
 export async function inviteAction(_prev: InviteState, formData: FormData): Promise<InviteState> {
   await requireStaff(["admin"])
-  const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 60)
-  const email = String(formData.get("email") ?? "").trim().toLowerCase()
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 60)
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase()
   const role = String(formData.get("role") ?? "") as StaffRole
 
   if (!name) return { ...EMPTY, error: "Enter their name as colleagues know it.", field: "name" }

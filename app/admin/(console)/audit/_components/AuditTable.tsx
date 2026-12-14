@@ -23,16 +23,18 @@ export function AuditTable({ entries }: { entries: AuditEntry[] }) {
               <TableCell className="whitespace-nowrap text-muted-foreground">
                 <time dateTime={new Date(entry.at).toISOString()}>{formatDateTime(entry.at)}</time>
               </TableCell>
-              <TableCell className="whitespace-nowrap">{entry.actor?.name ?? <span className="text-muted-foreground">System</span>}</TableCell>
+              <TableCell className="whitespace-nowrap">
+                {entry.actor?.name ?? <span className="text-muted-foreground">System</span>}
+              </TableCell>
               <TableCell className="min-w-72 whitespace-normal">
                 <details className="group">
                   <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                     <span>{entry.summary}</span>
-                    <span className="data ml-2 text-xs text-muted-foreground">{entry.action}</span>
+                    <span className="ml-2 text-xs data text-muted-foreground">{entry.action}</span>
                     <span className="ml-2 text-xs text-link underline-offset-4 group-open:hidden hover:underline">Details</span>
                     <span className="ml-2 hidden text-xs text-link underline-offset-4 group-open:inline hover:underline">Hide</span>
                   </summary>
-                  <pre className="data mt-2 max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
+                  <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs data whitespace-pre-wrap">
                     {JSON.stringify(
                       {
                         id: entry.id,

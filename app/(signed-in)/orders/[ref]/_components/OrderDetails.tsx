@@ -16,7 +16,7 @@ export function OrderDetails({ order }: { order: PublicOrder }) {
       <CopyField label="Order ref" value={order.ref} copyValue={order.ref} />
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-foreground/10 pt-4 text-sm">
         <dt className="text-muted-foreground">Username</dt>
-        <dd className="data text-right [overflow-wrap:anywhere]">{order.username}</dd>
+        <dd className="text-right data [overflow-wrap:anywhere]">{order.username}</dd>
         <dt className="text-muted-foreground">Game Naira</dt>
         <dd className="text-right">
           <Units value={order.units} /> ({order.packageName})

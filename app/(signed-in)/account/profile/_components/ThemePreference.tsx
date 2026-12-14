@@ -17,7 +17,11 @@ const subscribe = () => () => {}
 /** Light / Dark / System. The choice is only known in the browser, so nothing is selected until then. */
 export function ThemePreference() {
   const { theme, setTheme } = useTheme()
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  )
   const current = mounted ? theme : undefined
 
   return (
@@ -30,7 +34,7 @@ export function ThemePreference() {
           aria-checked={current === value}
           onClick={() => setTheme(value)}
           className={cn(
-            "flex h-12 items-center justify-center gap-2 rounded-xl border text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+            "flex h-12 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             current === value ? "border-primary bg-primary/10" : "hover:bg-muted"
           )}
         >

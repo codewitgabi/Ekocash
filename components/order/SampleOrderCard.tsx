@@ -20,9 +20,7 @@ export function SampleOrderCard({ samplePackage }: { samplePackage: GamePackage 
 
       <GlassCard className="relative rotate-[-2deg] p-6 text-foreground sm:p-7">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
-            Sample order
-          </span>
+          <span className="font-mono text-xs tracking-wide text-muted-foreground uppercase">Sample order</span>
           <StatusChip status="DELIVERING" />
         </div>
 

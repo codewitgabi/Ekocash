@@ -9,7 +9,10 @@ import { cn } from "@/lib/utils"
 /** One tap back into the buy flow with the package from the last order. */
 export function BuyAgain({ pkg }: { pkg: GamePackage }) {
   return (
-    <section aria-labelledby="buy-again-title" className="flex flex-col gap-4 rounded-3xl bg-muted px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+    <section
+      aria-labelledby="buy-again-title"
+      className="flex flex-col gap-4 rounded-3xl bg-muted px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <h2 id="buy-again-title" className="text-sm text-muted-foreground">
           Buy again · {pkg.name} package

@@ -14,7 +14,9 @@ export async function addEntry(prev: AddEntryState, formData: FormData): Promise
   const field = String(formData.get("field") ?? "") as BlockField
   const value = String(formData.get("value") ?? "")
   const kind = formData.get("kind") === "block" ? "block" : "watch"
-  const reason = String(formData.get("reason") ?? "").trim().slice(0, REASON_MAX)
+  const reason = String(formData.get("reason") ?? "")
+    .trim()
+    .slice(0, REASON_MAX)
 
   if (!BLOCK_FIELDS.some((f) => f.value === field)) return { error: "Choose what to match on.", field: "field", done: prev.done }
   const valueError = blockValueError(field, value)
@@ -25,7 +27,11 @@ export async function addEntry(prev: AddEntryState, formData: FormData): Promise
     case "unchanged":
       return { error: kind === "watch" ? "That's already on the list." : "That's already blocked.", field: "value", done: prev.done }
     case "invalid_value":
-      return { error: field === "device" ? "Enter a valid IP address." : "That value isn't valid for this type.", field: "value", done: prev.done }
+      return {
+        error: field === "device" ? "Enter a valid IP address." : "That value isn't valid for this type.",
+        field: "value",
+        done: prev.done,
+      }
     case "invalid":
       return { error: "Check the reason and try again.", field: "reason", done: prev.done }
     case "unavailable":

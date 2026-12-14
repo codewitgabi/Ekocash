@@ -31,11 +31,10 @@ export function InviteLink({ url, email, emailSent }: { url: string; email: stri
             The invite email didn&apos;t send, so send this link to <span className="font-medium">{email}</span> yourself.
           </>
         )}{" "}
-        It works once and expires in {INVITE_HOURS_LABEL}. It won&apos;t be shown again, but you can make a new one from the staff
-        page.
+        It works once and expires in {INVITE_HOURS_LABEL}. It won&apos;t be shown again, but you can make a new one from the staff page.
       </p>
       <div className="flex items-stretch gap-2">
-        <code className="data min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 text-xs [overflow-wrap:anywhere]">{url}</code>
+        <code className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 text-xs data [overflow-wrap:anywhere]">{url}</code>
         <Button type="button" variant="outline" onClick={copy} className="shrink-0 self-start">
           {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
           {copied ? "Copied" : "Copy"}

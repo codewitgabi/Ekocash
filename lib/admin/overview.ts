@@ -36,7 +36,9 @@ export async function getOverview(): Promise<Overview> {
     ...d,
     float: d.float.map((a) => ({
       ...a,
-      lastReconciled: a.lastReconciled ? { at: toMs(a.lastReconciled.at) ?? 0, staffName: a.lastReconciled.staffName ?? "A former staff member" } : null,
+      lastReconciled: a.lastReconciled
+        ? { at: toMs(a.lastReconciled.at) ?? 0, staffName: a.lastReconciled.staffName ?? "A former staff member" }
+        : null,
     })),
     recentActivity: d.recentActivity.map(toAudit),
   }

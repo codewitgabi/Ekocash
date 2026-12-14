@@ -33,7 +33,10 @@ export async function POST(request: NextRequest) {
   if (file.size > EVIDENCE_MAX_BYTES) return NextResponse.json({ error: MESSAGES.too_large }, { status: 413 })
 
   const name = (file.name || "evidence").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 100)
-  const note = String(form?.get("note") ?? "").trim().slice(0, 200) || null
+  const note =
+    String(form?.get("note") ?? "")
+      .trim()
+      .slice(0, 200) || null
   const result = await addEvidence(ref, new File([file], name, { type: file.type }), note)
   if (!result.ok) return NextResponse.json({ error: MESSAGES[result.reason] }, { status: result.reason === "unavailable" ? 503 : 409 })
   return NextResponse.json({ ok: true })

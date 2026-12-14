@@ -29,7 +29,9 @@ export function PaymentPanel({ order }: { order: Order }) {
           {payment.rawEvent !== null && payment.rawEvent !== undefined && (
             <details className="text-sm">
               <summary className="cursor-pointer text-link underline-offset-4 hover:underline">Raw payment event</summary>
-              <pre className="data mt-2 max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(payment.rawEvent, null, 2)}</pre>
+              <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs data">
+                {JSON.stringify(payment.rawEvent, null, 2)}
+              </pre>
             </details>
           )}
         </>

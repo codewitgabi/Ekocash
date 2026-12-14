@@ -1,0 +1,7 @@
+# Prettier also skips everything in .gitignore.
+pnpm-lock.yaml
+*.md
+test-results/
+playwright-report/
+public/**/*.svg
+pnpm-workspace.yaml

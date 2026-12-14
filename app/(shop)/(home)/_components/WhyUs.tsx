@@ -30,7 +30,14 @@ export function WhyUs() {
   return (
     <section aria-labelledby="why-title" className="py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <SectionHeading id="why-title" title={<>Built to be <em>trusted</em></>}>
+        <SectionHeading
+          id="why-title"
+          title={
+            <>
+              Built to be <em>trusted</em>
+            </>
+          }
+        >
           Short promises we can keep, written plainly.
         </SectionHeading>
 
@@ -38,7 +45,7 @@ export function WhyUs() {
           {REASONS.map(({ icon: Icon, title, body }) => (
             <li
               key={title}
-              className="flex flex-col gap-5 border-b py-8 sm:px-8 sm:odd:border-r lg:border-r lg:last:border-r-0 lg:first:pl-0"
+              className="flex flex-col gap-5 border-b py-8 sm:px-8 sm:odd:border-r lg:border-r lg:first:pl-0 lg:last:border-r-0"
             >
               <span className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
                 <Icon aria-hidden="true" className="size-5" />

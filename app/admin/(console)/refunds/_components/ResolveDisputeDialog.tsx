@@ -5,7 +5,16 @@ import { startTransition, useActionState, useState } from "react"
 import type { ConfirmActionState } from "@/components/admin/ConfirmActionDialog"
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { FieldLegend, FieldSet } from "@/components/ui/field"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -30,28 +39,52 @@ export function ResolveDisputeDialog({ orderRef, delivered, refundKobo }: { orde
   )
 }
 
-function ResolveForm({ orderRef, delivered, refundKobo, onDone }: { orderRef: string; delivered: boolean; refundKobo: number; onDone: () => void }) {
+function ResolveForm({
+  orderRef,
+  delivered,
+  refundKobo,
+  onDone,
+}: {
+  orderRef: string
+  delivered: boolean
+  refundKobo: number
+  onDone: () => void
+}) {
   const [result, setResult] = useState<Result>(delivered ? "delivered" : "refunded")
-  const [state, dispatch, pending] = useActionState(async (prev: ConfirmActionState, formData: FormData) => {
-    const next = await resolveDisputeAction(orderRef, prev, formData)
-    if (!next.error) {
-      toast.add({ title: result === "refunded" ? "Dispute closed. Refund started" : "Dispute closed" })
-      onDone()
-    }
-    return next
-  }, { error: null, done: 0 })
+  const [state, dispatch, pending] = useActionState(
+    async (prev: ConfirmActionState, formData: FormData) => {
+      const next = await resolveDisputeAction(orderRef, prev, formData)
+      if (!next.error) {
+        toast.add({ title: result === "refunded" ? "Dispute closed. Refund started" : "Dispute closed" })
+        onDone()
+      }
+      return next
+    },
+    { error: null, done: 0 }
+  )
 
   const options: { value: Result; title: string; text: string; disabled?: boolean }[] = [
     {
       value: "delivered",
       title: "Customer got it",
-      text: delivered ? "The evidence shows it was delivered. Back to Delivered; no money moves." : "Not possible: this order was never delivered.",
+      text: delivered
+        ? "The evidence shows it was delivered. Back to Delivered; no money moves."
+        : "Not possible: this order was never delivered.",
       disabled: !delivered,
     },
-    { value: "refunded", title: `Refund ${formatKobo(refundKobo)}`, text: "Sent back to the card or account that paid, through Flutterwave. Can't be undone." },
-    { value: "chargeback_lost", title: "Chargeback lost", text: "The bank already took the money back. Records it as refunded; nothing more is sent." },
+    {
+      value: "refunded",
+      title: `Refund ${formatKobo(refundKobo)}`,
+      text: "Sent back to the card or account that paid, through Flutterwave. Can't be undone.",
+    },
+    {
+      value: "chargeback_lost",
+      title: "Chargeback lost",
+      text: "The bank already took the money back. Records it as refunded; nothing more is sent.",
+    },
   ]
-  const confirm = result === "delivered" ? "Keep as delivered" : result === "refunded" ? `Refund ${formatKobo(refundKobo)}` : "Record chargeback"
+  const confirm =
+    result === "delivered" ? "Keep as delivered" : result === "refunded" ? `Refund ${formatKobo(refundKobo)}` : "Record chargeback"
 
   return (
     <form
@@ -74,7 +107,10 @@ function ResolveForm({ orderRef, delivered, refundKobo, onDone }: { orderRef: st
           {options.map((o) => (
             <div key={o.value} className="flex items-start gap-3">
               <RadioGroupItem id={`${orderRef}-${o.value}`} value={o.value} disabled={o.disabled} className="mt-0.5" />
-              <Label htmlFor={`${orderRef}-${o.value}`} className="flex flex-col items-start gap-0.5 font-normal data-[disabled]:opacity-60">
+              <Label
+                htmlFor={`${orderRef}-${o.value}`}
+                className="flex flex-col items-start gap-0.5 font-normal data-[disabled]:opacity-60"
+              >
                 <span className="font-medium">{o.title}</span>
                 <span className="text-muted-foreground">{o.text}</span>
               </Label>

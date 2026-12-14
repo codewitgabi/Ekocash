@@ -45,7 +45,7 @@ export function OrderTimeline({ events, className }: { events: OrderEvent[]; cla
                 {isCurrent && <span className="sr-only"> (current step)</span>}
                 {!done && <span className="sr-only"> (not yet)</span>}
               </span>
-              {at !== null && <span className="data text-sm text-muted-foreground">{formatTime(at)}</span>}
+              {at !== null && <span className="text-sm data text-muted-foreground">{formatTime(at)}</span>}
             </div>
           </li>
         )

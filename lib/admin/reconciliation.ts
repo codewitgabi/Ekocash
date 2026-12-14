@@ -102,10 +102,12 @@ export async function openReconciliationCount(): Promise<number> {
   return res.ok ? res.data.counts.open : 0
 }
 
-export type ReconResult = { ok: true } | { ok: false; reason: "not_found" | "already_resolved" | "already_running" | "rate_limited" | "invalid" | "unavailable" }
+export type ReconResult =
+  { ok: true } | { ok: false; reason: "not_found" | "already_resolved" | "already_running" | "rate_limited" | "invalid" | "unavailable" }
 
 function failure(error: string): Exclude<ReconResult, { ok: true }> {
-  if (error === "not_found" || error === "already_resolved" || error === "already_running" || error === "rate_limited") return { ok: false, reason: error }
+  if (error === "not_found" || error === "already_resolved" || error === "already_running" || error === "rate_limited")
+    return { ok: false, reason: error }
   return { ok: false, reason: error === "validation_failed" ? "invalid" : "unavailable" }
 }
 

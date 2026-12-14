@@ -29,14 +29,17 @@ export async function TransferPanel({ params }: { params: Promise<{ ref: string 
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-heading text-[2.5rem] leading-[1.05] font-normal tracking-[-0.02em] sm:text-5xl">Send this exact amount</h1>
-        <p className="mt-3 text-lg text-muted-foreground">
-          Not a kobo more or less, or the payment will need a manual check.
-        </p>
+        <p className="mt-3 text-lg text-muted-foreground">Not a kobo more or less, or the payment will need a manual check.</p>
       </div>
 
       <section aria-label="Transfer details" className="flex flex-col gap-4 rounded-3xl bg-muted px-6 py-5">
         <CopyField label="Amount" value={formatKobo(transfer.amountKobo)} copyValue={nairaOnly} valueClassName="text-4xl sm:text-5xl" />
-        <CopyField label="Account number" value={transfer.accountNumber} copyValue={transfer.accountNumber} valueClassName="text-2xl tracking-wider" />
+        <CopyField
+          label="Account number"
+          value={transfer.accountNumber}
+          copyValue={transfer.accountNumber}
+          valueClassName="text-2xl tracking-wider"
+        />
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-foreground/10 pt-4 text-sm">
           <dt className="text-muted-foreground">Bank</dt>
           <dd className="text-right font-medium">{transfer.bankName}</dd>
@@ -47,7 +50,7 @@ export async function TransferPanel({ params }: { params: Promise<{ ref: string 
             </>
           )}
           <dt className="text-muted-foreground">Order ref</dt>
-          <dd className="data text-right">{order.ref}</dd>
+          <dd className="text-right data">{order.ref}</dd>
         </dl>
       </section>
 
@@ -66,7 +69,10 @@ export async function TransferPanel({ params }: { params: Promise<{ ref: string 
         Don&apos;t send a screenshot. We confirm payments directly with the bank.
       </p>
 
-      <Link href={`/checkout/${order.ref}`} className="inline-flex h-11 items-center self-center text-sm text-link underline underline-offset-4">
+      <Link
+        href={`/checkout/${order.ref}`}
+        className="inline-flex h-11 items-center self-center text-sm text-link underline underline-offset-4"
+      >
         Pay another way
       </Link>
     </div>

@@ -3,15 +3,7 @@
 import { cn } from "@/lib/utils"
 
 /** One-tap chips for usernames saved on the account. Fills both username boxes. */
-export function SavedUsernames({
-  names,
-  selected,
-  onPick,
-}: {
-  names: string[]
-  selected: string
-  onPick: (name: string) => void
-}) {
+export function SavedUsernames({ names, selected, onPick }: { names: string[]; selected: string; onPick: (name: string) => void }) {
   if (names.length === 0) return null
 
   return (
@@ -27,7 +19,7 @@ export function SavedUsernames({
             aria-pressed={selected === name}
             onClick={() => onPick(name)}
             className={cn(
-              "data h-11 rounded-full border px-4 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+              "h-11 rounded-full border px-4 text-sm data transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               selected === name ? "border-primary bg-primary/10" : "hover:bg-muted"
             )}
           >

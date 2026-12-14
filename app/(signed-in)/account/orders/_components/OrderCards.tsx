@@ -15,17 +15,17 @@ export function OrderCards({ orders, className }: { orders: PublicOrder[]; class
         <li key={order.ref}>
           <Link
             href={`/orders/${order.ref}`}
-            className="flex flex-col gap-3 rounded-2xl border px-5 py-4 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex flex-col gap-3 rounded-2xl border px-5 py-4 transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="flex items-center justify-between gap-3">
-              <span className="data text-sm">{order.ref}</span>
+              <span className="text-sm data">{order.ref}</span>
               <StatusChip status={order.status} />
             </span>
             <span className="flex items-end justify-between gap-3 text-sm">
               <span className="flex min-w-0 flex-col gap-0.5 text-muted-foreground">
                 <span>
                   {order.packageName} · <Units value={order.units} /> to{" "}
-                  <span className="data text-foreground [overflow-wrap:anywhere]">{order.username}</span>
+                  <span className="data [overflow-wrap:anywhere] text-foreground">{order.username}</span>
                 </span>
                 <span>{formatDate(order.createdAt)}</span>
               </span>

@@ -25,7 +25,10 @@ const toItem = (s: StaffItemDto): StaffListItem => ({ ...s, lastLoginAt: toMs(s.
 const toInvite = (i: InviteDto): Invite => ({ ...i, createdAt: toMs(i.createdAt)!, expiresAt: toMs(i.expiresAt)! })
 
 /** Calls a staff endpoint with the signed-in admin's token. Redirects to sign-in when signed out or on a 401. */
-async function asAdmin<T>(path: string, options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; timeoutMs?: number } = {}) {
+async function asAdmin<T>(
+  path: string,
+  options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; timeoutMs?: number } = {}
+) {
   const token = await staffToken()
   if (!token) redirect("/admin/login")
   const res = await backend<T>(path, { ...options, token })
@@ -51,7 +54,8 @@ export async function openInvites(): Promise<Invite[]> {
   return res.data.invites.map(toInvite)
 }
 
-export type StaffChange = { ok: true } | { ok: false; reason: "not_found" | "cannot_change_self" | "last_admin" | "unchanged" | "forbidden" }
+export type StaffChange =
+  { ok: true } | { ok: false; reason: "not_found" | "cannot_change_self" | "last_admin" | "unchanged" | "forbidden" }
 
 function changeResult(res: Awaited<ReturnType<typeof asAdmin>>): StaffChange {
   if (res.ok) return { ok: true }
@@ -97,7 +101,9 @@ export async function inviteStaff(input: { name: string; email: string; role: St
 
 /** A fresh link for the same invite. The old link stops working. */
 export async function renewInvite(inviteId: string): Promise<InviteResult> {
-  return inviteResult(await asAdmin(`/staff/invites/${encodeURIComponent(inviteId)}/renew`, { method: "POST", timeoutMs: EMAIL_TIMEOUT_MS }))
+  return inviteResult(
+    await asAdmin(`/staff/invites/${encodeURIComponent(inviteId)}/renew`, { method: "POST", timeoutMs: EMAIL_TIMEOUT_MS })
+  )
 }
 
 export async function revokeInvite(inviteId: string): Promise<boolean> {

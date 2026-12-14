@@ -36,7 +36,11 @@ export function ManageStaffDialog({ person, isSelf }: { person: Person; isSelf: 
             <RoleForm person={person} />
             <Row
               title="Two-step verification"
-              text={person.twoFactor ? "Set up. Reset it if they lost their phone and their backup codes." : "They'll set it up at their next sign-in."}
+              text={
+                person.twoFactor
+                  ? "Set up. Reset it if they lost their phone and their backup codes."
+                  : "They'll set it up at their next sign-in."
+              }
             >
               {person.twoFactor && (
                 <ConfirmActionDialog
@@ -51,10 +55,7 @@ export function ManageStaffDialog({ person, isSelf }: { person: Person; isSelf: 
                 />
               )}
             </Row>
-            <Row
-              title="Access"
-              text={person.active ? "They can sign in." : "Turned off. They can't sign in."}
-            >
+            <Row title="Access" text={person.active ? "They can sign in." : "Turned off. They can't sign in."}>
               {person.active ? (
                 <ConfirmActionDialog
                   trigger="Turn off"
@@ -99,11 +100,14 @@ function Row({ title, text, children }: { title: string; text: string; children?
 
 function RoleForm({ person }: { person: Person }) {
   const [role, setRole] = useState(person.role)
-  const [state, dispatch, pending] = useActionState(async (prev: ConfirmActionState, formData: FormData) => {
-    const result = await changeRoleAction(person.id, prev, formData)
-    if (!result.error) toast.add({ title: `${person.name} is now ${ROLE_LABELS[formData.get("role") as StaffRole]}` })
-    return result
-  }, { error: null, done: 0 })
+  const [state, dispatch, pending] = useActionState(
+    async (prev: ConfirmActionState, formData: FormData) => {
+      const result = await changeRoleAction(person.id, prev, formData)
+      if (!result.error) toast.add({ title: `${person.name} is now ${ROLE_LABELS[formData.get("role") as StaffRole]}` })
+      return result
+    },
+    { error: null, done: 0 }
+  )
 
   return (
     <form
@@ -116,7 +120,13 @@ function RoleForm({ person }: { person: Person }) {
     >
       <Label htmlFor={`role-${person.id}`}>Role</Label>
       <div className="flex gap-2">
-        <NativeSelect id={`role-${person.id}`} name="role" value={role} onChange={(e) => setRole(e.target.value as StaffRole)} className="flex-1">
+        <NativeSelect
+          id={`role-${person.id}`}
+          name="role"
+          value={role}
+          onChange={(e) => setRole(e.target.value as StaffRole)}
+          className="flex-1"
+        >
           {(Object.keys(ROLE_LABELS) as StaffRole[]).map((r) => (
             <NativeSelectOption key={r} value={r}>
               {ROLE_LABELS[r]}

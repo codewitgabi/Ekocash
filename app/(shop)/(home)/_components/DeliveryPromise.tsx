@@ -21,16 +21,21 @@ export function DeliveryPromise({ settings }: { settings: SiteSettings }) {
   return (
     <section aria-labelledby="promise-title" className="py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <SectionHeading id="promise-title" title={<>A promise we <em>can keep</em></>} />
+        <SectionHeading
+          id="promise-title"
+          title={
+            <>
+              A promise we <em>can keep</em>
+            </>
+          }
+        />
 
         <div className="mt-14 grid overflow-hidden rounded-3xl border bg-card lg:grid-cols-2">
           <div className="flex flex-col items-start gap-5 p-8 sm:p-10">
             {avg ? (
               <p className="font-heading text-5xl leading-none tracking-tight sm:text-6xl">
                 <span className="data">{avg}</span> minutes
-                <span className="mt-3 block text-lg text-muted-foreground">
-                  average during {hoursLabel}
-                </span>
+                <span className="mt-3 block text-lg text-muted-foreground">average during {hoursLabel}</span>
               </p>
             ) : (
               <p className="font-heading text-4xl leading-tight tracking-tight sm:text-5xl">

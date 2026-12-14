@@ -32,7 +32,12 @@ export function UsernameRow({ entry, isDefault }: { entry: SavedUsername; isDefa
           Default
         </Badge>
       ) : (
-        <Button variant="ghost" disabled={pending} onClick={() => run(() => makeDefaultUsername(entry.id), `@${entry.username} is now your default`)} className="h-11 rounded-full">
+        <Button
+          variant="ghost"
+          disabled={pending}
+          onClick={() => run(() => makeDefaultUsername(entry.id), `@${entry.username} is now your default`)}
+          className="h-11 rounded-full"
+        >
           Make default
         </Button>
       )}

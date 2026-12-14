@@ -115,11 +115,13 @@ export async function BlocklistLoader({ searchParams }: { searchParams: SearchPa
               {entries.map((entry) => (
                 <TableRow key={entry.id}>
                   <TableCell className="text-muted-foreground">{fieldLabel(entry.field)}</TableCell>
-                  <TableCell className="data max-w-64 [overflow-wrap:anywhere] whitespace-normal">{shown(entry)}</TableCell>
+                  <TableCell className="max-w-64 data [overflow-wrap:anywhere] whitespace-normal">{shown(entry)}</TableCell>
                   <TableCell>
-                    <Badge variant={entry.kind === "block" ? "destructive" : "secondary"}>{entry.kind === "block" ? "Blocked" : "Watched"}</Badge>
+                    <Badge variant={entry.kind === "block" ? "destructive" : "secondary"}>
+                      {entry.kind === "block" ? "Blocked" : "Watched"}
+                    </Badge>
                   </TableCell>
-                  <TableCell className="min-w-48 max-w-80 whitespace-normal text-muted-foreground">{entry.reason}</TableCell>
+                  <TableCell className="max-w-80 min-w-48 whitespace-normal text-muted-foreground">{entry.reason}</TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {formatDateTime(entry.at)}
                     <span className="block text-xs">by {entry.staffName}</span>
@@ -152,11 +154,7 @@ export async function BlocklistLoader({ searchParams }: { searchParams: SearchPa
             </EmptyMedia>
             <EmptyTitle>{filtered ? "Nothing matches" : "Nobody's blocked or watched"}</EmptyTitle>
             <EmptyDescription>
-              {filtered ? (
-                <Link href="/admin/blocklist">Clear the search</Link>
-              ) : (
-                "Add details here, or from an order in Risk review."
-              )}
+              {filtered ? <Link href="/admin/blocklist">Clear the search</Link> : "Add details here, or from an order in Risk review."}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

@@ -38,15 +38,10 @@ export async function OrderDetail({ params }: { params: Promise<{ ref: string }>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="data text-xl font-semibold tracking-tight">{order.ref}</h1>
+          <h1 className="text-xl data font-semibold tracking-tight">{order.ref}</h1>
           <StatusChip status={order.status} />
         </div>
-        <OrderActionsBar
-          orderRef={order.ref}
-          username={order.username}
-          actions={actions}
-          refundKobo={refundAmount(order)}
-        />
+        <OrderActionsBar orderRef={order.ref} username={order.username} actions={actions} refundKobo={refundAmount(order)} />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -61,11 +56,11 @@ export async function OrderDetail({ params }: { params: Promise<{ ref: string }>
           <ol className="flex flex-col gap-2 text-sm">
             {order.events.map((event, i) => (
               <li key={`${event.status}-${event.at}-${i}`} className="flex items-baseline gap-3">
-                <time dateTime={new Date(event.at).toISOString()} className="data w-40 shrink-0 text-xs text-muted-foreground">
+                <time dateTime={new Date(event.at).toISOString()} className="w-40 shrink-0 text-xs data text-muted-foreground">
                   {formatDateTime(event.at)}
                 </time>
                 <span>
-                  {STATUS_META[event.status].label} <span className="data text-xs text-muted-foreground">{event.status}</span>
+                  {STATUS_META[event.status].label} <span className="text-xs data text-muted-foreground">{event.status}</span>
                 </span>
               </li>
             ))}

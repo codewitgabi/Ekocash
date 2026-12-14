@@ -35,20 +35,32 @@ export async function sendSupportMessage(prev: SupportState, formData: FormData)
 
   // The backend checks the security check.
   const token = formData.get("cf-turnstile-response")
-  const result = await createTicket({ email, orderRef: orderRef || null, topic, message }, typeof token === "string" && token ? token : null)
+  const result = await createTicket(
+    { email, orderRef: orderRef || null, topic, message },
+    typeof token === "string" && token ? token : null
+  )
   if (result.ok) return { errors: {}, ticketId: result.ticketId, attempt }
   switch (result.reason) {
     case "bot_check":
       return { errors: {}, formError: "We couldn't complete the security check. Wait for it to finish, then send again.", attempt }
     case "too_soon":
-      return { errors: {}, formError: `You've sent a few messages just now. Try again in ${Math.ceil(result.retryInSeconds / 60)} min.`, attempt }
+      return {
+        errors: {},
+        formError: `You've sent a few messages just now. Try again in ${Math.ceil(result.retryInSeconds / 60)} min.`,
+        attempt,
+      }
     case "invalid": {
       const f = result.fields
       const backendErrors: SupportState["errors"] = {
         ...(f.email ? { email: EMAIL_ERROR } : {}),
         ...(f.orderRef ? { orderRef: ORDER_REF_ERROR } : {}),
         ...(f.topic ? { topic: "Pick what your message is about." } : {}),
-        ...(f.message ? { message: f.message === "too_long" ? `Keep your message under ${MESSAGE_MAX} characters.` : "Tell us a little more so we can help." } : {}),
+        ...(f.message
+          ? {
+              message:
+                f.message === "too_long" ? `Keep your message under ${MESSAGE_MAX} characters.` : "Tell us a little more so we can help.",
+            }
+          : {}),
       }
       return Object.keys(backendErrors).length
         ? { errors: backendErrors, attempt }
@@ -57,7 +69,8 @@ export async function sendSupportMessage(prev: SupportState, formData: FormData)
     case "unconfirmed":
       return {
         errors: {},
-        formError: "We didn't hear back in time, so your message may already have reached us. Check your inbox for our confirmation email before sending it again.",
+        formError:
+          "We didn't hear back in time, so your message may already have reached us. Check your inbox for our confirmation email before sending it again.",
         attempt,
       }
     default:

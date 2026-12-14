@@ -25,7 +25,13 @@ export function OrderFilterForm({ filters, operators }: { filters: OrderFilters;
   }
 
   return (
-    <form method="get" action="/admin/orders" role="search" onSubmit={onSubmit} className="flex flex-col gap-3 rounded-lg border bg-card p-3">
+    <form
+      method="get"
+      action="/admin/orders"
+      role="search"
+      onSubmit={onSubmit}
+      className="flex flex-col gap-3 rounded-lg border bg-card p-3"
+    >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="q" className="sr-only">
           Search orders
@@ -34,7 +40,15 @@ export function OrderFilterForm({ filters, operators }: { filters: OrderFilters;
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
-          <InputGroupInput id="q" name="q" type="search" defaultValue={filters.q} placeholder="Ref, email, username or Flutterwave ID" autoComplete="off" spellCheck={false} />
+          <InputGroupInput
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={filters.q}
+            placeholder="Ref, email, username or Flutterwave ID"
+            autoComplete="off"
+            spellCheck={false}
+          />
         </InputGroup>
       </div>
 

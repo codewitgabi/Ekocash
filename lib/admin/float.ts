@@ -25,7 +25,9 @@ function toFloat(d: FloatDto): FloatView {
     lowFloatUnits: d.lowFloatUnits,
     accounts: d.accounts.map((a) => ({
       ...a,
-      lastReconciled: a.lastReconciled ? { at: toMs(a.lastReconciled.at) ?? 0, staffName: a.lastReconciled.staffName ?? "A former staff member" } : null,
+      lastReconciled: a.lastReconciled
+        ? { at: toMs(a.lastReconciled.at) ?? 0, staffName: a.lastReconciled.staffName ?? "A former staff member" }
+        : null,
     })),
   }
 }

@@ -51,14 +51,10 @@ export async function StaffLoader() {
                   <div className="text-xs text-muted-foreground">{s.email}</div>
                 </TableCell>
                 <TableCell>{ROLE_LABELS[s.role]}</TableCell>
-                <TableCell>
-                  {s.twoFactorSetUp ? (
-                    <span>Set up</span>
-                  ) : (
-                    <span className="text-warning">At next sign-in</span>
-                  )}
+                <TableCell>{s.twoFactorSetUp ? <span>Set up</span> : <span className="text-warning">At next sign-in</span>}</TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">
+                  {s.lastLoginAt ? formatDateTime(s.lastLoginAt) : "Never"}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">{s.lastLoginAt ? formatDateTime(s.lastLoginAt) : "Never"}</TableCell>
                 <TableCell>
                   {s.active ? <Badge variant="outline">Active</Badge> : <Badge variant="destructive">Turned off</Badge>}
                 </TableCell>

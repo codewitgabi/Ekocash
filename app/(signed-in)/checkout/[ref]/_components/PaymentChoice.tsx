@@ -26,10 +26,9 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
   const [message, setMessage] = useState<string | null>(
     failed ? "Your payment didn't go through. Try again, or pick another way to pay." : null
   )
-  const [transfer, transferAction, transferPending] = useActionState<TransferState>(
-    startBankTransfer.bind(null, order.ref),
-    { error: null }
-  )
+  const [transfer, transferAction, transferPending] = useActionState<TransferState>(startBankTransfer.bind(null, order.ref), {
+    error: null,
+  })
 
   function payByCard() {
     if (!PUBLIC_KEY || !window.FlutterwaveCheckout) {
@@ -81,8 +80,19 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-medium">How would you like to pay?</legend>
         <RadioGroup value={method} onValueChange={(value) => setMethod(value as Method)} className="gap-3">
-          <MethodCard value="card" icon={CreditCardIcon} title="Card or USSD" hint="Pay in a secure Flutterwave window." disabled={!PUBLIC_KEY} />
-          <MethodCard value="transfer" icon={LandmarkIcon} title="Bank transfer" hint="Send the exact amount to a one-time account number." />
+          <MethodCard
+            value="card"
+            icon={CreditCardIcon}
+            title="Card or USSD"
+            hint="Pay in a secure Flutterwave window."
+            disabled={!PUBLIC_KEY}
+          />
+          <MethodCard
+            value="transfer"
+            icon={LandmarkIcon}
+            title="Bank transfer"
+            hint="Send the exact amount to a one-time account number."
+          />
         </RadioGroup>
       </fieldset>
 
@@ -102,7 +112,19 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
   )
 }
 
-function MethodCard({ value, icon: Icon, title, hint, disabled }: { value: Method; icon: typeof CreditCardIcon; title: string; hint: string; disabled?: boolean }) {
+function MethodCard({
+  value,
+  icon: Icon,
+  title,
+  hint,
+  disabled,
+}: {
+  value: Method
+  icon: typeof CreditCardIcon
+  title: string
+  hint: string
+  disabled?: boolean
+}) {
   return (
     <label className="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border px-5 py-4 transition-colors has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50">
       <RadioGroupItem value={value} disabled={disabled} />

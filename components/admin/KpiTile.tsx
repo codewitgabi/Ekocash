@@ -22,7 +22,7 @@ export function KpiTile({
         <span>{label}</span>
         <Icon aria-hidden="true" className={cn("size-4", tone === "warning" && "text-warning")} />
       </div>
-      <div className={cn("data text-2xl font-semibold tracking-tight", tone === "warning" && "text-warning")}>{value}</div>
+      <div className={cn("text-2xl data font-semibold tracking-tight", tone === "warning" && "text-warning")}>{value}</div>
       {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
     </div>
   )

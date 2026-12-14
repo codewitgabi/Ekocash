@@ -12,7 +12,15 @@ import type { ReviewReason } from "@/lib/order-types"
  * matches.
  */
 
-export type CustomerHistory = { placed: number; paid: number; delivered: number; refunded: number; failed: number; disputed: number; firstSeen: number }
+export type CustomerHistory = {
+  placed: number
+  paid: number
+  delivered: number
+  refunded: number
+  failed: number
+  disputed: number
+  firstSeen: number
+}
 
 export type ReviewItem = {
   order: AdminOrder
@@ -44,7 +52,12 @@ export async function getReviewQueue(): Promise<ReviewItem[]> {
       order,
       heldAt: toMs(item.heldAt) ?? order.createdAt,
       history: { ...item.history, firstSeen: toMs(item.history.firstSeen) ?? order.createdAt },
-      matches: item.matches.map((m) => ({ ...m, at: toMs(m.at) ?? 0, reason: m.reason ?? "", staffName: m.staffName ?? "A former staff member" })),
+      matches: item.matches.map((m) => ({
+        ...m,
+        at: toMs(m.at) ?? 0,
+        reason: m.reason ?? "",
+        staffName: m.staffName ?? "A former staff member",
+      })),
     }
   })
 }
@@ -55,7 +68,8 @@ export async function reviewCount(): Promise<number> {
   return res.ok ? res.data.count : 0
 }
 
-export type WatchResult = { ok: true; added: number; upgraded: number; unchanged: number } | { ok: false; reason: "not_allowed" | "invalid" | "unavailable" }
+export type WatchResult =
+  { ok: true; added: number; upgraded: number; unchanged: number } | { ok: false; reason: "not_allowed" | "invalid" | "unavailable" }
 
 /** Watches or blocks the customer behind an order, using the values on the order. */
 export async function watchOrBlockOrder(ref: string, fields: BlockField[], kind: "watch" | "block", reason: string): Promise<WatchResult> {

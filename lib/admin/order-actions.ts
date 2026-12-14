@@ -11,7 +11,8 @@ import { toAdminOrder, type AdminOrder, type AdminOrderDto } from "@/lib/admin/o
 export const NOTE_MAX = 500
 export const REASON_MAX = 300
 
-export type ActionResult = { ok: true; order: AdminOrder | null } | { ok: false; reason: "not_allowed" | "not_found" | "no_delivery" | "invalid" | "unavailable" }
+export type ActionResult =
+  { ok: true; order: AdminOrder | null } | { ok: false; reason: "not_allowed" | "not_found" | "no_delivery" | "invalid" | "unavailable" }
 
 async function act(path: string, body?: unknown): Promise<ActionResult> {
   const res = await staffAction<AdminOrderDto | { id: string }>(path, { method: "POST", body: body ?? {} })

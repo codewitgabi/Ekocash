@@ -13,11 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `Log in · ${brandName}` }
 }
 
-export default function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export default function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <>
       <AuthHeading title="Log in or create an account">

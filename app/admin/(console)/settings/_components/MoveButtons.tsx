@@ -19,10 +19,24 @@ export function MoveButtons({ id, name, first, last }: { id: string; name: strin
 
   return (
     <div className="flex gap-1">
-      <Button type="button" variant="ghost" size="icon-sm" disabled={first || pending} aria-label={`Move ${name} up`} onClick={() => move("up")}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        disabled={first || pending}
+        aria-label={`Move ${name} up`}
+        onClick={() => move("up")}
+      >
         <ArrowUpIcon />
       </Button>
-      <Button type="button" variant="ghost" size="icon-sm" disabled={last || pending} aria-label={`Move ${name} down`} onClick={() => move("down")}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        disabled={last || pending}
+        aria-label={`Move ${name} down`}
+        onClick={() => move("down")}
+      >
         <ArrowDownIcon />
       </Button>
     </div>

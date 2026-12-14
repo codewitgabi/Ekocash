@@ -4,7 +4,16 @@ import { PlusIcon } from "lucide-react"
 
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { FLOAT_LABEL_MAX } from "@/lib/admin/float-types"
@@ -25,11 +34,21 @@ export function AddAccountDialog({ variant }: { variant: "default" | "outline" }
         <form action={formAction} className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle>Add a float account</DialogTitle>
-            <DialogDescription>An in-game account you send game cash from. Record a top-up afterwards to set what&apos;s in it.</DialogDescription>
+            <DialogDescription>
+              An in-game account you send game cash from. Record a top-up afterwards to set what&apos;s in it.
+            </DialogDescription>
           </DialogHeader>
           <Field data-invalid={state.field === "label" || undefined}>
             <FieldLabel htmlFor="float-label">Name</FieldLabel>
-            <Input id="float-label" name="label" placeholder="Main account" maxLength={FLOAT_LABEL_MAX} autoComplete="off" defaultValue={state.values?.label} {...fieldProps("label")} />
+            <Input
+              id="float-label"
+              name="label"
+              placeholder="Main account"
+              maxLength={FLOAT_LABEL_MAX}
+              autoComplete="off"
+              defaultValue={state.values?.label}
+              {...fieldProps("label")}
+            />
           </Field>
           <FormMessage id="float-form-error">{state.error}</FormMessage>
           <DialogFooter>

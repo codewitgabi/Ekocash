@@ -36,8 +36,8 @@ export function DataPrivacy({ deletionRequestedAt }: { deletionRequestedAt: numb
       <div className="border-t pt-5">
         {deletionRequestedAt ? (
           <p role="status" className="rounded-2xl bg-muted px-5 py-4 text-sm">
-            You asked us to delete your account on {formatDate(deletionRequestedAt)}. Our team will process it and email you
-            when it&apos;s done.
+            You asked us to delete your account on {formatDate(deletionRequestedAt)}. Our team will process it and email you when it&apos;s
+            done.
           </p>
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -50,8 +50,8 @@ export function DataPrivacy({ deletionRequestedAt }: { deletionRequestedAt: numb
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete your account?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Our team will delete your profile and saved usernames and email you when it&apos;s done. Records of paid
-                    orders are kept for as long as the law requires. Finish any order in progress first.
+                    Our team will delete your profile and saved usernames and email you when it&apos;s done. Records of paid orders are kept
+                    for as long as the law requires. Finish any order in progress first.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

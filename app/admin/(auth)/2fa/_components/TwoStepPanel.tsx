@@ -37,7 +37,12 @@ export async function TwoStepPanel() {
       )
     }
     // Dark modules on white, whatever the theme: scanners need the contrast.
-    const qrSvg = await QRCode.toString(setup.uri, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#141413", light: "#ffffff" } })
+    const qrSvg = await QRCode.toString(setup.uri, {
+      type: "svg",
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#141413", light: "#ffffff" },
+    })
     return (
       <>
         <AdminAuthHeading title="Set up two-step verification">

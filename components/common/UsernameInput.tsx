@@ -14,7 +14,7 @@ export function UsernameInput({ className, onChange, ...props }: React.Component
   return (
     <InputGroup className={cn("h-12 rounded-xl", className)}>
       <InputGroupAddon className="pl-4">
-        <InputGroupText aria-hidden="true" className="data text-base text-muted-foreground">
+        <InputGroupText aria-hidden="true" className="text-base data text-muted-foreground">
           @
         </InputGroupText>
       </InputGroupAddon>
@@ -24,7 +24,7 @@ export function UsernameInput({ className, onChange, ...props }: React.Component
         autoCorrect="off"
         spellCheck={false}
         maxLength={USERNAME_MAX}
-        className="data h-full pr-4 pl-0.5 text-base md:text-base"
+        className="h-full pr-4 pl-0.5 text-base data md:text-base"
         onChange={(event) => {
           const value = event.target.value
           if (value.startsWith("@")) event.target.value = value.replace(/^@+/, "")

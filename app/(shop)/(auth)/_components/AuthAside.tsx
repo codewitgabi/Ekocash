@@ -13,8 +13,7 @@ export function AuthAside({ samplePackage }: { samplePackage: GamePackage | unde
           Follow every order from <em className="text-[#e5947a] italic">paid</em> to delivered.
         </p>
         <p className="mt-3 text-[#f5efea]/70">
-          Flutterwave verifies each payment, and a real person sends the Game Naira to your
-          username.
+          Flutterwave verifies each payment, and a real person sends the Game Naira to your username.
         </p>
       </div>
     </aside>

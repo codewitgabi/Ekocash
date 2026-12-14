@@ -106,7 +106,10 @@ export function DeliveryPanel({ order, lapsed, waitingCount, now, pending, run, 
         <div className="flex items-center gap-2">
           {order.firstOrder && <Badge variant="secondary">First order</Badge>}
           {!lapsed && (
-            <span className={cn("data text-xs", claimLeft < KEEP_OFFER_MS ? "text-warning" : "text-muted-foreground")} title="Time left on your claim">
+            <span
+              className={cn("text-xs data", claimLeft < KEEP_OFFER_MS ? "text-warning" : "text-muted-foreground")}
+              title="Time left on your claim"
+            >
               {formatElapsed(claimLeft)} left
             </span>
           )}
@@ -123,7 +126,13 @@ export function DeliveryPanel({ order, lapsed, waitingCount, now, pending, run, 
                 ? "It's back in the queue. If you've already sent the game cash, record it now. Otherwise keep it or let someone else take it."
                 : "Keep it if you're still delivering, so nobody else picks it up."}
             </p>
-            <Button size="sm" variant="outline" className="mt-2" loading={pending} onClick={() => run(() => keepClaim(order.ref), "Claim kept")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              loading={pending}
+              onClick={() => run(() => keepClaim(order.ref), "Claim kept")}
+            >
               Keep it
             </Button>
           </AlertDescription>
@@ -146,7 +155,16 @@ export function DeliveryPanel({ order, lapsed, waitingCount, now, pending, run, 
       <div className="flex flex-wrap gap-2 border-t pt-4">
         <FailDialog key={order.ref} order={order} open={failOpen} onOpenChange={setFailOpen} pending={pending} run={run} />
         {!lapsed && (
-          <Button variant="ghost" disabled={pending} onClick={() => run(actingOn(order.ref, () => release(order.ref)), "Back in the queue")}>
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() =>
+              run(
+                actingOn(order.ref, () => release(order.ref)),
+                "Back in the queue"
+              )
+            }
+          >
             Release claim
           </Button>
         )}
@@ -160,7 +178,7 @@ function BigValue({ label, value, shortcut, onCopy }: { label: string; value: st
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
         <span className="block text-xs text-muted-foreground">{label}</span>
-        <span className="data block text-3xl leading-tight font-semibold [overflow-wrap:anywhere]">{value}</span>
+        <span className="block text-3xl leading-tight data font-semibold [overflow-wrap:anywhere]">{value}</span>
       </div>
       <Button type="button" variant="outline" onClick={onCopy} className="shrink-0">
         <CopyIcon data-icon="inline-start" />

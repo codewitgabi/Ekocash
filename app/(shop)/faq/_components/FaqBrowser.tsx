@@ -36,9 +36,7 @@ export function FaqBrowser({ items }: { items: FaqItem[] }) {
       </p>
 
       {groups.length === 0 ? (
-        <p className="mt-10 text-muted-foreground">
-          Nothing matches &ldquo;{deferred}&rdquo;. Try another word, or contact support below.
-        </p>
+        <p className="mt-10 text-muted-foreground">Nothing matches &ldquo;{deferred}&rdquo;. Try another word, or contact support below.</p>
       ) : (
         groups.map(({ group, items }) => (
           <section key={group} aria-labelledby={`faq-${slug(group)}`} className="mt-12">

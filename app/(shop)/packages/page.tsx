@@ -15,11 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `Packages · ${brandName}` }
 }
 
-export default async function PackagesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export default async function PackagesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const settings = await getSiteSettings()
   const firstCap = settings.limits.firstOrderMaxKobo
 

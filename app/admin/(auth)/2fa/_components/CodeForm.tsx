@@ -68,7 +68,7 @@ export function CodeForm({ locked, lockedMessage }: { locked: boolean; lockedMes
               autoFocus
               aria-invalid={state.error ? true : undefined}
               aria-describedby="code-error"
-              className="data h-10"
+              className="h-10 data"
             />
           </Field>
         )}

@@ -36,8 +36,13 @@ export default async function HowItWorksPage() {
         <IfSomethingGoesWrong />
       </div>
 
-      <section aria-labelledby="cta-title" className="mt-20 flex flex-col items-start gap-5 rounded-3xl bg-muted px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10">
-        <h2 id="cta-title" className="font-heading text-3xl tracking-tight">Ready when you are</h2>
+      <section
+        aria-labelledby="cta-title"
+        className="mt-20 flex flex-col items-start gap-5 rounded-3xl bg-muted px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10"
+      >
+        <h2 id="cta-title" className="font-heading text-3xl tracking-tight">
+          Ready when you are
+        </h2>
         <Link href="/packages" className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8")}>
           See packages
         </Link>

@@ -41,7 +41,11 @@ export async function Overview() {
         <KpiTile
           label="Need attention"
           value={attention}
-          hint={attention > 0 ? `${needAttention.flagged} flagged · ${needAttention.failed} failed · ${needAttention.disputed} disputed` : "Flagged, failed or disputed"}
+          hint={
+            attention > 0
+              ? `${needAttention.flagged} flagged · ${needAttention.failed} failed · ${needAttention.disputed} disputed`
+              : "Flagged, failed or disputed"
+          }
           icon={TriangleAlertIcon}
           tone={attention > 0 ? "warning" : "default"}
         />

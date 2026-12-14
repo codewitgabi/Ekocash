@@ -12,40 +12,18 @@ import { MAIN_NAV } from "@/lib/site-nav"
 import { cn } from "@/lib/utils"
 
 /** Hamburger menu for small screens: a sheet that drops down from the top. */
-export function MobileNav({
-  brandName,
-  account,
-  className,
-}: {
-  brandName: string
-  account: React.ReactNode
-  className?: string
-}) {
+export function MobileNav({ brandName, account, className }: { brandName: string; account: React.ReactNode; className?: string }) {
   const [open, setOpen] = React.useState(false)
   const close = () => setOpen(false)
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Open menu"
-            className={cn(
-              "size-11 rounded-full",
-              className
-            )}
-          />
-        }
+        render={<Button variant="ghost" size="icon" aria-label="Open menu" className={cn("size-11 rounded-full", className)} />}
       >
         <MenuIcon className="size-5" />
       </SheetTrigger>
-      <SheetContent
-        side="top"
-        showCloseButton={false}
-        className="max-h-svh gap-0 overflow-y-auto rounded-b-3xl p-0"
-      >
+      <SheetContent side="top" showCloseButton={false} className="max-h-svh gap-0 overflow-y-auto rounded-b-3xl p-0">
         {/* Named for screen readers only; the panel shows the brand instead. */}
         <SheetTitle className="sr-only">Menu</SheetTitle>
         {/* Same height and padding as the header bar, so the panel lines up with it. */}
@@ -56,11 +34,7 @@ export function MobileNav({
           </span>
           <div className="-mr-2 flex items-center gap-1">
             <ThemeToggle />
-            <SheetClose
-              render={
-                <Button variant="ghost" size="icon" aria-label="Close menu" className="size-11 rounded-full" />
-              }
-            >
+            <SheetClose render={<Button variant="ghost" size="icon" aria-label="Close menu" className="size-11 rounded-full" />}>
               <XIcon className="size-5" />
             </SheetClose>
           </div>

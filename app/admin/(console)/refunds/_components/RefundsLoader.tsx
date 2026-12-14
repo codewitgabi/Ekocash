@@ -84,8 +84,8 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
                         <OrderLink refCode={o.ref} />
                       </TableCell>
                       <TableCell className="max-w-56 truncate">{o.email}</TableCell>
-                      <TableCell className="data text-right">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
-                      <TableCell className="min-w-48 max-w-80 whitespace-normal text-muted-foreground">
+                      <TableCell className="text-right data">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
+                      <TableCell className="max-w-80 min-w-48 whitespace-normal text-muted-foreground">
                         {o.refund?.reason}
                         {o.refund?.error && (
                           <span className="mt-1 block text-destructive">
@@ -130,11 +130,17 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
                         <OrderLink refCode={o.ref} />
                       </TableCell>
                       <TableCell className="max-w-56 truncate">{o.email}</TableCell>
-                      <TableCell className="data text-right">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
-                      <TableCell className="min-w-48 max-w-80 whitespace-normal text-muted-foreground">{o.refund?.reason}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{o.refund?.completedAt ? formatDateTime(o.refund.completedAt) : "—"}</TableCell>
+                      <TableCell className="text-right data">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
+                      <TableCell className="max-w-80 min-w-48 whitespace-normal text-muted-foreground">{o.refund?.reason}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {o.refund?.completedAt ? formatDateTime(o.refund.completedAt) : "—"}
+                      </TableCell>
                       <TableCell className="data">
-                        {o.refund?.gatewayRef ?? <span className="text-muted-foreground">{o.dispute?.outcome?.result === "chargeback_lost" ? "Chargeback" : "—"}</span>}
+                        {o.refund?.gatewayRef ?? (
+                          <span className="text-muted-foreground">
+                            {o.dispute?.outcome?.result === "chargeback_lost" ? "Chargeback" : "—"}
+                          </span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -153,7 +159,10 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
               ))}
             </ul>
           ) : (
-            <Nothing title="No open disputes" text="Mark an order disputed from its page when a customer says they didn't get it, or a chargeback arrives." />
+            <Nothing
+              title="No open disputes"
+              text="Mark an order disputed from its page when a customer says they didn't get it, or a chargeback arrives."
+            />
           ),
         }}
       />

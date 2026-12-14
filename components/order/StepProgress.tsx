@@ -24,7 +24,7 @@ export function StepProgress({ current, className }: { current: BuyStep; classNa
               >
                 <span
                   className={cn(
-                    "data flex size-7 shrink-0 items-center justify-center rounded-full text-xs",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs data",
                     done && "bg-brand text-brand-foreground",
                     active && "bg-primary text-primary-foreground",
                     !done && !active && "bg-muted"

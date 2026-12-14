@@ -31,13 +31,6 @@ export function StaffAlerts() {
     unlockSoundOnInteraction()
     void syncPush()
 
-    // A tapped notification asks an open console to go to the right page.
-    const onWorkerMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; url?: string } | null
-      if (data?.type === "open" && typeof data.url === "string" && data.url.startsWith("/admin")) routerRef.current.push(data.url)
-    }
-    navigator.serviceWorker?.addEventListener("message", onWorkerMessage)
-
     let stopped = false
     /** Signed out or a role without alerts: nothing reconnects until the next page load. */
     let refused = false
@@ -59,6 +52,19 @@ export function StaffAlerts() {
       clearTimeout(refreshTimer)
       refreshTimer = setTimeout(() => routerRef.current.refresh(), 400)
     }
+
+    // A refresh that fires mid-navigation cancels it; the new page loads fresh data anyway.
+    const go = (href: string) => {
+      clearTimeout(refreshTimer)
+      routerRef.current.push(href)
+    }
+
+    // A tapped notification asks an open console to go to the right page.
+    const onWorkerMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null
+      if (data?.type === "open" && typeof data.url === "string" && data.url.startsWith("/admin")) go(data.url)
+    }
+    navigator.serviceWorker?.addEventListener("message", onWorkerMessage)
 
     const onVisibility = () => {
       if (document.visibilityState !== "visible") {
@@ -99,7 +105,7 @@ export function StaffAlerts() {
         type: text.tone,
         priority: "high",
         timeout: 15_000,
-        actionProps: { children: "Open", onClick: () => routerRef.current.push(text.href) },
+        actionProps: { children: "Open", onClick: () => go(text.href) },
       })
       if (document.visibilityState === "visible") {
         playChime()

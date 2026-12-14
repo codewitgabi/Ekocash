@@ -13,5 +13,9 @@ function subscribe(onChange: () => void) {
 
 /** False while the browser reports no network connection. */
 export function useOnline(): boolean {
-  return useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
+  return useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine,
+    () => true
+  )
 }

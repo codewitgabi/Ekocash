@@ -21,7 +21,8 @@ export const backendHooks = {
 export const SKIP_CUSTOMER = !backendHooks.loginCode && "Needs the backend running and E2E_LOGIN_CODE_URL (see e2e/helpers.ts)"
 export const SKIP_PAYMENT = !backendHooks.payOrder && "Needs E2E_PAY_ORDER_URL on the backend (see e2e/helpers.ts)"
 export const SKIP_STAFF =
-  !(backendHooks.createStaff && backendHooks.paidOrder) && "Needs the backend running, E2E_CREATE_STAFF_URL and E2E_PAID_ORDER_URL (see e2e/helpers.ts)"
+  !(backendHooks.createStaff && backendHooks.paidOrder) &&
+  "Needs the backend running, E2E_CREATE_STAFF_URL and E2E_PAID_ORDER_URL (see e2e/helpers.ts)"
 
 /** A fresh address per test, so tests don't share customers. */
 export function testEmail(label: string): string {
@@ -45,7 +46,11 @@ export function totp(base32Secret: string, at = Date.now()): string {
 /** Waits for the bot check (Cloudflare's always-pass test keys) to hand the form its token. */
 export async function waitForBotCheck(page: Page) {
   const token = page.locator('input[name="cf-turnstile-response"]')
-  if ((await token.count()) === 0) await token.first().waitFor({ state: "attached", timeout: 15_000 }).catch(() => {})
+  if ((await token.count()) === 0)
+    await token
+      .first()
+      .waitFor({ state: "attached", timeout: 15_000 })
+      .catch(() => {})
   if ((await token.count()) > 0) await expect(token.first()).not.toHaveValue("", { timeout: 20_000 })
 }
 

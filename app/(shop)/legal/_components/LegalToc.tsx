@@ -8,7 +8,10 @@ export function LegalToc({ sections }: { sections: Pick<LegalSection, "id" | "ti
     <ol className="flex flex-col">
       {sections.map(({ id, title }, i) => (
         <li key={id}>
-          <a href={`#${id}`} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+          <a
+            href={`#${id}`}
+            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
             <span className="w-5 shrink-0 text-right">{i + 1}.</span>
             {title}
           </a>

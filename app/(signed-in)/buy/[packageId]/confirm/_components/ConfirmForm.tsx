@@ -36,10 +36,7 @@ export function ConfirmForm({ packageId, gameName }: { packageId: string; gameNa
       </p>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <Link
-          href={`/buy/${packageId}`}
-          className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "rounded-full sm:flex-1")}
-        >
+        <Link href={`/buy/${packageId}`} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "rounded-full sm:flex-1")}>
           Edit username
         </Link>
         <Button type="submit" size="lg" loading={pending} className="rounded-full sm:flex-[1.4]">

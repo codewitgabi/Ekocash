@@ -17,8 +17,8 @@ export function UsernameSafety() {
             Double-check your username.
           </h2>
           <p className="mt-2 max-w-2xl text-pretty text-foreground/80">
-            In-game transfers can&apos;t be undone. If the username is wrong, the Game Naira goes
-            to someone else and we can&apos;t get it back.
+            In-game transfers can&apos;t be undone. If the username is wrong, the Game Naira goes to someone else and we can&apos;t get it
+            back.
           </p>
         </div>
         <Link

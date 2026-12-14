@@ -34,7 +34,7 @@ export function RefundTabs({
         {REFUND_TABS.map((t) => (
           <TabsTrigger key={t} value={t}>
             {LABELS[t]}
-            <span className="data ml-1.5 text-xs text-muted-foreground">{counts[t]}</span>
+            <span className="ml-1.5 text-xs data text-muted-foreground">{counts[t]}</span>
           </TabsTrigger>
         ))}
       </TabsList>

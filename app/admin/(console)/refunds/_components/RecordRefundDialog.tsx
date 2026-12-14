@@ -4,7 +4,16 @@ import { startTransition, useActionState, useState } from "react"
 
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
@@ -26,14 +35,17 @@ export function RecordRefundDialog({ orderRef, amountKobo }: { orderRef: string;
 }
 
 function RecordForm({ orderRef, amountKobo, onDone }: { orderRef: string; amountKobo: number; onDone: () => void }) {
-  const [state, dispatch, pending] = useActionState(async (prev: RefundFormState, formData: FormData) => {
-    const result = await recordRefundAction(orderRef, prev, formData)
-    if (!result.error) {
-      toast.add({ title: "Refund recorded" })
-      onDone()
-    }
-    return result
-  }, { error: null, done: 0 })
+  const [state, dispatch, pending] = useActionState(
+    async (prev: RefundFormState, formData: FormData) => {
+      const result = await recordRefundAction(orderRef, prev, formData)
+      if (!result.error) {
+        toast.add({ title: "Refund recorded" })
+        onDone()
+      }
+      return result
+    },
+    { error: null, done: 0 }
+  )
   const invalid = state.field === "gatewayRef"
 
   return (
@@ -48,8 +60,8 @@ function RecordForm({ orderRef, amountKobo, onDone }: { orderRef: string; amount
       <DialogHeader>
         <DialogTitle>Record the refund for {orderRef}</DialogTitle>
         <DialogDescription>
-          Only if you refunded {formatKobo(amountKobo)} yourself in the Flutterwave dashboard. Refunds started here are
-          closed automatically once Flutterwave confirms them.
+          Only if you refunded {formatKobo(amountKobo)} yourself in the Flutterwave dashboard. Refunds started here are closed automatically
+          once Flutterwave confirms them.
         </DialogDescription>
       </DialogHeader>
       <Field data-invalid={invalid || undefined}>

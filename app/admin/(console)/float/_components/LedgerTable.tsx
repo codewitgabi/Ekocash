@@ -58,7 +58,7 @@ export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
                 </TableCell>
                 <TableCell
                   className={cn(
-                    "data text-right",
+                    "text-right data",
                     tone === "in" && "text-success",
                     tone === "out" && "text-foreground",
                     tone === "hold" && "text-muted-foreground"
@@ -75,7 +75,9 @@ export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="min-w-48 max-w-72 whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">{entry.note ?? "—"}</TableCell>
+                <TableCell className="max-w-72 min-w-48 [overflow-wrap:anywhere] whitespace-normal text-muted-foreground">
+                  {entry.note ?? "—"}
+                </TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">{entry.staffName ?? "Automatic"}</TableCell>
               </TableRow>
             )

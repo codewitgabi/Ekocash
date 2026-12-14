@@ -1,5 +1,5 @@
-import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs/config";
+import type { NextConfig } from "next"
+import { withSentryConfig } from "@sentry/nextjs/config"
 
 const nextConfig: NextConfig = {
   // The end-to-end tests run their own dev server with its own build folder, so it can run beside a regular one.
@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
         ],
       },
-    ];
+    ]
   },
   turbopack: {
     rules: {
@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-};
+}
 
 export default withSentryConfig(nextConfig, {
   org: "codewitgabi",
@@ -41,4 +41,4 @@ export default withSentryConfig(nextConfig, {
   widenClientFileUpload: true,
   // Only print source map upload logs in CI.
   silent: !process.env.CI,
-});
+})

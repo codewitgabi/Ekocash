@@ -1,8 +1,8 @@
-import { InfoIcon } from "lucide-react";
+import { InfoIcon } from "lucide-react"
 
 /** Closed / low-stock message set by an admin in settings. */
 export function NoticeBanner({ message }: { message: string | null }) {
-  if (!message) return null;
+  if (!message) return null
 
   return (
     <div
@@ -12,5 +12,5 @@ export function NoticeBanner({ message }: { message: string | null }) {
       <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
       {message}
     </div>
-  );
+  )
 }

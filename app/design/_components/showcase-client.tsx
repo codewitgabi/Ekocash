@@ -5,11 +5,7 @@ import { InfoIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 /** Primary button that shows the loading state for 2s when pressed. */
 export function LoadingDemo() {
@@ -53,11 +49,7 @@ export function ToastDemo() {
 export function TooltipDemo() {
   return (
     <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button variant="ghost" size="icon" aria-label="About delivery times" />
-        }
-      >
+      <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label="About delivery times" />}>
         <InfoIcon />
       </TooltipTrigger>
       <TooltipContent>Most orders arrive in under 5 minutes.</TooltipContent>

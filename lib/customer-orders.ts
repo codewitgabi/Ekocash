@@ -146,14 +146,18 @@ export type AttemptResult =
 
 /** A fresh Flutterwave tx_ref for one card/USSD attempt. */
 export async function startPaymentAttempt(session: Session, ref: string): Promise<AttemptResult> {
-  const res = await backend<{ txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }>(orderPath(ref, "/payment-attempts"), {
-    method: "POST",
-    token: session.token,
-    body: { method: "card" },
-  })
+  const res = await backend<{ txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }>(
+    orderPath(ref, "/payment-attempts"),
+    {
+      method: "POST",
+      token: session.token,
+      body: { method: "card" },
+    }
+  )
   if (res.ok) return { ok: true, ...res.data }
   if (res.error === "not_payable" || res.error === "not_found") return { ok: false, reason: "not_payable" }
-  if (res.error === "ordering_closed") return { ok: false, reason: "ordering_closed", reopensLabel: typeof res.reopensLabel === "string" ? res.reopensLabel : null }
+  if (res.error === "ordering_closed")
+    return { ok: false, reason: "ordering_closed", reopensLabel: typeof res.reopensLabel === "string" ? res.reopensLabel : null }
   return { ok: false, reason: "unavailable" }
 }
 
@@ -176,7 +180,8 @@ export async function cancelMyOrder(session: Session, ref: string): Promise<"ok"
   return "unavailable"
 }
 
-export type TrackLinkResult = { ok: true } | { ok: false; reason: "bot_check" | "unavailable" } | { ok: false; reason: "too_soon"; retryInSeconds: number }
+export type TrackLinkResult =
+  { ok: true } | { ok: false; reason: "bot_check" | "unavailable" } | { ok: false; reason: "too_soon"; retryInSeconds: number }
 
 /** Emails a link to the order if the ref and email match. Answers the same either way. */
 export async function requestOrderLink(ref: string, email: string, turnstileToken: string | null): Promise<TrackLinkResult> {

@@ -36,8 +36,8 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
           title="Put back in the delivery queue?"
           description={
             <>
-              An operator will deliver to <span className="data">{username}</span> again. Check the username with the customer
-              first if that was the problem.
+              An operator will deliver to <span className="data">{username}</span> again. Check the username with the customer first if that
+              was the problem.
             </>
           }
           confirm="Requeue"

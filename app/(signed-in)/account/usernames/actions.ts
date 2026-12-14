@@ -44,7 +44,9 @@ export async function addSavedUsername(prev: AddUsernameState, formData: FormDat
         return { errors: {}, formError: "We couldn't save it just now. Try again in a minute.", savedCount: prev.savedCount }
       case "invalid": {
         const errors: AddUsernameState["errors"] = {
-          ...(result.fields.username ? { username: usernameError(username) ?? "Use letters, numbers, dots, dashes and underscores only." } : {}),
+          ...(result.fields.username
+            ? { username: usernameError(username) ?? "Use letters, numbers, dots, dashes and underscores only." }
+            : {}),
           ...(result.fields.label ? { label: `Keep the label to ${LABEL_MAX} characters or fewer.` } : {}),
         }
         return Object.keys(errors).length
@@ -60,7 +62,9 @@ export async function addSavedUsername(prev: AddUsernameState, formData: FormDat
 /** null when it worked, otherwise a message to show. */
 function changeError(result: UsernameChange): string | null {
   if (result === "ok") return null
-  return result === "not_found" ? "That username was already removed. The list has been updated." : "That didn't go through. Try again in a minute."
+  return result === "not_found"
+    ? "That username was already removed. The list has been updated."
+    : "That didn't go through. Try again in a minute."
 }
 
 export async function makeDefaultUsername(id: string): Promise<string | null> {

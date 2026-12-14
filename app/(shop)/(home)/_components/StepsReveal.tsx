@@ -12,13 +12,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
  * stagger, then each card's illustration pieces animate once. Skipped
  * entirely when the user prefers reduced motion.
  */
-export function StepsReveal({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
+export function StepsReveal({ children, className }: { children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLOListElement>(null)
 
   useGSAP(

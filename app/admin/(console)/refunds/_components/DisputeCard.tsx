@@ -68,7 +68,12 @@ export function DisputeCard({ order }: { order: Order }) {
                 )}
                 {delivery.proofRef && delivery.proofImageId && " · "}
                 {delivery.proofImageId && (
-                  <a href={`/admin/proofs/${delivery.proofImageId}`} target="_blank" rel="noopener" className="text-link underline-offset-4 hover:underline">
+                  <a
+                    href={`/admin/proofs/${delivery.proofImageId}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-link underline-offset-4 hover:underline"
+                  >
                     Screenshot
                   </a>
                 )}
@@ -82,7 +87,10 @@ export function DisputeCard({ order }: { order: Order }) {
 
       <section aria-label="Evidence" className="flex flex-col gap-2 border-t pt-3">
         <h3 className="text-sm font-medium">
-          Evidence <span className="font-normal text-muted-foreground">({evidence.length} of {EVIDENCE_MAX_FILES})</span>
+          Evidence{" "}
+          <span className="font-normal text-muted-foreground">
+            ({evidence.length} of {EVIDENCE_MAX_FILES})
+          </span>
         </h3>
         {evidence.length > 0 ? (
           <ul className="flex flex-col gap-1.5 text-sm">
@@ -93,7 +101,12 @@ export function DisputeCard({ order }: { order: Order }) {
                 ) : (
                   <ImageIcon aria-hidden="true" className="size-4 shrink-0 self-center text-muted-foreground" />
                 )}
-                <a href={`/admin/evidence/${file.id}`} target="_blank" rel="noopener" className="text-link underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+                <a
+                  href={`/admin/evidence/${file.id}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="[overflow-wrap:anywhere] text-link underline-offset-4 hover:underline"
+                >
                   {file.name}
                 </a>
                 <span className="text-xs text-muted-foreground">

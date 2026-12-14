@@ -11,8 +11,8 @@ export function TicketSent({ ticketId, onSendAnother }: { ticketId: string; onSe
       </span>
       <h2 className="font-heading text-3xl tracking-tight">Message sent</h2>
       <p className="text-pretty text-muted-foreground">
-        Your ticket number is <span className="data text-foreground">{ticketId}</span>. We&apos;ll reply by email; quote the
-        ticket number if you write again.
+        Your ticket number is <span className="data text-foreground">{ticketId}</span>. We&apos;ll reply by email; quote the ticket number
+        if you write again.
       </p>
       <Button variant="outline" onClick={onSendAnother} className="h-11 rounded-full px-5">
         Send another message

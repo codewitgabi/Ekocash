@@ -33,7 +33,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 const TAB_LABELS: Record<ReconTab, string> = { open: "Needs a look", resolved: "Resolved" }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ""
-const day = (d: string) => new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`))
+const day = (d: string) =>
+  new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`))
 const href = (tab: ReconTab, page = 1) => `/admin/reconciliation?tab=${tab}${page > 1 ? `&page=${page}` : ""}`
 
 function parse(params: Record<string, string | string[] | undefined>): { tab: ReconTab; page: number } {
@@ -99,7 +100,7 @@ export async function ReconciliationLoader({ searchParams }: { searchParams: Sea
             )}
           >
             {TAB_LABELS[t]}
-            <span className="data ml-1.5 text-xs text-muted-foreground">{counts[t]}</span>
+            <span className="ml-1.5 text-xs data text-muted-foreground">{counts[t]}</span>
           </Link>
         ))}
       </nav>
@@ -129,8 +130,8 @@ function LastRun({ run }: { run: ReconRun }) {
   return (
     <section aria-labelledby="last-run" className="flex flex-col gap-3">
       <h2 id="last-run" className="text-sm text-muted-foreground">
-        <span className="font-medium text-foreground">Last full check: {day(run.day)}</span> · {run.status === "running" ? "running since" : "ran"}{" "}
-        {formatDateTime(run.startedAt)}, {ranBy(run)}
+        <span className="font-medium text-foreground">Last full check: {day(run.day)}</span> ·{" "}
+        {run.status === "running" ? "running since" : "ran"} {formatDateTime(run.startedAt)}, {ranBy(run)}
       </h2>
       {run.status === "failed" && (
         <Alert variant="destructive">
@@ -201,7 +202,7 @@ function RunHistory({ runs }: { runs: ReconRun[] }) {
           <TableBody>
             {runs.map((run) => (
               <TableRow key={run.id}>
-                <TableCell className="whitespace-nowrap font-medium">{day(run.day)}</TableCell>
+                <TableCell className="font-medium whitespace-nowrap">{day(run.day)}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">
                   {formatDateTime(run.startedAt)}
                   <span className="block text-xs">{ranBy(run)}</span>
@@ -210,25 +211,32 @@ function RunHistory({ runs }: { runs: ReconRun[] }) {
                   <>
                     <TableCell className="text-right text-muted-foreground">—</TableCell>
                     <TableCell className="text-right text-muted-foreground">—</TableCell>
-                    <TableCell className={cn("data text-right", run.missingHere > 0 && "font-semibold text-warning")}>{formatUnits(run.missingHere)}</TableCell>
-                    <TableCell className="data text-right">
+                    <TableCell className={cn("text-right data", run.missingHere > 0 && "font-semibold text-warning")}>
+                      {formatUnits(run.missingHere)}
+                    </TableCell>
+                    <TableCell className="text-right data">
                       {run.stuck.foundPaid} of {run.stuck.checked}
                     </TableCell>
                   </>
                 ) : run.status === "completed" ? (
                   <>
-                    <TableCell className="data text-right">
+                    <TableCell className="text-right data">
                       {formatUnits(run.flutterwave.count)}
                       <span className="block text-xs text-muted-foreground">{formatKobo(run.flutterwave.totalKobo)}</span>
                     </TableCell>
-                    <TableCell className="data text-right">{formatUnits(run.matched)}</TableCell>
-                    <TableCell className={cn("data text-right", problems(run) > 0 && "font-semibold text-warning")}>{formatUnits(problems(run))}</TableCell>
-                    <TableCell className="data text-right">
+                    <TableCell className="text-right data">{formatUnits(run.matched)}</TableCell>
+                    <TableCell className={cn("text-right data", problems(run) > 0 && "font-semibold text-warning")}>
+                      {formatUnits(problems(run))}
+                    </TableCell>
+                    <TableCell className="text-right data">
                       {run.stuck.foundPaid} of {run.stuck.checked}
                     </TableCell>
                   </>
                 ) : (
-                  <TableCell colSpan={4} className={cn("text-right", run.status === "failed" ? "text-destructive" : "text-muted-foreground")}>
+                  <TableCell
+                    colSpan={4}
+                    className={cn("text-right", run.status === "failed" ? "text-destructive" : "text-muted-foreground")}
+                  >
                     {run.status === "failed" ? `Didn't finish: ${run.error ?? "something went wrong"}` : "Running…"}
                   </TableCell>
                 )}

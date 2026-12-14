@@ -19,8 +19,7 @@ export function SupportForm({ defaultEmail, defaultOrderRef }: { defaultEmail: s
   const [state, action, pending] = React.useActionState<SupportState, FormData>(sendSupportMessage, { errors: {}, attempt: 0 })
   const [sentAgain, setSentAgain] = React.useState<string | null>(null)
   const { errors } = state
-  const invalid = (field: SupportField) =>
-    errors[field] ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` } : {}
+  const invalid = (field: SupportField) => (errors[field] ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` } : {})
 
   if (state.ticketId && state.ticketId !== sentAgain) {
     return <TicketSent ticketId={state.ticketId} onSendAnother={() => setSentAgain(state.ticketId!)} />
@@ -38,7 +37,15 @@ export function SupportForm({ defaultEmail, defaultOrderRef }: { defaultEmail: s
         <div className="grid gap-6 sm:grid-cols-2">
           <Field data-invalid={!!errors.email || undefined}>
             <FieldLabel htmlFor="email">Email</FieldLabel>
-            <Input id="email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} className={inputClass} {...invalid("email")} />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={defaultEmail}
+              className={inputClass}
+              {...invalid("email")}
+            />
             {errors.email && <FieldError id="email-error">{errors.email}</FieldError>}
           </Field>
           <Field data-invalid={!!errors.orderRef || undefined}>
@@ -64,7 +71,15 @@ export function SupportForm({ defaultEmail, defaultOrderRef }: { defaultEmail: s
 
         <Field data-invalid={!!errors.message || undefined}>
           <FieldLabel htmlFor="message">Message</FieldLabel>
-          <Textarea id="message" name="message" rows={6} maxLength={2000} placeholder="What happened, and what would you like us to do?" className="min-h-36 rounded-xl px-4 py-3 text-base md:text-base" {...invalid("message")} />
+          <Textarea
+            id="message"
+            name="message"
+            rows={6}
+            maxLength={2000}
+            placeholder="What happened, and what would you like us to do?"
+            className="min-h-36 rounded-xl px-4 py-3 text-base md:text-base"
+            {...invalid("message")}
+          />
           {errors.message && <FieldError id="message-error">{errors.message}</FieldError>}
         </Field>
       </FieldGroup>

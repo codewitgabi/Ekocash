@@ -5,7 +5,16 @@ import { PlusIcon } from "lucide-react"
 
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -43,14 +52,17 @@ export function AddEntryDialog() {
 function AddEntryForm({ onSaved }: { onSaved: () => void }) {
   const [field, setField] = useState<(typeof FIELDS)[number]["value"]>("email")
   const [kind, setKind] = useState<"watch" | "block">("block")
-  const [state, dispatch, pending] = useActionState(async (prev: AddEntryState, formData: FormData) => {
-    const result = await addEntry(prev, formData)
-    if (!result.error) {
-      toast.add({ title: kind === "block" ? "Blocked" : "Added to the watch list" })
-      onSaved()
-    }
-    return result
-  }, { error: null, done: 0 })
+  const [state, dispatch, pending] = useActionState(
+    async (prev: AddEntryState, formData: FormData) => {
+      const result = await addEntry(prev, formData)
+      if (!result.error) {
+        toast.add({ title: kind === "block" ? "Blocked" : "Added to the watch list" })
+        onSaved()
+      }
+      return result
+    },
+    { error: null, done: 0 }
+  )
   const current = FIELDS.find((f) => f.value === field)!
   const errorFor = (name: AddEntryState["field"]) => (state.field === name ? state.error : null)
 

@@ -1,6 +1,15 @@
 "use server"
 
-import { claimOrder, extendClaim, getQueue, markDelivered, markFailed, releaseClaim, uploadProof, type QueueResult } from "@/lib/admin/queue"
+import {
+  claimOrder,
+  extendClaim,
+  getQueue,
+  markDelivered,
+  markFailed,
+  releaseClaim,
+  uploadProof,
+  type QueueResult,
+} from "@/lib/admin/queue"
 import { FAIL_REASONS, PROOF_REF_MAX, type QueueSnapshot } from "@/lib/admin/queue-types"
 import { formatUnits } from "@/lib/money"
 import { normaliseOrderRef } from "@/lib/order-ref"
@@ -62,7 +71,10 @@ export async function release(ref: string) {
 /** Proof (transaction ID and/or screenshot) + the amount actually sent. */
 export async function deliver(formData: FormData) {
   const ref = normaliseOrderRef(String(formData.get("ref") ?? ""))
-  const proofRef = String(formData.get("proofRef") ?? "").trim().slice(0, PROOF_REF_MAX) || null
+  const proofRef =
+    String(formData.get("proofRef") ?? "")
+      .trim()
+      .slice(0, PROOF_REF_MAX) || null
   const unitsText = String(formData.get("unitsSent") ?? "").replace(/[\s,]/g, "")
   if (!/^\d+$/.test(unitsText)) return failWith("Enter the Game Naira you sent, as a whole number.")
   const image = formData.get("proofImage")
@@ -90,7 +102,10 @@ export async function deliver(formData: FormData) {
 export async function fail(formData: FormData) {
   const ref = normaliseOrderRef(String(formData.get("ref") ?? ""))
   const reason = FAIL_REASONS.find((r) => r.value === formData.get("reason"))
-  const note = String(formData.get("note") ?? "").trim().slice(0, 300) || null
+  const note =
+    String(formData.get("note") ?? "")
+      .trim()
+      .slice(0, 300) || null
   if (!reason) return failWith("Pick what went wrong.")
   return respond(await markFailed(ref, reason.value, note))
 }

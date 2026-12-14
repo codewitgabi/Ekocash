@@ -36,7 +36,9 @@ export function WelcomeForm({ next }: { next: string | null }) {
         <Field orientation="horizontal" data-invalid={!!errors.adult || undefined}>
           <Checkbox id="adult" name="adult" className="mt-0.5 size-5" {...err("adult")} />
           <FieldContent>
-            <FieldLabel htmlFor="adult" className="text-base">I&apos;m 18 or older</FieldLabel>
+            <FieldLabel htmlFor="adult" className="text-base">
+              I&apos;m 18 or older
+            </FieldLabel>
             {errors.adult && <FieldError id="adult-error">{errors.adult}</FieldError>}
           </FieldContent>
         </Field>
@@ -46,8 +48,13 @@ export function WelcomeForm({ next }: { next: string | null }) {
           <FieldContent>
             <FieldLabel htmlFor="terms" className="inline text-base">
               I accept the{" "}
-              <Link href="/legal/terms" className="text-link underline underline-offset-4">Terms</Link> and{" "}
-              <Link href="/legal/privacy" className="text-link underline underline-offset-4">Privacy Policy</Link>
+              <Link href="/legal/terms" className="text-link underline underline-offset-4">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/legal/privacy" className="text-link underline underline-offset-4">
+                Privacy Policy
+              </Link>
             </FieldLabel>
             {errors.terms && <FieldError id="terms-error">{errors.terms}</FieldError>}
           </FieldContent>
@@ -59,7 +66,16 @@ export function WelcomeForm({ next }: { next: string | null }) {
           <FieldLabel htmlFor="phone">
             Phone number <span className="font-normal text-muted-foreground">(optional)</span>
           </FieldLabel>
-          <Input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" className={inputClass} {...err("phone")} />
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="0803 123 4567"
+            className={inputClass}
+            {...err("phone")}
+          />
           {errors.phone ? (
             <FieldError id="phone-error">{errors.phone}</FieldError>
           ) : (

@@ -11,13 +11,7 @@ import { ClosedNote } from "./ClosedNote"
 import { HeroStats } from "./HeroStats"
 
 /** Dark hero panel: headline, calls to action and a sample order card. */
-export function Hero({
-  settings,
-  samplePackage,
-}: {
-  settings: SiteSettings
-  samplePackage: GamePackage | undefined
-}) {
+export function Hero({ settings, samplePackage }: { settings: SiteSettings; samplePackage: GamePackage | undefined }) {
   return (
     <section
       aria-labelledby="hero-title"
@@ -34,8 +28,8 @@ export function Hero({
             Game cash, <em className="text-[#e5947a] italic">delivered</em> to your username.
           </h1>
           <p className="mt-6 max-w-lg text-lg text-pretty text-[#f5efea]/75 sm:text-xl">
-            Pick a package, pay by card, USSD or bank transfer, and a real person sends the Game
-            Naira to your in-game username during {settings.hoursLabel}.
+            Pick a package, pay by card, USSD or bank transfer, and a real person sends the Game Naira to your in-game username during{" "}
+            {settings.hoursLabel}.
           </p>
           <div className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link href="/packages" className={buttonVariants({ variant: "hero", size: "lg" })}>
@@ -61,4 +55,3 @@ export function Hero({
     </section>
   )
 }
-

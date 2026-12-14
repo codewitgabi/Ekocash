@@ -15,10 +15,7 @@ function subscribe(onTick: () => void) {
 export function useCountdown(endsAt: number, serverNow: number): number {
   const [clockOffset] = useState(() => serverNow - Date.now())
 
-  const read = useCallback(
-    (now: number) => Math.max(0, Math.ceil((endsAt - now) / 1000)),
-    [endsAt]
-  )
+  const read = useCallback((now: number) => Math.max(0, Math.ceil((endsAt - now) / 1000)), [endsAt])
 
   return useSyncExternalStore(
     subscribe,

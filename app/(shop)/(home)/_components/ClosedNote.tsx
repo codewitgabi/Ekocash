@@ -9,8 +9,7 @@ export function ClosedNote({ opensAt, closesAt }: { opensAt: string; closesAt: s
 
   return (
     <p className="mt-4 text-sm text-[#f5efea]/70">
-      We&apos;re closed right now. Orders placed now are delivered from{" "}
-      {formatClockLabel(opensAt)}.
+      We&apos;re closed right now. Orders placed now are delivered from {formatClockLabel(opensAt)}.
     </p>
   )
 }

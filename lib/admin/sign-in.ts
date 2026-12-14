@@ -13,9 +13,7 @@ import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
 type Signed = { token: string; expiresAt: string; staff: Staff }
 
 export type PasswordResult =
-  | { ok: true }
-  | { ok: false; reason: "wrong" | "bot_check" | "unavailable" }
-  | { ok: false; reason: "locked"; retryInMinutes: number }
+  { ok: true } | { ok: false; reason: "wrong" | "bot_check" | "unavailable" } | { ok: false; reason: "locked"; retryInMinutes: number }
 
 /**
  * Checks email + password; on success starts the second step. Only the

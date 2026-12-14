@@ -6,5 +6,5 @@ import { cn } from "@/lib/utils"
  * supported or the user prefers reduced transparency.
  */
 export function GlassCard({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("glass rounded-3xl", className)} {...props} />
+  return <div className={cn("rounded-3xl glass", className)} {...props} />
 }

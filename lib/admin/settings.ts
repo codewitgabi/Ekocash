@@ -47,10 +47,16 @@ export const saveLimits = (limits: OrderLimits) => save("/admin/settings/limits"
 export const saveOperations = (input: { opensAt: string; closesAt: string; lowFloatUnits: number; deliveryPromise: string }) =>
   save("/admin/settings/operations", "PUT", input, SETTINGS_TAG)
 
-export const saveContent = (input: { registeredName: string; cacNo: string; supportEmail: string; supportReplyTime: string; notice: string | null }) =>
-  save("/admin/settings/content", "PUT", input, SETTINGS_TAG)
+export const saveContent = (input: {
+  registeredName: string
+  cacNo: string
+  supportEmail: string
+  supportReplyTime: string
+  notice: string | null
+}) => save("/admin/settings/content", "PUT", input, SETTINGS_TAG)
 
-export const closeShop = (closure: { reopensLabel: string; ordering: ShopClosure["ordering"] }) => save("/admin/shop/close", "POST", closure, SETTINGS_TAG)
+export const closeShop = (closure: { reopensLabel: string; ordering: ShopClosure["ordering"] }) =>
+  save("/admin/shop/close", "POST", closure, SETTINGS_TAG)
 
 export const openShop = () => save("/admin/shop/open", "POST", {}, SETTINGS_TAG)
 

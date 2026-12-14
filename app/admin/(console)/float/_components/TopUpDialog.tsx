@@ -5,7 +5,16 @@ import { ArrowDownToLineIcon } from "lucide-react"
 
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -44,7 +53,13 @@ export function TopUpDialog({ accounts }: { accounts: { id: string; label: strin
           {accounts.length > 1 ? (
             <Field data-invalid={invalid("account")}>
               <FieldLabel htmlFor="topup-account">Account</FieldLabel>
-              <NativeSelect id="topup-account" name="account" value={accountId} onChange={(e) => setAccountId(e.target.value)} {...fieldProps("account")}>
+              <NativeSelect
+                id="topup-account"
+                name="account"
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                {...fieldProps("account")}
+              >
                 {accounts.map((a) => (
                   <NativeSelectOption key={a.id} value={a.id}>
                     {a.label}
@@ -58,12 +73,27 @@ export function TopUpDialog({ accounts }: { accounts: { id: string; label: strin
 
           <Field data-invalid={invalid("units")}>
             <FieldLabel htmlFor="topup-units">Game Naira received</FieldLabel>
-            <Input id="topup-units" name="units" inputMode="numeric" autoComplete="off" placeholder="500,000" className="data" defaultValue={state.values?.units} {...fieldProps("units")} />
+            <Input
+              id="topup-units"
+              name="units"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="500,000"
+              className="data"
+              defaultValue={state.values?.units}
+              {...fieldProps("units")}
+            />
           </Field>
 
           <Field data-invalid={invalid("source")}>
             <FieldLabel htmlFor="topup-source">Where it came from</FieldLabel>
-            <NativeSelect id="topup-source" name="source" value={source} onChange={(e) => setSource(e.target.value)} {...fieldProps("source")}>
+            <NativeSelect
+              id="topup-source"
+              name="source"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              {...fieldProps("source")}
+            >
               <NativeSelectOption value="" disabled>
                 Choose one
               </NativeSelectOption>
@@ -77,13 +107,29 @@ export function TopUpDialog({ accounts }: { accounts: { id: string; label: strin
 
           <Field data-invalid={invalid("cost")}>
             <FieldLabel htmlFor="topup-cost">What it cost (₦, optional)</FieldLabel>
-            <Input id="topup-cost" name="cost" inputMode="decimal" autoComplete="off" placeholder="450,000" className="data" defaultValue={state.values?.cost} {...fieldProps("cost", "topup-cost-hint")} />
+            <Input
+              id="topup-cost"
+              name="cost"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="450,000"
+              className="data"
+              defaultValue={state.values?.cost}
+              {...fieldProps("cost", "topup-cost-hint")}
+            />
             <FieldDescription id="topup-cost-hint">Needed to show margin in reports.</FieldDescription>
           </Field>
 
           <Field data-invalid={invalid("reference")}>
             <FieldLabel htmlFor="topup-reference">Reference</FieldLabel>
-            <Input id="topup-reference" name="reference" maxLength={FLOAT_REF_MAX} autoComplete="off" defaultValue={state.values?.reference} {...fieldProps("reference", "topup-reference-hint")} />
+            <Input
+              id="topup-reference"
+              name="reference"
+              maxLength={FLOAT_REF_MAX}
+              autoComplete="off"
+              defaultValue={state.values?.reference}
+              {...fieldProps("reference", "topup-reference-hint")}
+            />
             <FieldDescription id="topup-reference-hint">The seller&apos;s receipt, the transfer ID, or who sent it.</FieldDescription>
           </Field>
 

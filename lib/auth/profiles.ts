@@ -63,7 +63,8 @@ export async function getProfile(session: Session): Promise<Profile | null> {
 
 export type ProfileFieldErrors = Partial<Record<"confirmedAdult" | "acceptedTerms" | "phone" | "firstUsername", string>>
 
-export type CompleteResult = { ok: true } | { ok: false; reason: "already_complete" } | { ok: false; reason: "invalid"; fields: ProfileFieldErrors }
+export type CompleteResult =
+  { ok: true } | { ok: false; reason: "already_complete" } | { ok: false; reason: "invalid"; fields: ProfileFieldErrors }
 
 /** Finishes first login. The backend saves the first username as the default saved username. */
 export async function completeProfile(
@@ -82,7 +83,10 @@ export async function completeProfile(
 }
 
 /** Phone and the marketing email choice. `phone: null` clears it. */
-export async function updateContact(session: Session, change: { phone: string | null; marketingOptIn: boolean }): Promise<"ok" | "invalid_phone"> {
+export async function updateContact(
+  session: Session,
+  change: { phone: string | null; marketingOptIn: boolean }
+): Promise<"ok" | "invalid_phone"> {
   const res = await backend<Me>("/me", { method: "PATCH", token: session.token, body: change })
   if (res.ok) return "ok"
   if (res.error === "validation_failed") return "invalid_phone"
@@ -118,10 +122,15 @@ export type AddUsernameResult =
 
 /** Saves a username (the first one becomes the default). */
 export async function addUsername(session: Session, username: string, label: string | null): Promise<AddUsernameResult> {
-  const res = await backend<UsernameDto>("/me/usernames", { method: "POST", token: session.token, body: { username, ...(label ? { label } : {}) } })
+  const res = await backend<UsernameDto>("/me/usernames", {
+    method: "POST",
+    token: session.token,
+    body: { username, ...(label ? { label } : {}) },
+  })
   if (res.ok) return { ok: true }
   if (res.error === "duplicate" || res.error === "limit_reached") return { ok: false, reason: res.error }
-  if (res.error === "validation_failed") return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as { username?: string; label?: string } }
+  if (res.error === "validation_failed")
+    return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as { username?: string; label?: string } }
   return { ok: false, reason: "unavailable" }
 }
 

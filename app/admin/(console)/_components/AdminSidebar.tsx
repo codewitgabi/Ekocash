@@ -68,7 +68,10 @@ export function AdminSidebar({
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center gap-2 px-1 group-data-[collapsible=icon]:px-0">
-          <Link href="/admin" className="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden">
+          <Link
+            href="/admin"
+            className="flex min-w-0 items-center gap-2 rounded-md outline-none group-data-[collapsible=icon]:hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <Logo label={brandName} className="h-5" />
             <span className="text-xs font-medium text-muted-foreground">Admin</span>
           </Link>
@@ -81,7 +84,10 @@ export function AdminSidebar({
           className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
           title={shopClosed ? "Shop closed" : "Shop open"}
         >
-          <span aria-hidden="true" className={shopClosed ? "size-2 shrink-0 rounded-full bg-warning" : "size-2 shrink-0 rounded-full bg-success"} />
+          <span
+            aria-hidden="true"
+            className={shopClosed ? "size-2 shrink-0 rounded-full bg-warning" : "size-2 shrink-0 rounded-full bg-success"}
+          />
           <span className="group-data-[collapsible=icon]:sr-only">{shopClosed ? "Shop closed" : "Shop open"}</span>
         </div>
       </SidebarHeader>

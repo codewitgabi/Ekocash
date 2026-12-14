@@ -15,7 +15,9 @@ export function CustomerPanel({ order, showContact }: { order: Order; showContac
     <DetailPanel title="Customer">
       <DetailRows>
         <DetailRow label="Email">{order.email}</DetailRow>
-        {showContact && <DetailRow label="Phone">{order.phone ? <span className="data">{formatLocalPhone(order.phone)}</span> : null}</DetailRow>}
+        {showContact && (
+          <DetailRow label="Phone">{order.phone ? <span className="data">{formatLocalPhone(order.phone)}</span> : null}</DetailRow>
+        )}
         <DetailRow label="Orders">
           {counts.paid} paid · {counts.total} placed
           {showContact && counts.total > 1 && (

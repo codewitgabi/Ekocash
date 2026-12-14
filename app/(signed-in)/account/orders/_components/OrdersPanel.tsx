@@ -19,7 +19,8 @@ export async function OrdersPanel({ searchParams }: { searchParams: SearchParams
 
   let result = await listMyOrders(session, BACKEND_FILTER[filter], requested)
   // Past the last page (e.g. an old link): show the last one instead.
-  if (result.orders.length === 0 && requested > result.pageCount) result = await listMyOrders(session, BACKEND_FILTER[filter], result.pageCount)
+  if (result.orders.length === 0 && requested > result.pageCount)
+    result = await listMyOrders(session, BACKEND_FILTER[filter], result.pageCount)
 
   return (
     <div>

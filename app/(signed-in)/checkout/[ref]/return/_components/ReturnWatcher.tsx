@@ -27,8 +27,8 @@ export function ReturnWatcher({ order: initial }: { order: PublicOrder }) {
     <div className="flex flex-col items-center gap-5 py-10 text-center">
       <h1 className="font-heading text-4xl tracking-tight">Still confirming</h1>
       <p className="max-w-sm text-muted-foreground">
-        Your bank is taking a little longer than usual. We&apos;ll email you as soon as it&apos;s confirmed, and your order
-        page updates by itself.
+        Your bank is taking a little longer than usual. We&apos;ll email you as soon as it&apos;s confirmed, and your order page updates by
+        itself.
       </p>
       <Link href={`/orders/${order.ref}`} className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8")}>
         Go to your order

@@ -32,9 +32,7 @@ export async function verifyCode(prev: VerifyState, formData: FormData): Promise
     case "locked":
       return fail(`Too many attempts. Try again in ${result.retryInMinutes} minutes.`, true)
     case "wrong":
-      return fail(
-        `That code isn't right. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? "try" : "tries"} left.`
-      )
+      return fail(`That code isn't right. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? "try" : "tries"} left.`)
     case "unavailable":
       return { ...prev, error: "We couldn't check your code just now. Try again in a minute." }
   }

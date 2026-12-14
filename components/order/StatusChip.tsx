@@ -21,13 +21,7 @@ const chipVariants = cva(
 )
 
 /** Order status as a coloured chip. Label, colour and icon come from STATUS_META. */
-export function StatusChip({
-  status,
-  className,
-}: {
-  status: OrderStatus
-  className?: string
-}) {
+export function StatusChip({ status, className }: { status: OrderStatus; className?: string }) {
   const { label, tone, icon: Icon } = STATUS_META[status]
   return (
     <span data-status={status} className={cn(chipVariants({ tone }), className)}>

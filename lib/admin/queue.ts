@@ -11,7 +11,11 @@ import { toMs, type BackendResult } from "@/lib/backend"
  */
 
 type Iso = string
-type QueueOrderDto = Omit<QueueOrder, "paidAt" | "claimedAt" | "finishedAt"> & { paidAt: Iso | null; claimedAt: Iso | null; finishedAt: Iso | null }
+type QueueOrderDto = Omit<QueueOrder, "paidAt" | "claimedAt" | "finishedAt"> & {
+  paidAt: Iso | null
+  claimedAt: Iso | null
+  finishedAt: Iso | null
+}
 type SnapshotDto = Omit<QueueSnapshot, "serverNow" | "queued" | "mine" | "flagged" | "current"> & {
   serverNow: Iso
   queued: QueueOrderDto[]
@@ -28,7 +32,14 @@ function toSnapshot(d: SnapshotDto): QueueSnapshot {
     claimedAt: toMs(o.claimedAt),
     finishedAt: toMs(o.finishedAt),
   })
-  return { ...d, serverNow, queued: d.queued.map(order), mine: d.mine.map(order), flagged: d.flagged.map(order), current: d.current ? order(d.current) : null }
+  return {
+    ...d,
+    serverNow,
+    queued: d.queued.map(order),
+    mine: d.mine.map(order),
+    flagged: d.flagged.map(order),
+    current: d.current ? order(d.current) : null,
+  }
 }
 
 /** For the queue page: the snapshot, or a redirect if signed out or not allowed. */
@@ -56,10 +67,19 @@ export type QueueFailure =
   | "unavailable"
 
 export type QueueResult =
-  | { ok: true; snapshot: QueueSnapshot }
-  | { ok: false; reason: QueueFailure; claimedBy?: string | null; units?: number }
+  { ok: true; snapshot: QueueSnapshot } | { ok: false; reason: QueueFailure; claimedBy?: string | null; units?: number }
 
-const KNOWN: QueueFailure[] = ["busy", "empty", "no_float", "not_found", "not_waiting", "not_yours", "no_proof", "amount_mismatch", "note_needed"]
+const KNOWN: QueueFailure[] = [
+  "busy",
+  "empty",
+  "no_float",
+  "not_found",
+  "not_waiting",
+  "not_yours",
+  "no_proof",
+  "amount_mismatch",
+  "note_needed",
+]
 
 async function run(path: string, body?: unknown): Promise<QueueResult> {
   const res = await staffAction<SnapshotDto>(path, { method: "POST", body: body ?? {} })
@@ -68,7 +88,8 @@ async function run(path: string, body?: unknown): Promise<QueueResult> {
   if (KNOWN.includes(res.error as QueueFailure)) {
     return { ok: false, reason: res.error as QueueFailure, claimedBy, units: typeof res.units === "number" ? res.units : undefined }
   }
-  if (res.error === "validation_failed" && (res.fields as Record<string, string> | undefined)?.proofImageId) return { ok: false, reason: "invalid_proof" }
+  if (res.error === "validation_failed" && (res.fields as Record<string, string> | undefined)?.proofImageId)
+    return { ok: false, reason: "invalid_proof" }
   return { ok: false, reason: "unavailable" }
 }
 
@@ -81,9 +102,11 @@ export const releaseClaim = (ref: string) => run(`/admin/queue/${refPath(ref)}/r
 
 export type DeliveryInput = { proofRef: string | null; proofImageId: string | null; unitsSent: number }
 export const markDelivered = (ref: string, input: DeliveryInput) => run(`/admin/queue/${refPath(ref)}/deliver`, input)
-export const markFailed = (ref: string, reason: FailReason, note: string | null) => run(`/admin/queue/${refPath(ref)}/fail`, { reason, note })
+export const markFailed = (ref: string, reason: FailReason, note: string | null) =>
+  run(`/admin/queue/${refPath(ref)}/fail`, { reason, note })
 
-export type ProofUpload = { ok: true; id: string } | { ok: false; reason: "too_large" | "wrong_type" | "not_yours" | "not_found" | "unavailable" }
+export type ProofUpload =
+  { ok: true; id: string } | { ok: false; reason: "too_large" | "wrong_type" | "not_yours" | "not_found" | "unavailable" }
 
 /** Uploads a delivery screenshot (already shrunk in the browser) for the order being delivered. */
 export async function uploadProof(ref: string, file: File): Promise<ProofUpload> {

@@ -10,7 +10,14 @@ export function FinalCta() {
   return (
     <section aria-labelledby="cta-title" className="px-2 pb-3 sm:px-3">
       <div className="rounded-[28px] bg-secondary px-5 py-20 sm:py-28">
-        <SectionHeading id="cta-title" title={<>Ready? <em>Pick a package.</em></>}>
+        <SectionHeading
+          id="cta-title"
+          title={
+            <>
+              Ready? <em>Pick a package.</em>
+            </>
+          }
+        >
           Choose an amount, check your username, pay, and we&apos;ll take it from there.
         </SectionHeading>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">

@@ -1,4 +1,13 @@
-import { BanknoteIcon, ChartColumnIcon, PercentIcon, ReceiptTextIcon, RotateCcwIcon, TimerIcon, TrendingUpIcon, DownloadIcon } from "lucide-react"
+import {
+  BanknoteIcon,
+  ChartColumnIcon,
+  PercentIcon,
+  ReceiptTextIcon,
+  RotateCcwIcon,
+  TimerIcon,
+  TrendingUpIcon,
+  DownloadIcon,
+} from "lucide-react"
 
 import { KpiTile } from "@/components/admin/KpiTile"
 import { PageHeader } from "@/components/admin/PageHeader"
@@ -116,20 +125,22 @@ export async function ReportsLoader({ searchParams }: { searchParams: SearchPara
               {[...days].reverse().map((d) => (
                 <TableRow key={d.date}>
                   <TableCell className="whitespace-nowrap">{fmt(d.date)}</TableCell>
-                  <TableCell className="data text-right">{d.paidOrders}</TableCell>
-                  <TableCell className="data text-right">{formatKobo(d.revenueKobo)}</TableCell>
-                  <TableCell className="data text-right">{d.marginKobo === null ? "—" : formatKobo(d.marginKobo)}</TableCell>
-                  <TableCell className="data text-right">
+                  <TableCell className="text-right data">{d.paidOrders}</TableCell>
+                  <TableCell className="text-right data">{formatKobo(d.revenueKobo)}</TableCell>
+                  <TableCell className="text-right data">{d.marginKobo === null ? "—" : formatKobo(d.marginKobo)}</TableCell>
+                  <TableCell className="text-right data">
                     {d.refunded}
                     {d.refundRate !== null && <span className="text-muted-foreground"> ({pct(d.refundRate)})</span>}
                   </TableCell>
-                  <TableCell className="data text-right">{d.delivered}</TableCell>
-                  <TableCell className="data text-right">
+                  <TableCell className="text-right data">{d.delivered}</TableCell>
+                  <TableCell className="text-right data">
                     {d.failed}
                     {d.failureRate !== null && <span className="text-muted-foreground"> ({pct(d.failureRate)})</span>}
                   </TableCell>
-                  <TableCell className="data text-right">{d.medianDeliveryMinutes === null ? "—" : `${d.medianDeliveryMinutes} min`}</TableCell>
-                  <TableCell className="data text-right">{d.floatEnd === null ? "—" : formatUnits(d.floatEnd)}</TableCell>
+                  <TableCell className="text-right data">
+                    {d.medianDeliveryMinutes === null ? "—" : `${d.medianDeliveryMinutes} min`}
+                  </TableCell>
+                  <TableCell className="text-right data">{d.floatEnd === null ? "—" : formatUnits(d.floatEnd)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -43,7 +43,12 @@ export function AcceptInviteForm({ token, email, minLength }: { token: string; e
             aria-describedby={state.field === "password" ? "password-error" : "password-hint"}
           />
           <InputGroupAddon align="inline-end">
-            <InputGroupButton size="icon-sm" aria-label={show ? "Hide passwords" : "Show passwords"} aria-pressed={show} onClick={() => setShow((s) => !s)}>
+            <InputGroupButton
+              size="icon-sm"
+              aria-label={show ? "Hide passwords" : "Show passwords"}
+              aria-pressed={show}
+              onClick={() => setShow((s) => !s)}
+            >
               {show ? <EyeOffIcon /> : <EyeIcon />}
             </InputGroupButton>
           </InputGroupAddon>
@@ -51,7 +56,9 @@ export function AcceptInviteForm({ token, email, minLength }: { token: string; e
         {state.field === "password" ? (
           <FieldError id="password-error">{state.error}</FieldError>
         ) : (
-          <FieldDescription id="password-hint">At least {minLength} characters. A few unrelated words is easy to remember.</FieldDescription>
+          <FieldDescription id="password-hint">
+            At least {minLength} characters. A few unrelated words is easy to remember.
+          </FieldDescription>
         )}
       </Field>
 

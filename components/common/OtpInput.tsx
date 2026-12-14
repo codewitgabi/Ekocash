@@ -29,7 +29,7 @@ export function OtpInput({ length = 6, ...props }: OtpInputProps) {
             key={i}
             index={i}
             aria-invalid={props["aria-invalid"]}
-            className="data h-14 flex-1 rounded-xl border bg-background text-xl first:rounded-xl last:rounded-xl sm:h-16 sm:text-2xl"
+            className="h-14 flex-1 rounded-xl border bg-background text-xl data first:rounded-xl last:rounded-xl sm:h-16 sm:text-2xl"
           />
         ))}
       </InputOTPGroup>

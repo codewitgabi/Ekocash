@@ -40,14 +40,14 @@ export function BackupCodes({ codes }: { codes: string[] }) {
           Save your backup codes
         </h2>
         <p className="mt-1 text-sm text-pretty text-muted-foreground">
-          If you lose your phone, sign in with one of these instead. Each code works once. Keep them somewhere safe: we
-          won&apos;t show them again.
+          If you lose your phone, sign in with one of these instead. Each code works once. Keep them somewhere safe: we won&apos;t show them
+          again.
         </p>
       </div>
 
       <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border bg-muted/40 p-4">
         {codes.map((code) => (
-          <li key={code} className="data text-sm">
+          <li key={code} className="text-sm data">
             {code}
           </li>
         ))}

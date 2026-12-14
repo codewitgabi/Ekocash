@@ -27,8 +27,8 @@ export default async function PrivacyPage() {
       title: "Who is responsible for your data",
       body: (
         <p>
-          {registeredName} (RC {cacNo}), which operates {brandName}, is the data controller for the personal data described
-          here. This notice is given under the Nigeria Data Protection Act 2023 (NDPA).
+          {registeredName} (RC {cacNo}), which operates {brandName}, is the data controller for the personal data described here. This
+          notice is given under the Nigeria Data Protection Act 2023 (NDPA).
         </p>
       ),
     },
@@ -37,12 +37,25 @@ export default async function PrivacyPage() {
       title: "What we collect",
       body: (
         <ul>
-          <li><strong>Email address</strong>, to sign you in and send receipts and order updates.</li>
-          <li><strong>Phone number</strong>, if you give it, to reach you about an order.</li>
-          <li><strong>In-game usernames</strong> you order for or save.</li>
-          <li><strong>Order and payment records</strong>: packages, amounts, times and payment references. We never see or store your card details.</li>
-          <li><strong>IP address and device information</strong>, to prevent fraud and keep accounts safe.</li>
-          <li><strong>Messages</strong> you send to support.</li>
+          <li>
+            <strong>Email address</strong>, to sign you in and send receipts and order updates.
+          </li>
+          <li>
+            <strong>Phone number</strong>, if you give it, to reach you about an order.
+          </li>
+          <li>
+            <strong>In-game usernames</strong> you order for or save.
+          </li>
+          <li>
+            <strong>Order and payment records</strong>: packages, amounts, times and payment references. We never see or store your card
+            details.
+          </li>
+          <li>
+            <strong>IP address and device information</strong>, to prevent fraud and keep accounts safe.
+          </li>
+          <li>
+            <strong>Messages</strong> you send to support.
+          </li>
         </ul>
       ),
     },
@@ -51,10 +64,18 @@ export default async function PrivacyPage() {
       title: "Why we use it, and our lawful basis",
       body: (
         <ul>
-          <li><strong>To take and deliver your orders</strong>: needed to perform our contract with you.</li>
-          <li><strong>To keep financial records</strong>: needed to meet our legal obligations.</li>
-          <li><strong>To prevent fraud and misuse</strong>: our legitimate interest in keeping customers and the service safe.</li>
-          <li><strong>To send offers and news</strong>: only with your consent, which you can withdraw on your profile page at any time.</li>
+          <li>
+            <strong>To take and deliver your orders</strong>: needed to perform our contract with you.
+          </li>
+          <li>
+            <strong>To keep financial records</strong>: needed to meet our legal obligations.
+          </li>
+          <li>
+            <strong>To prevent fraud and misuse</strong>: our legitimate interest in keeping customers and the service safe.
+          </li>
+          <li>
+            <strong>To send offers and news</strong>: only with your consent, which you can withdraw on your profile page at any time.
+          </li>
         </ul>
       ),
     },
@@ -66,12 +87,14 @@ export default async function PrivacyPage() {
           <p>We use these service providers, who process data for us under contract:</p>
           <ul>
             {PROCESSORS.map(([name, role]) => (
-              <li key={name}><strong>{name}</strong> {role}.</li>
+              <li key={name}>
+                <strong>{name}</strong> {role}.
+              </li>
             ))}
           </ul>
           <p>
-            We may also share data with banks, regulators or law enforcement when the law requires it or to investigate
-            fraud. We never sell your data.
+            We may also share data with banks, regulators or law enforcement when the law requires it or to investigate fraud. We never sell
+            your data.
           </p>
         </>
       ),
@@ -81,8 +104,8 @@ export default async function PrivacyPage() {
       title: "Data sent outside Nigeria",
       body: (
         <p>
-          Some of these providers store data outside Nigeria. When that happens we rely on the safeguards the NDPA allows,
-          such as contractual protections, so your data stays protected to the same standard.
+          Some of these providers store data outside Nigeria. When that happens we rely on the safeguards the NDPA allows, such as
+          contractual protections, so your data stays protected to the same standard.
         </p>
       ),
     },
@@ -113,8 +136,8 @@ export default async function PrivacyPage() {
             <li>stop using it for offers, by withdrawing consent.</li>
           </ul>
           <p>
-            You can also complain to the Nigeria Data Protection Commission (NDPC). We&apos;d appreciate the chance to sort
-            things out first.
+            You can also complain to the Nigeria Data Protection Commission (NDPC). We&apos;d appreciate the chance to sort things out
+            first.
           </p>
         </>
       ),
@@ -124,9 +147,9 @@ export default async function PrivacyPage() {
       title: "How to use your rights",
       body: (
         <p>
-          On your <Link href="/account/profile">profile page</Link> you can download your data, change your details and
-          email choices, and ask us to delete your account. For anything else, email{" "}
-          <a href={`mailto:${supportEmail}`}>{supportEmail}</a>. We reply within 30 days.
+          On your <Link href="/account/profile">profile page</Link> you can download your data, change your details and email choices, and
+          ask us to delete your account. For anything else, email <a href={`mailto:${supportEmail}`}>{supportEmail}</a>. We reply within 30
+          days.
         </p>
       ),
     },
@@ -136,12 +159,12 @@ export default async function PrivacyPage() {
       body: (
         <>
           <p>
-            We protect your data with encryption in transit, access controls and regular reviews. We sign you in with
-            emailed codes, so there&apos;s no password to steal.
+            We protect your data with encryption in transit, access controls and regular reviews. We sign you in with emailed codes, so
+            there&apos;s no password to steal.
           </p>
           <p>
-            We only use essential cookies: one keeps you signed in and others keep an order in progress. Your theme choice
-            is saved on your device. We don&apos;t use advertising cookies.
+            We only use essential cookies: one keeps you signed in and others keep an order in progress. Your theme choice is saved on your
+            device. We don&apos;t use advertising cookies.
           </p>
         </>
       ),

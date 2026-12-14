@@ -17,14 +17,22 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
           <DetailRow label="Operator">{delivery.staffName}</DetailRow>
           <DetailRow label="Delivered">{formatDateTime(delivery.at)}</DetailRow>
           <DetailRow label="Sent">
-            {delivery.unitsSent === null ? <span className="text-muted-foreground">Not recorded</span> : <span className="data">{formatUnits(delivery.unitsSent)}</span>}
+            {delivery.unitsSent === null ? (
+              <span className="text-muted-foreground">Not recorded</span>
+            ) : (
+              <span className="data">{formatUnits(delivery.unitsSent)}</span>
+            )}
           </DetailRow>
           <DetailRow label="Transaction ID">{delivery.proofRef ? <span className="data">{delivery.proofRef}</span> : null}</DetailRow>
           <DetailRow label="Screenshot">
             {delivery.proofImageId ? (
               <a href={`/admin/proofs/${delivery.proofImageId}`} target="_blank" rel="noopener" className="block w-fit">
                 {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image; not for the image optimiser */}
-                <img src={`/admin/proofs/${delivery.proofImageId}`} alt="Screenshot of the in-game transfer" className="max-h-48 rounded-md border" />
+                <img
+                  src={`/admin/proofs/${delivery.proofImageId}`}
+                  alt="Screenshot of the in-game transfer"
+                  className="max-h-48 rounded-md border"
+                />
               </a>
             ) : null}
           </DetailRow>
@@ -42,9 +50,7 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
           {order.sendFrom ? `, from ${order.sendFrom}` : ""}.
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Not delivered yet.{order.sendFrom ? ` Held on ${order.sendFrom}.` : ""}
-        </p>
+        <p className="text-sm text-muted-foreground">Not delivered yet.{order.sendFrom ? ` Held on ${order.sendFrom}.` : ""}</p>
       )}
 
       {refund && (
@@ -105,7 +111,12 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
                 <ul className="flex flex-col gap-1">
                   {evidence.map((file) => (
                     <li key={file.id}>
-                      <a href={`/admin/evidence/${file.id}`} target="_blank" rel="noopener" className="text-link underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+                      <a
+                        href={`/admin/evidence/${file.id}`}
+                        target="_blank"
+                        rel="noopener"
+                        className="[overflow-wrap:anywhere] text-link underline-offset-4 hover:underline"
+                      >
                         {file.name}
                       </a>
                     </li>

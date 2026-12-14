@@ -16,7 +16,7 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
           {order.packageName} · <Units value={order.units} /> Game Naira
         </dd>
         <dt className="text-muted-foreground">Username</dt>
-        <dd className="data text-right [overflow-wrap:anywhere]">{order.username}</dd>
+        <dd className="text-right data [overflow-wrap:anywhere]">{order.username}</dd>
         <dt className="text-muted-foreground">Price</dt>
         <dd className="text-right">
           <Price kobo={order.priceKobo} />

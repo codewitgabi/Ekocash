@@ -59,7 +59,14 @@ export function AddUsernameForm() {
           <FieldLabel htmlFor="label">
             Label <span className="font-normal text-muted-foreground">(optional)</span>
           </FieldLabel>
-          <Input id="label" name="label" maxLength={LABEL_MAX} placeholder="Main account" className="h-12 rounded-xl bg-background px-4 text-base md:text-base" {...invalid("label")} />
+          <Input
+            id="label"
+            name="label"
+            maxLength={LABEL_MAX}
+            placeholder="Main account"
+            className="h-12 rounded-xl bg-background px-4 text-base md:text-base"
+            {...invalid("label")}
+          />
           {errors.label && <FieldError id="label-error">{errors.label}</FieldError>}
         </Field>
       </FieldGroup>

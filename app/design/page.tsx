@@ -2,14 +2,7 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
@@ -23,11 +16,7 @@ import type { Metadata } from "next"
 /** The internal component showcase: not for search results or sharing. */
 export const metadata: Metadata = { title: "Design system", robots: { index: false, follow: false } }
 
-import {
-  LoadingDemo,
-  ToastDemo,
-  TooltipDemo,
-} from "./_components/showcase-client"
+import { LoadingDemo, ToastDemo, TooltipDemo } from "./_components/showcase-client"
 
 const buttonRows = [
   {
@@ -119,26 +108,12 @@ const swatches = [
 
 const charts = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"]
 
-function SectionHeading({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string
-  title: string
-  children?: React.ReactNode
-}) {
+function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-1">
-      <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
-        {eyebrow}
-      </p>
-      <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-        {title}
-      </h2>
-      {children ? (
-        <p className="max-w-2xl text-sm text-muted-foreground">{children}</p>
-      ) : null}
+      <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">{eyebrow}</p>
+      <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h2>
+      {children ? <p className="max-w-2xl text-sm text-muted-foreground">{children}</p> : null}
     </div>
   )
 }
@@ -149,18 +124,11 @@ export default function Home() {
       {/* Header */}
       <header className="flex flex-col gap-6 border-b border-foreground pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
-            Ekocash · Design tokens v1 · shadcn/ui
-          </p>
-          <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-6xl">
-            Terracotta &amp; Bark
-          </h1>
+          <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">Ekocash · Design tokens v1 · shadcn/ui</p>
+          <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-6xl">Terracotta &amp; Bark</h1>
           <p className="max-w-xl text-muted-foreground">
             Internal reference page. Every button, surface and token on this page reads from{" "}
-            <code className="font-mono text-sm text-foreground">
-              app/globals.css
-            </code>
-            . Switch modes to check both palettes.
+            <code className="font-mono text-sm text-foreground">app/globals.css</code>. Switch modes to check both palettes.
           </p>
         </div>
         <ThemeToggle className="self-start border sm:self-auto" />
@@ -173,10 +141,7 @@ export default function Home() {
           <Card className="gap-0 py-0">
             <ul className="divide-y">
               {buttonRows.map((row) => (
-                <li
-                  key={row.title}
-                  className="grid gap-3 px-6 py-5 sm:grid-cols-[minmax(0,13rem)_1fr] sm:items-center sm:gap-6"
-                >
+                <li key={row.title} className="grid gap-3 px-6 py-5 sm:grid-cols-[minmax(0,13rem)_1fr] sm:items-center sm:gap-6">
                   <div>{row.demo}</div>
                   <div>
                     <p className="font-medium">{row.title}</p>
@@ -202,7 +167,7 @@ export default function Home() {
 
             <div className="flex flex-1 flex-col items-center gap-8 p-6 sm:p-8">
               <Tabs defaultValue="packages">
-                <TabsList className="glass h-auto! gap-1 rounded-full p-1">
+                <TabsList className="h-auto! gap-1 rounded-full glass p-1">
                   {["Packages", "Orders", "Support"].map((tab) => (
                     <TabsTrigger
                       key={tab}
@@ -215,19 +180,13 @@ export default function Home() {
                 </TabsList>
               </Tabs>
 
-              <div className="glass my-auto w-full max-w-sm rounded-3xl p-6">
+              <div className="my-auto w-full max-w-sm rounded-3xl glass p-6">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-sm text-muted-foreground">
-                    Order [REF]
-                  </span>
+                  <span className="font-mono text-sm text-muted-foreground">Order [REF]</span>
                   <Badge variant="brand">Paid · in queue</Badge>
                 </div>
-                <p className="mt-5 text-sm text-muted-foreground">
-                  You&apos;re sending
-                </p>
-                <p className="font-heading text-4xl leading-tight font-semibold tracking-tight">
-                  [UNITS] Game Naira
-                </p>
+                <p className="mt-5 text-sm text-muted-foreground">You&apos;re sending</p>
+                <p className="font-heading text-4xl leading-tight font-semibold tracking-tight">[UNITS] Game Naira</p>
                 <p className="mt-1 text-sm">
                   to <span className="font-semibold">[USERNAME]</span>
                 </p>
@@ -251,8 +210,7 @@ export default function Home() {
       {/* Tokens */}
       <section>
         <SectionHeading eyebrow="Tokens" title="Palette">
-          Each chip is its token&apos;s background with its own foreground on
-          top, so these change when you switch modes.
+          Each chip is its token&apos;s background with its own foreground on top, so these change when you switch modes.
         </SectionHeading>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {swatches.map((s) => (
@@ -270,10 +228,7 @@ export default function Home() {
         <div className="mt-8 flex flex-wrap gap-6">
           {charts.map((c) => (
             <div key={c} className="flex items-center gap-3">
-              <span
-                className="size-10 rounded-lg"
-                style={{ backgroundColor: `var(${c})` }}
-              />
+              <span className="size-10 rounded-lg" style={{ backgroundColor: `var(${c})` }} />
               <code className="font-mono text-xs">{c}</code>
             </div>
           ))}
@@ -299,17 +254,13 @@ export default function Home() {
           <Card>
             <CardHeader>
               <CardTitle>Send game cash</CardTitle>
-              <CardDescription>
-                Primary only for the one main action on the screen.
-              </CardDescription>
+              <CardDescription>Primary only for the one main action on the screen.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
               <Field>
                 <FieldLabel htmlFor="username">Player username</FieldLabel>
                 <Input id="username" placeholder="[USERNAME]" />
-                <FieldDescription>
-                  We&apos;ll check it before you pay.
-                </FieldDescription>
+                <FieldDescription>We&apos;ll check it before you pay.</FieldDescription>
               </Field>
               <Field orientation="horizontal">
                 <Switch id="save" defaultChecked />

@@ -55,7 +55,15 @@ export type AdminOrder = PublicOrder & {
 type Iso = string
 type StaffRefDto = { id: string; name: string }
 
-export type AuditDto = { id: string; at: Iso; actor: StaffRefDto | null; action: string; summary: string; orderRef: string | null; detail: Record<string, unknown> | null }
+export type AuditDto = {
+  id: string
+  at: Iso
+  actor: StaffRefDto | null
+  action: string
+  summary: string
+  orderRef: string | null
+  detail: Record<string, unknown> | null
+}
 
 export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events"> & {
   createdAt: Iso
@@ -72,7 +80,13 @@ export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "event
   delivery: { staffName: string | null; at: Iso; unitsSent: number | null; proofRef: string | null; proofImageId: string | null } | null
   failure: { staffName: string | null; at: Iso; reason: FailReasonCode; note: string | null } | null
   sendFrom: string | null
-  refund: (Omit<NonNullable<AdminOrder["refund"]>, "requestedAt" | "completedAt" | "error"> & { requestedAt: Iso; completedAt: Iso | null; error?: string | null }) | null
+  refund:
+    | (Omit<NonNullable<AdminOrder["refund"]>, "requestedAt" | "completedAt" | "error"> & {
+        requestedAt: Iso
+        completedAt: Iso | null
+        error?: string | null
+      })
+    | null
   dispute: {
     reason: string
     staffName: string
@@ -104,12 +118,16 @@ export function toAdminOrder(d: AdminOrderDto): AdminOrder {
     claim: d.claim ? { ...d.claim, staffName: who(d.claim.staffName), at: ms(d.claim.at) } : null,
     delivery: d.delivery ? { ...d.delivery, staffName: who(d.delivery.staffName), at: ms(d.delivery.at) } : null,
     failure: d.failure ? { ...d.failure, staffName: who(d.failure.staffName), at: ms(d.failure.at) } : null,
-    refund: d.refund ? { ...d.refund, requestedAt: ms(d.refund.requestedAt), completedAt: toMs(d.refund.completedAt), error: d.refund.error ?? null } : null,
+    refund: d.refund
+      ? { ...d.refund, requestedAt: ms(d.refund.requestedAt), completedAt: toMs(d.refund.completedAt), error: d.refund.error ?? null }
+      : null,
     dispute: d.dispute
       ? {
           ...d.dispute,
           at: ms(d.dispute.at),
-          outcome: d.dispute.outcome ? { ...d.dispute.outcome, staffName: who(d.dispute.outcome.staffName), at: ms(d.dispute.outcome.at) } : null,
+          outcome: d.dispute.outcome
+            ? { ...d.dispute.outcome, staffName: who(d.dispute.outcome.staffName), at: ms(d.dispute.outcome.at) }
+            : null,
         }
       : null,
     evidence: d.evidence.map((e) => ({ ...e, at: ms(e.at) })),

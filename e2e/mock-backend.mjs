@@ -34,13 +34,31 @@ const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const newRef = () => "EK-" + Array.from({ length: 6 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join("")
 const idempotency = new Map() // key → { body, ref }
 const settings = {
-  brandName: "Ekocash", gameName: "Lagos Life", registeredName: null, cacNo: null, supportEmail: null, supportReplyTime: null,
-  opensAt: "09:00", closesAt: "21:00", hoursLabel: "9am – 9pm daily", averageDeliveryMinutes: null, notice: null,
+  brandName: "Ekocash",
+  gameName: "Lagos Life",
+  registeredName: null,
+  cacNo: null,
+  supportEmail: null,
+  supportReplyTime: null,
+  opensAt: "09:00",
+  closesAt: "21:00",
+  hoursLabel: "9am – 9pm daily",
+  averageDeliveryMinutes: null,
+  notice: null,
   deliveryPromise: "Orders placed outside these hours are delivered as soon as we open.",
   limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
-  lowFloatUnits: null, closure: null,
+  lowFloatUnits: null,
+  closure: null,
 }
-const publicSettings = () => ({ ...settings, lowFloatUnits: undefined, limits: { firstOrderMaxKobo: settings.limits.firstOrderMaxKobo, perOrderMaxKobo: settings.limits.perOrderMaxKobo, dailyMaxKobo: settings.limits.dailyMaxKobo } })
+const publicSettings = () => ({
+  ...settings,
+  lowFloatUnits: undefined,
+  limits: {
+    firstOrderMaxKobo: settings.limits.firstOrderMaxKobo,
+    perOrderMaxKobo: settings.limits.perOrderMaxKobo,
+    dailyMaxKobo: settings.limits.dailyMaxKobo,
+  },
+})
 const customerSessions = new Map() // token → { email, expiresAt }
 const staff = new Map() // id → { id, name, email, role, password, totp, pendingTotp, backup[], active, lastStep, codeFails, codeLockedUntil, pwFails, pwLockedUntil }
 const signIns = new Map() // signInId → { staffId, expiresAt, setupConfirmed, done }
@@ -56,8 +74,19 @@ function alert(type, o, reason = null, extra = {}) {
   const roles = FOR_OPERATORS.has(type) ? ["admin", "operator"] : ["admin"]
   const waiting = [...orders.values()].filter((x) => x.status === "QUEUED" || x.status === "PAID").length
   const event = {
-    id: `evt_${String(++alertSeq).padStart(12, "0")}`, type, at: iso(Date.now()), reason,
-    order: o ? { ref: o.ref, packageName: o.packageName, units: o.units, totalKobo: o.totalKobo, reviewReason: type === "order.flagged" ? (o.reviewReason ?? null) : null } : null,
+    id: `evt_${String(++alertSeq).padStart(12, "0")}`,
+    type,
+    at: iso(Date.now()),
+    reason,
+    order: o
+      ? {
+          ref: o.ref,
+          packageName: o.packageName,
+          units: o.units,
+          totalKobo: o.totalKobo,
+          reviewReason: type === "order.flagged" ? (o.reviewReason ?? null) : null,
+        }
+      : null,
     queue: { waiting },
     ...extra,
   }
@@ -66,26 +95,80 @@ function alert(type, o, reason = null, extra = {}) {
 function reconRun(at, extra = {}) {
   const day = new Date(at + 60 * MIN).toISOString().slice(0, 10)
   return {
-    id: id("run_"), day, trigger: "schedule", scope: "daily", staffName: null, startedAt: iso(at), finishedAt: iso(at + 40_000), status: "completed", error: null,
-    flutterwave: { count: 52, totalKobo: 73150000 }, matched: 49, missingHere: 1, amountMismatch: 1, missingAtFlutterwave: 1,
-    stuck: { checked: 4, foundPaid: 1, notPaid: 3, failed: 0 }, ...extra,
+    id: id("run_"),
+    day,
+    trigger: "schedule",
+    scope: "daily",
+    staffName: null,
+    startedAt: iso(at),
+    finishedAt: iso(at + 40_000),
+    status: "completed",
+    error: null,
+    flutterwave: { count: 52, totalKobo: 73150000 },
+    matched: 49,
+    missingHere: 1,
+    amountMismatch: 1,
+    missingAtFlutterwave: 1,
+    stuck: { checked: 4, foundPaid: 1, notPaid: 3, failed: 0 },
+    ...extra,
   }
 }
 const reconItem = (n, kind, extra) => ({
-  id: `item_${n}`, kind, foundBy: "daily_compare", day: "2026-12-11", foundAt: iso(Date.now() - n * 60 * MIN), orderRef: `EK-RECON${n}`, orderStatus: "QUEUED",
-  txRef: `EK-RECON${n}-1`, flutterwaveId: String(4829300 + n), flutterwaveStatus: "successful", flutterwaveKobo: 1465000, ourKobo: 1465000, currency: "NGN",
-  channel: "card", email: `buyer${n}@example.com`, paidAt: iso(Date.now() - (n + 10) * 60 * MIN), action: "none", resolution: null, ...extra,
+  id: `item_${n}`,
+  kind,
+  foundBy: "daily_compare",
+  day: "2026-12-11",
+  foundAt: iso(Date.now() - n * 60 * MIN),
+  orderRef: `EK-RECON${n}`,
+  orderStatus: "QUEUED",
+  txRef: `EK-RECON${n}-1`,
+  flutterwaveId: String(4829300 + n),
+  flutterwaveStatus: "successful",
+  flutterwaveKobo: 1465000,
+  ourKobo: 1465000,
+  currency: "NGN",
+  channel: "card",
+  email: `buyer${n}@example.com`,
+  paidAt: iso(Date.now() - (n + 10) * 60 * MIN),
+  action: "none",
+  resolution: null,
+  ...extra,
 })
 const recon = {
   runs: [
-    reconRun(Date.now() - 2 * 60 * MIN, { scope: "stuck", flutterwave: { count: 0, totalKobo: 0 }, matched: 0, amountMismatch: 0, missingAtFlutterwave: 0, stuck: { checked: 2, foundPaid: 1, notPaid: 1, failed: 0 } }),
-    reconRun(Date.now() - 8 * 60 * MIN), reconRun(Date.now() - 32 * 60 * MIN, { status: "failed", error: "Flutterwave didn't answer", finishedAt: null }),
+    reconRun(Date.now() - 2 * 60 * MIN, {
+      scope: "stuck",
+      flutterwave: { count: 0, totalKobo: 0 },
+      matched: 0,
+      amountMismatch: 0,
+      missingAtFlutterwave: 0,
+      stuck: { checked: 2, foundPaid: 1, notPaid: 1, failed: 0 },
+    }),
+    reconRun(Date.now() - 8 * 60 * MIN),
+    reconRun(Date.now() - 32 * 60 * MIN, { status: "failed", error: "Flutterwave didn't answer", finishedAt: null }),
   ],
   items: [
     reconItem(1, "missing_here", { foundBy: "stuck_recheck", ourKobo: null, action: "recorded" }),
     reconItem(2, "amount_mismatch", { ourKobo: 1500000, orderStatus: "DELIVERED" }),
-    reconItem(3, "missing_at_flutterwave", { flutterwaveStatus: null, flutterwaveId: null, flutterwaveKobo: null, orderStatus: "FLAGGED_FOR_REVIEW", action: "held", channel: null }),
-    reconItem(4, "missing_here", { orderRef: null, orderStatus: null, txRef: "EK-Z9Z9Z9-1", ourKobo: null, resolution: { note: "No order with this ref: a test payment from setup. Refunded in Flutterwave.", staffName: "Ada O.", at: iso(Date.now() - 20 * 60 * MIN) } }),
+    reconItem(3, "missing_at_flutterwave", {
+      flutterwaveStatus: null,
+      flutterwaveId: null,
+      flutterwaveKobo: null,
+      orderStatus: "FLAGGED_FOR_REVIEW",
+      action: "held",
+      channel: null,
+    }),
+    reconItem(4, "missing_here", {
+      orderRef: null,
+      orderStatus: null,
+      txRef: "EK-Z9Z9Z9-1",
+      ourKobo: null,
+      resolution: {
+        note: "No order with this ref: a test payment from setup. Refunded in Flutterwave.",
+        staffName: "Ada O.",
+        at: iso(Date.now() - 20 * 60 * MIN),
+      },
+    }),
   ],
 }
 
@@ -94,7 +177,10 @@ const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 function b32encode(buf) {
   let bits = ""
   for (const b of buf) bits += b.toString(2).padStart(8, "0")
-  return bits.match(/.{1,5}/g).map((c) => B32[parseInt(c.padEnd(5, "0"), 2)]).join("")
+  return bits
+    .match(/.{1,5}/g)
+    .map((c) => B32[parseInt(c.padEnd(5, "0"), 2)])
+    .join("")
 }
 function b32decode(s) {
   let bits = ""
@@ -146,7 +232,25 @@ function staffFrom(req) {
 }
 
 const profileOut = (p) => p && { ...p }
-const ORDER_FIELDS = ["ref", "packageId", "packageName", "units", "priceKobo", "feeKobo", "totalKobo", "username", "status", "createdAt", "expiresAt", "events", "paymentMethod", "paidKobo", "reviewReason", "lastAttemptFailed", "transfer"]
+const ORDER_FIELDS = [
+  "ref",
+  "packageId",
+  "packageName",
+  "units",
+  "priceKobo",
+  "feeKobo",
+  "totalKobo",
+  "username",
+  "status",
+  "createdAt",
+  "expiresAt",
+  "events",
+  "paymentMethod",
+  "paidKobo",
+  "reviewReason",
+  "lastAttemptFailed",
+  "transfer",
+]
 const orderOut = (o) => Object.fromEntries(ORDER_FIELDS.map((k) => [k, o[k]]))
 function expire(o) {
   if (o.status === "AWAITING_PAYMENT" && Date.parse(o.expiresAt) <= Date.now()) {
@@ -175,11 +279,35 @@ async function route(req, res, url) {
     const email = `customer${randomInt(100000)}@example.com`
     const paidKobo = flag === "underpaid" ? pkg.priceKobo - 50000 : pkg.priceKobo
     const o = {
-      ref: newRef(), email, packageId: pkg.id, packageName: pkg.name, units: pkg.units, priceKobo: pkg.priceKobo, feeKobo: 0,
-      totalKobo: pkg.priceKobo, username: `player${randomInt(1000)}`, status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED",
-      createdAt: iso(now), expiresAt: iso(now + 30 * MIN), events: [{ status: "CREATED", at: iso(now) }, { status: "PAID", at: iso(now) }, { status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED", at: iso(now) }],
-      paymentMethod: "card", paidKobo, reviewReason: flag || null, lastAttemptFailed: false, transfer: null, attempts: 1, linkTokens: [],
-      claim: null, delivery: null, failure: null, notes: [], paidAt: iso(now),
+      ref: newRef(),
+      email,
+      packageId: pkg.id,
+      packageName: pkg.name,
+      units: pkg.units,
+      priceKobo: pkg.priceKobo,
+      feeKobo: 0,
+      totalKobo: pkg.priceKobo,
+      username: `player${randomInt(1000)}`,
+      status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED",
+      createdAt: iso(now),
+      expiresAt: iso(now + 30 * MIN),
+      events: [
+        { status: "CREATED", at: iso(now) },
+        { status: "PAID", at: iso(now) },
+        { status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED", at: iso(now) },
+      ],
+      paymentMethod: "card",
+      paidKobo,
+      reviewReason: flag || null,
+      lastAttemptFailed: false,
+      transfer: null,
+      attempts: 1,
+      linkTokens: [],
+      claim: null,
+      delivery: null,
+      failure: null,
+      notes: [],
+      paidAt: iso(now),
     }
     orders.set(o.ref, o)
     alert(flag ? "order.flagged" : "order.queued", o, flag ? null : "paid")
@@ -189,7 +317,14 @@ async function route(req, res, url) {
     const o = orders.get(String(url.searchParams.get("ref")).toUpperCase())
     if (!o) return fail(res, 404, "not_found")
     const now = Date.now()
-    Object.assign(o, { paidKobo: o.totalKobo, paymentMethod: "card", status: "QUEUED", lastAttemptFailed: false, transfer: null, paidAt: iso(now) })
+    Object.assign(o, {
+      paidKobo: o.totalKobo,
+      paymentMethod: "card",
+      status: "QUEUED",
+      lastAttemptFailed: false,
+      transfer: null,
+      paidAt: iso(now),
+    })
     o.events.push({ status: "PAID", at: iso(now) }, { status: "QUEUED", at: iso(now) })
     alert("order.queued", o, "paid")
     return send(res, 200, { paid: o.ref })
@@ -200,7 +335,22 @@ async function route(req, res, url) {
   }
   if (p === "/hooks/staff" && m === "POST") {
     const role = url.searchParams.get("role") ?? "operator"
-    const member = { id: id("st_"), name: `Test ${role}`, email: `e2e-${role}-${randomBytes(3).toString("hex")}@ekocash.test`, role, password: randomBytes(12).toString("base64url"), totp: null, pendingTotp: null, backup: [], active: true, lastStep: null, codeFails: 0, codeLockedUntil: 0, pwFails: 0, pwLockedUntil: 0 }
+    const member = {
+      id: id("st_"),
+      name: `Test ${role}`,
+      email: `e2e-${role}-${randomBytes(3).toString("hex")}@ekocash.test`,
+      role,
+      password: randomBytes(12).toString("base64url"),
+      totp: null,
+      pendingTotp: null,
+      backup: [],
+      active: true,
+      lastStep: null,
+      codeFails: 0,
+      codeLockedUntil: 0,
+      pwFails: 0,
+      pwLockedUntil: 0,
+    }
     staff.set(member.id, member)
     return send(res, 200, { email: member.email, password: member.password })
   }
@@ -212,10 +362,13 @@ async function route(req, res, url) {
 
   // Customer codes
   if (api === "/auth/customer/login-codes" && m === "POST") {
-    const email = String(body.email ?? "").trim().toLowerCase()
+    const email = String(body.email ?? "")
+      .trim()
+      .toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(res, 422, "invalid_email")
     const st = emailState.get(email) ?? { lastSentAt: 0, attempts: 0, lockedUntil: 0 }
-    if (Date.now() - st.lastSentAt < MIN) return fail(res, 429, "too_soon", { retryInSeconds: Math.ceil((st.lastSentAt + MIN - Date.now()) / 1000) })
+    if (Date.now() - st.lastSentAt < MIN)
+      return fail(res, 429, "too_soon", { retryInSeconds: Math.ceil((st.lastSentAt + MIN - Date.now()) / 1000) })
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
     const loginId = id("lg_")
     const now = Date.now()
@@ -229,10 +382,16 @@ async function route(req, res, url) {
     const st = login && emailState.get(login.email)
     if (!login || login.done || st.latestLoginId !== match[1] || Date.now() - login.sentAt > 60 * MIN) return fail(res, 404, "not_found")
     if (!match[2] && m === "GET") {
-      return ok(res, 200, { email: login.email, resendAt: iso(st.lastSentAt + MIN), serverNow: iso(Date.now()), lockedUntil: st.lockedUntil > Date.now() ? iso(st.lockedUntil) : null })
+      return ok(res, 200, {
+        email: login.email,
+        resendAt: iso(st.lastSentAt + MIN),
+        serverNow: iso(Date.now()),
+        lockedUntil: st.lockedUntil > Date.now() ? iso(st.lockedUntil) : null,
+      })
     }
     if (match[2] === "/resend" && m === "POST") {
-      if (Date.now() - st.lastSentAt < MIN) return fail(res, 429, "too_soon", { retryInSeconds: Math.ceil((st.lastSentAt + MIN - Date.now()) / 1000) })
+      if (Date.now() - st.lastSentAt < MIN)
+        return fail(res, 429, "too_soon", { retryInSeconds: Math.ceil((st.lastSentAt + MIN - Date.now()) / 1000) })
       const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
       const now = Date.now()
       Object.assign(login, { codeHash: hash(code), sentAt: now, expiresAt: now + 10 * MIN })
@@ -287,17 +446,28 @@ async function route(req, res, url) {
       const fields = {}
       if (body.confirmedAdult !== true) fields.confirmedAdult = "required"
       if (body.acceptedTerms !== true) fields.acceptedTerms = "required"
-      const phone = body.phone ? String(body.phone).replace(/[\s()-]/g, "").replace(/^0/, "+234") : null
+      const phone = body.phone
+        ? String(body.phone)
+            .replace(/[\s()-]/g, "")
+            .replace(/^0/, "+234")
+        : null
       if (phone && !/^\+234[789]\d{9}$/.test(phone)) fields.phone = "invalid"
       if (Object.keys(fields).length) return fail(res, 422, "validation_failed", { fields })
       const now = iso(Date.now())
       c.profile = { confirmedAdultAt: now, acceptedTermsAt: now, phone, marketingOptIn: false, deletionRequestedAt: null }
-      const first = String(body.firstUsername ?? "").trim().replace(/^@+/, "")
+      const first = String(body.firstUsername ?? "")
+        .trim()
+        .replace(/^@+/, "")
       if (first) c.usernames.push({ id: id("un_"), username: first, label: null, isDefault: true, createdAt: now })
       return ok(res, 201, { profile: profileOut(c.profile) })
     }
     if (api === "/me" && m === "PATCH") {
-      if ("phone" in body) c.profile.phone = body.phone ? String(body.phone).replace(/[\s()-]/g, "").replace(/^0/, "+234") : null
+      if ("phone" in body)
+        c.profile.phone = body.phone
+          ? String(body.phone)
+              .replace(/[\s()-]/g, "")
+              .replace(/^0/, "+234")
+          : null
       if ("marketingOptIn" in body) c.profile.marketingOptIn = Boolean(body.marketingOptIn)
       return ok(res, 200, { email: s.email, profile: profileOut(c.profile) })
     }
@@ -307,11 +477,21 @@ async function route(req, res, url) {
     }
     if (api === "/me/export" && m === "GET") {
       const mine = [...orders.values()].filter((o) => o.email === s.email).map(orderOut)
-      return ok(res, 200, { exportedAt: iso(Date.now()), email: s.email, createdAt: iso(Date.now()), profile: profileOut(c.profile), acceptedTermsVersion: "2026-12", savedUsernames: c.usernames, orders: mine })
+      return ok(res, 200, {
+        exportedAt: iso(Date.now()),
+        email: s.email,
+        createdAt: iso(Date.now()),
+        profile: profileOut(c.profile),
+        acceptedTermsVersion: "2026-12",
+        savedUsernames: c.usernames,
+        orders: mine,
+      })
     }
     if (api === "/me/usernames" && m === "GET") return ok(res, 200, { usernames: c.usernames })
     if (api === "/me/usernames" && m === "POST") {
-      const username = String(body.username ?? "").trim().replace(/^@+/, "")
+      const username = String(body.username ?? "")
+        .trim()
+        .replace(/^@+/, "")
       if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return fail(res, 422, "validation_failed", { fields: { username: "invalid" } })
       if (c.usernames.some((u) => u.username.toLowerCase() === username.toLowerCase())) return fail(res, 409, "duplicate")
       if (c.usernames.length >= 10) return fail(res, 409, "limit_reached")
@@ -337,11 +517,25 @@ async function route(req, res, url) {
       const filter = url.searchParams.get("filter") ?? "all"
       const page = Number(url.searchParams.get("page") ?? 1)
       const FINAL = ["DELIVERED", "REFUNDED", "EXPIRED", "PAYMENT_FAILED", "DELIVERY_FAILED"]
-      const keep = { all: () => true, active: (o) => !FINAL.includes(o.status), delivered: (o) => o.status === "DELIVERED", refunds: (o) => ["REFUND_PENDING", "REFUNDED"].includes(o.status) }[filter]
+      const keep = {
+        all: () => true,
+        active: (o) => !FINAL.includes(o.status),
+        delivered: (o) => o.status === "DELIVERED",
+        refunds: (o) => ["REFUND_PENDING", "REFUNDED"].includes(o.status),
+      }[filter]
       if (!keep || !(page >= 1)) return fail(res, 422, "validation_failed")
-      const mine = [...orders.values()].filter((o) => o.email === s.email).map(expire).filter(keep).reverse()
+      const mine = [...orders.values()]
+        .filter((o) => o.email === s.email)
+        .map(expire)
+        .filter(keep)
+        .reverse()
       const pageCount = Math.max(1, Math.ceil(mine.length / 20))
-      return ok(res, 200, { orders: mine.slice((page - 1) * 20, page * 20).map((o) => ({ ...orderOut(o), transfer: undefined })), total: mine.length, page, pageCount })
+      return ok(res, 200, {
+        orders: mine.slice((page - 1) * 20, page * 20).map((o) => ({ ...orderOut(o), transfer: undefined })),
+        total: mine.length,
+        page,
+        pageCount,
+      })
     }
     if (api.startsWith("/me/order-limits") && m === "GET") {
       if (!PACKAGES.some((x) => x.id === url.searchParams.get("packageId"))) return fail(res, 404, "not_found")
@@ -372,16 +566,34 @@ async function route(req, res, url) {
       const seen = idempotency.get(key)
       return seen.body === bodyKey ? ok(res, 201, { order: orderOut(orders.get(seen.ref)) }) : fail(res, 409, "idempotency_conflict")
     }
-    const username = String(body.username ?? "").trim().replace(/^@+/, "")
+    const username = String(body.username ?? "")
+      .trim()
+      .replace(/^@+/, "")
     if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return fail(res, 422, "validation_failed", { fields: { username: "invalid" } })
     const pkg = PACKAGES.find((x) => x.id === body.packageId && x.available)
     if (!pkg) return fail(res, 409, "package_unavailable")
     const now = Date.now()
     const o = {
-      ref: newRef(), email: s.email, packageId: pkg.id, packageName: pkg.name, units: pkg.units, priceKobo: pkg.priceKobo, feeKobo: 0,
-      totalKobo: pkg.priceKobo, username, status: "AWAITING_PAYMENT", createdAt: iso(now), expiresAt: iso(now + 30 * MIN),
-      events: [{ status: "CREATED", at: iso(now) }], paymentMethod: null, paidKobo: null, reviewReason: null, lastAttemptFailed: false,
-      transfer: null, attempts: 0, linkTokens: [],
+      ref: newRef(),
+      email: s.email,
+      packageId: pkg.id,
+      packageName: pkg.name,
+      units: pkg.units,
+      priceKobo: pkg.priceKobo,
+      feeKobo: 0,
+      totalKobo: pkg.priceKobo,
+      username,
+      status: "AWAITING_PAYMENT",
+      createdAt: iso(now),
+      expiresAt: iso(now + 30 * MIN),
+      events: [{ status: "CREATED", at: iso(now) }],
+      paymentMethod: null,
+      paidKobo: null,
+      reviewReason: null,
+      lastAttemptFailed: false,
+      transfer: null,
+      attempts: 0,
+      linkTokens: [],
     }
     orders.set(o.ref, o)
     if (key) idempotency.set(key, { body: bodyKey, ref: o.ref })
@@ -412,7 +624,13 @@ async function route(req, res, url) {
       return ok(res, 201, { txRef: `${o.ref}-${o.attempts}`, amountKobo: o.totalKobo, currency: "NGN", customerEmail: o.email })
     }
     if (om[2] === "/bank-transfer" && m === "POST") {
-      o.transfer ??= { accountNumber: String(randomInt(1e9, 9999999999)), bankName: "WEMA BANK", accountName: null, amountKobo: o.totalKobo, expiresAt: o.expiresAt }
+      o.transfer ??= {
+        accountNumber: String(randomInt(1e9, 9999999999)),
+        bankName: "WEMA BANK",
+        accountName: null,
+        amountKobo: o.totalKobo,
+        expiresAt: o.expiresAt,
+      }
       return ok(res, 200, o.transfer)
     }
   }
@@ -420,7 +638,8 @@ async function route(req, res, url) {
   // Staff sign-in
   if (api === "/auth/staff/sign-ins" && m === "POST") {
     const member = [...staff.values()].find((s) => s.email === String(body.email ?? "").toLowerCase())
-    if (member?.pwLockedUntil > Date.now()) return fail(res, 423, "locked", { retryInMinutes: Math.ceil((member.pwLockedUntil - Date.now()) / MIN) })
+    if (member?.pwLockedUntil > Date.now())
+      return fail(res, 423, "locked", { retryInMinutes: Math.ceil((member.pwLockedUntil - Date.now()) / MIN) })
     if (!member || !member.active || member.password !== body.password) {
       if (member) {
         member.pwFails += 1
@@ -464,14 +683,27 @@ async function route(req, res, url) {
     if (match[2] === "setup" && m === "GET") {
       if (member.totp) return fail(res, 410, "expired")
       member.pendingTotp ??= b32encode(randomBytes(20))
-      return ok(res, 200, { otpauthUri: `otpauth://totp/Ekocash%20Admin:${encodeURIComponent(member.email)}?secret=${member.pendingTotp}&issuer=Ekocash%20Admin&algorithm=SHA1&digits=6&period=30`, secret: member.pendingTotp.match(/.{1,4}/g).join(" "), email: member.email })
+      return ok(res, 200, {
+        otpauthUri: `otpauth://totp/Ekocash%20Admin:${encodeURIComponent(member.email)}?secret=${member.pendingTotp}&issuer=Ekocash%20Admin&algorithm=SHA1&digits=6&period=30`,
+        secret: member.pendingTotp.match(/.{1,4}/g).join(" "),
+        email: member.email,
+      })
     }
     if (match[2] === "setup" && m === "POST") {
       if (member.totp || !member.pendingTotp) return fail(res, 410, "expired")
       const step = matchTotp(member.pendingTotp, String(body.code ?? ""), null)
       if (step === null) return codeFail()
-      const codes = Array.from({ length: 10 }, () => `${randomBytes(3).toString("hex").slice(0, 5)}-${randomBytes(3).toString("hex").slice(0, 5)}`)
-      Object.assign(member, { totp: member.pendingTotp, pendingTotp: null, lastStep: step, backup: codes.map((c) => c.replace("-", "")), codeFails: 0 })
+      const codes = Array.from(
+        { length: 10 },
+        () => `${randomBytes(3).toString("hex").slice(0, 5)}-${randomBytes(3).toString("hex").slice(0, 5)}`
+      )
+      Object.assign(member, {
+        totp: member.pendingTotp,
+        pendingTotp: null,
+        lastStep: step,
+        backup: codes.map((c) => c.replace("-", "")),
+        codeFails: 0,
+      })
       si.setupConfirmed = true
       return ok(res, 200, { backupCodes: codes })
     }
@@ -482,7 +714,9 @@ async function route(req, res, url) {
     if (match[2] === "verify" && m === "POST") {
       if (!member.totp) return fail(res, 410, "expired")
       if (body.method === "backup") {
-        const c = String(body.code ?? "").toLowerCase().replace(/[^a-z0-9]/g, "")
+        const c = String(body.code ?? "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "")
         const i = member.backup.indexOf(c)
         if (i < 0) return codeFail()
         member.backup.splice(i, 1)
@@ -530,7 +764,8 @@ async function route(req, res, url) {
     if (api === "/admin/push/config" && m === "GET") return ok(res, 200, { vapidPublicKey: MOCK_VAPID_PUBLIC_KEY })
     if (api === "/admin/push/subscriptions") {
       if (m === "PUT" && me.role === "reporting") return fail(res, 403, "forbidden")
-      if (!String(body.endpoint ?? "").startsWith("https://")) return fail(res, 422, "validation_failed", { fields: { endpoint: "not_allowed" } })
+      if (!String(body.endpoint ?? "").startsWith("https://"))
+        return fail(res, 422, "validation_failed", { fields: { endpoint: "not_allowed" } })
       if (m === "PUT") {
         if (body.replaces) pushDevices.delete(body.replaces)
         pushDevices.set(body.endpoint, me.id)
@@ -547,10 +782,19 @@ async function route(req, res, url) {
     if (me.role === "reporting") return fail(res, 403, "forbidden")
     const opsOrder = (ref) => orders.get(decodeURIComponent(ref).toUpperCase())
     const queueOut = (o) => ({
-      ref: o.ref, username: o.username, units: o.units, packageName: o.packageName, totalKobo: o.totalKobo, status: o.status,
-      paidAt: o.paidAt ?? null, firstOrder: true, claimedBy: o.status === "DELIVERING" && o.claim ? { id: o.claim.staffId, name: o.claim.staffName } : null,
-      claimedAt: o.status === "DELIVERING" && o.claim ? o.claim.at : null, flagReason: o.reviewReason ? "Paid less than the total" : null,
-      finishedAt: o.delivery?.at ?? o.failure?.at ?? null, sendFrom: null,
+      ref: o.ref,
+      username: o.username,
+      units: o.units,
+      packageName: o.packageName,
+      totalKobo: o.totalKobo,
+      status: o.status,
+      paidAt: o.paidAt ?? null,
+      firstOrder: true,
+      claimedBy: o.status === "DELIVERING" && o.claim ? { id: o.claim.staffId, name: o.claim.staffName } : null,
+      claimedAt: o.status === "DELIVERING" && o.claim ? o.claim.at : null,
+      flagReason: o.reviewReason ? "Paid less than the total" : null,
+      finishedAt: o.delivery?.at ?? o.failure?.at ?? null,
+      sendFrom: null,
     })
     const snapshot = () => {
       const all = [...orders.values()]
@@ -566,11 +810,22 @@ async function route(req, res, url) {
     }
     const handled = (o) => [o.claim?.staffId, o.delivery?.staffId, o.failure?.staffId].includes(me.id)
     const adminOut = (o) => ({
-      ...orderOut(o), email: admin ? o.email : o.email.slice(0, 2) + "•••@" + o.email.split("@")[1], phone: admin ? null : null,
+      ...orderOut(o),
+      email: admin ? o.email : o.email.slice(0, 2) + "•••@" + o.email.split("@")[1],
+      phone: admin ? null : null,
       customer: { paidOrders: 1, totalOrders: 1, firstOrder: true },
-      payment: o.paidKobo ? { gatewayRef: "52056237", channel: "card", amountKobo: o.paidKobo, verifiedAt: o.paidAt, rawEvent: admin ? {} : null } : null,
-      claim: o.status === "DELIVERING" ? o.claim : null, delivery: o.delivery ? { ...o.delivery, staffId: undefined } : null,
-      failure: o.failure, sendFrom: null, refund: null, dispute: null, evidence: [], notes: o.notes ?? [], audit: [],
+      payment: o.paidKobo
+        ? { gatewayRef: "52056237", channel: "card", amountKobo: o.paidKobo, verifiedAt: o.paidAt, rawEvent: admin ? {} : null }
+        : null,
+      claim: o.status === "DELIVERING" ? o.claim : null,
+      delivery: o.delivery ? { ...o.delivery, staffId: undefined } : null,
+      failure: o.failure,
+      sendFrom: null,
+      refund: null,
+      dispute: null,
+      evidence: [],
+      notes: o.notes ?? [],
+      audit: [],
       actions: { approve: admin && o.status === "FLAGGED_FOR_REVIEW", requeue: false, refund: false, dispute: false, note: true },
     })
     if (api === "/admin/queue" && m === "GET") return ok(res, 200, snapshot())
@@ -598,11 +853,24 @@ async function route(req, res, url) {
       if (qm[2] === "deliver") {
         if (!body.proofRef && !body.proofImageId) return fail(res, 409, "no_proof")
         if (body.unitsSent !== o.units) return fail(res, 409, "amount_mismatch", { units: o.units })
-        Object.assign(o, { status: "DELIVERED", delivery: { staffId: me.id, staffName: me.name, at: now, unitsSent: body.unitsSent, proofRef: body.proofRef, proofImageId: body.proofImageId } })
+        Object.assign(o, {
+          status: "DELIVERED",
+          delivery: {
+            staffId: me.id,
+            staffName: me.name,
+            at: now,
+            unitsSent: body.unitsSent,
+            proofRef: body.proofRef,
+            proofImageId: body.proofImageId,
+          },
+        })
       }
       if (qm[2] === "fail") {
         if (body.reason === "other" && !body.note) return fail(res, 409, "note_needed")
-        Object.assign(o, { status: "DELIVERY_FAILED", failure: { staffId: me.id, staffName: me.name, at: now, reason: body.reason, note: body.note ?? null } })
+        Object.assign(o, {
+          status: "DELIVERY_FAILED",
+          failure: { staffId: me.id, staffName: me.name, at: now, reason: body.reason, note: body.note ?? null },
+        })
         alert("order.delivery_failed", o, body.reason)
       }
       if (qm[2] !== "keep") o.events.push({ status: o.status, at: now })
@@ -610,7 +878,23 @@ async function route(req, res, url) {
     }
     if (api.startsWith("/admin/orders") && m === "GET" && (api === "/admin/orders" || api === "/admin/orders/")) {
       const list = [...orders.values()].filter((o) => admin || handled(o)).reverse()
-      return ok(res, 200, { orders: list.map((o) => ({ ref: o.ref, createdAt: o.createdAt, email: adminOut(o).email, username: o.username, packageName: o.packageName, units: o.units, totalKobo: o.totalKobo, status: o.status, paymentMethod: o.paymentMethod, operator: o.delivery?.staffName ?? o.claim?.staffName ?? null })), total: list.length, page: 1, pageCount: 1 })
+      return ok(res, 200, {
+        orders: list.map((o) => ({
+          ref: o.ref,
+          createdAt: o.createdAt,
+          email: adminOut(o).email,
+          username: o.username,
+          packageName: o.packageName,
+          units: o.units,
+          totalKobo: o.totalKobo,
+          status: o.status,
+          paymentMethod: o.paymentMethod,
+          operator: o.delivery?.staffName ?? o.claim?.staffName ?? null,
+        })),
+        total: list.length,
+        page: 1,
+        pageCount: 1,
+      })
     }
     let om2
     if ((om2 = api.match(/^\/admin\/orders\/([^/]+)(\/approve)?$/))) {
@@ -631,9 +915,12 @@ async function route(req, res, url) {
     if (api === "/admin/review" && m === "GET") {
       const held = [...orders.values()].filter((o) => o.status === "FLAGGED_FOR_REVIEW")
       const items = held.map((o) => ({
-        order: adminOut(o), heldAt: o.paidAt, reason: o.reviewReason,
+        order: adminOut(o),
+        heldAt: o.paidAt,
+        reason: o.reviewReason,
         detail: `Paid ₦${(o.paidKobo / 100).toLocaleString("en-NG")}: ₦${((o.totalKobo - o.paidKobo) / 100).toLocaleString("en-NG")} short of the ₦${(o.totalKobo / 100).toLocaleString("en-NG")} total.`,
-        history: { placed: 1, paid: 1, delivered: 0, refunded: 0, failed: 0, disputed: 0, firstSeen: o.createdAt }, matches: [],
+        history: { placed: 1, paid: 1, delivered: 0, refunded: 0, failed: 0, disputed: 0, firstSeen: o.createdAt },
+        matches: [],
       }))
       return ok(res, 200, { items, count: items.length })
     }
@@ -655,13 +942,23 @@ async function route(req, res, url) {
     const packageOut = (x) => ({ id: x.id, name: x.name, units: x.units, priceKobo: x.priceKobo, tag: x.tag, active: x.active !== false })
     const checkPackage = (input, partial) => {
       const fields = {}
-      const name = input.name === undefined ? undefined : String(input.name ?? "").trim().replace(/\s+/g, " ")
+      const name =
+        input.name === undefined
+          ? undefined
+          : String(input.name ?? "")
+              .trim()
+              .replace(/\s+/g, " ")
       if (!partial || name !== undefined) {
         if (!name) fields.name = "required"
         else if (name.length > 30) fields.name = "too_long"
       }
-      if ((!partial || input.units !== undefined) && !(Number.isInteger(input.units) && input.units >= 1 && input.units <= 10_000_000)) fields.units = input.units == null ? "required" : "out_of_range"
-      if ((!partial || input.priceKobo !== undefined) && !(Number.isInteger(input.priceKobo) && input.priceKobo >= 1 && input.priceKobo <= 100_000_000)) fields.priceKobo = input.priceKobo == null ? "required" : "out_of_range"
+      if ((!partial || input.units !== undefined) && !(Number.isInteger(input.units) && input.units >= 1 && input.units <= 10_000_000))
+        fields.units = input.units == null ? "required" : "out_of_range"
+      if (
+        (!partial || input.priceKobo !== undefined) &&
+        !(Number.isInteger(input.priceKobo) && input.priceKobo >= 1 && input.priceKobo <= 100_000_000)
+      )
+        fields.priceKobo = input.priceKobo == null ? "required" : "out_of_range"
       if (input.tag !== undefined && input.tag !== null && !["popular", "best-value"].includes(input.tag)) fields.tag = "invalid"
       return { fields, name }
     }
@@ -672,11 +969,23 @@ async function route(req, res, url) {
       const { fields, name } = checkPackage(body, false)
       if (Object.keys(fields).length) return fail(res, 422, "validation_failed", { fields })
       if (PACKAGES.some((x) => x.name.toLowerCase() === name.toLowerCase())) return fail(res, 409, "duplicate_name")
-      const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "package"
+      const base =
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "package"
       let newId = base
       for (let n = 2; PACKAGES.some((x) => x.id === newId); n++) newId = `${base}-${n}`
       takeTag(body.tag, newId)
-      const pkg = { id: newId, name, units: body.units, priceKobo: body.priceKobo, tag: body.tag ?? null, active: body.active ?? true, available: true }
+      const pkg = {
+        id: newId,
+        name,
+        units: body.units,
+        priceKobo: body.priceKobo,
+        tag: body.tag ?? null,
+        active: body.active ?? true,
+        available: true,
+      }
       PACKAGES.push(pkg)
       return ok(res, 201, packageOut(pkg))
     }
@@ -719,7 +1028,9 @@ async function route(req, res, url) {
         })
       }
       if (api === "/admin/reconciliation/runs" && m === "POST") {
-        recon.runs.unshift(reconRun(Date.now(), { trigger: "staff", staffName: me.name, matched: 3, flutterwave: { count: 3, totalKobo: 4500000 } }))
+        recon.runs.unshift(
+          reconRun(Date.now(), { trigger: "staff", staffName: me.name, matched: 3, flutterwave: { count: 3, totalKobo: 4500000 } })
+        )
         return ok(res, 202, recon.runs[0])
       }
       const rm = api.match(/^\/admin\/reconciliation\/items\/([^/]+)\/resolve$/)
@@ -736,10 +1047,15 @@ async function route(req, res, url) {
     if (api === "/admin/overview" && m === "GET") {
       const all = [...orders.values()]
       return ok(res, 200, {
-        today: { paidOrders: all.filter((o) => o.paidKobo).length, revenueKobo: all.reduce((n, o) => n + (o.paidKobo ?? 0), 0), medianDeliveryMinutes: null },
+        today: {
+          paidOrders: all.filter((o) => o.paidKobo).length,
+          revenueKobo: all.reduce((n, o) => n + (o.paidKobo ?? 0), 0),
+          medianDeliveryMinutes: null,
+        },
         inQueue: all.filter((o) => ["QUEUED", "DELIVERING"].includes(o.status)).length,
         needAttention: { flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").length, failed: 0, disputed: 0 },
-        float: [], recentActivity: [],
+        float: [],
+        recentActivity: [],
       })
     }
   }
@@ -749,7 +1065,13 @@ async function route(req, res, url) {
     const s = staffFrom(req)
     if (!s) return fail(res, 401, "unauthorized")
     if (s.member.role !== "admin") return fail(res, 403, "forbidden")
-    const list = [...staff.values()].map((x) => ({ ...staffOut(x), active: x.active, twoFactorSetUp: Boolean(x.totp), lastLoginAt: null, createdAt: iso(Date.now()) }))
+    const list = [...staff.values()].map((x) => ({
+      ...staffOut(x),
+      active: x.active,
+      twoFactorSetUp: Boolean(x.totp),
+      lastLoginAt: null,
+      createdAt: iso(Date.now()),
+    }))
     return ok(res, 200, { staff: list.sort((a, b) => a.name.localeCompare(b.name)) })
   }
   if (api === "/staff/invites" && m === "GET") {

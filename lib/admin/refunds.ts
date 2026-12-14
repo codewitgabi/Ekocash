@@ -33,7 +33,8 @@ export async function disputeCount(): Promise<number> {
   return res.ok ? res.data.counts.disputed : 0
 }
 
-export type EvidenceResult = { ok: true } | { ok: false; reason: "not_allowed" | "too_many_files" | "too_large" | "wrong_type" | "invalid" | "unavailable" }
+export type EvidenceResult =
+  { ok: true } | { ok: false; reason: "not_allowed" | "too_many_files" | "too_large" | "wrong_type" | "invalid" | "unavailable" }
 
 /** Attaches a dispute evidence file (screenshots already shrunk in the browser). */
 export async function addEvidence(ref: string, file: File, note: string | null): Promise<EvidenceResult> {
@@ -44,7 +45,8 @@ export async function addEvidence(ref: string, file: File, note: string | null):
   if (!res) return { ok: false, reason: "unavailable" }
   if (res.ok) return { ok: true }
   const error = ((await res.json().catch(() => null)) as { error?: string } | null)?.error
-  if (error === "not_allowed" || error === "too_many_files" || error === "too_large" || error === "wrong_type") return { ok: false, reason: error }
+  if (error === "not_allowed" || error === "too_many_files" || error === "too_large" || error === "wrong_type")
+    return { ok: false, reason: error }
   if (error === "not_found") return { ok: false, reason: "not_allowed" }
   return { ok: false, reason: error === "validation_failed" ? "invalid" : "unavailable" }
 }

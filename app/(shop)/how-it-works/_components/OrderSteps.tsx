@@ -13,7 +13,11 @@ const STEPS: { name: string; icon: LucideIcon; text: string }[] = [
 
 export function OrderSteps() {
   return (
-    <HowSection id="steps-title" title="From order to delivery" intro="Your order page shows these steps live, so you always know where things are.">
+    <HowSection
+      id="steps-title"
+      title="From order to delivery"
+      intro="Your order page shows these steps live, so you always know where things are."
+    >
       <ol className="flex flex-col">
         {STEPS.map(({ name, icon: Icon, text }, i) => (
           <li key={name} className="relative flex gap-5 pb-8 last:pb-0">

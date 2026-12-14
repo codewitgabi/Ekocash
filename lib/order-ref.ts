@@ -3,7 +3,9 @@ const ORDER_REF = /^EK-[A-HJ-NP-Z2-9]{6}$/
 
 /** "ek-7qx2mp " → "EK-7QX2MP". */
 export function normaliseOrderRef(value: unknown): string {
-  return String(value ?? "").trim().toUpperCase()
+  return String(value ?? "")
+    .trim()
+    .toUpperCase()
 }
 
 export function isOrderRef(value: string): boolean {

@@ -40,7 +40,11 @@ function format(kind: Kind, value: number, axis = false): string {
     case "minutes":
       return `${value} min`
     case "units":
-      return axis && value >= 1_000_000 ? `${Math.round(value / 100_000) / 10}m` : axis && value >= 1000 ? `${Math.round(value / 1000)}k` : formatUnits(value)
+      return axis && value >= 1_000_000
+        ? `${Math.round(value / 100_000) / 10}m`
+        : axis && value >= 1000
+          ? `${Math.round(value / 1000)}k`
+          : formatUnits(value)
     default:
       return formatUnits(value)
   }
@@ -60,7 +64,15 @@ function MetricChart({ metric, days }: { metric: Metric; days: DayRow[] }) {
   const common = (
     <>
       <CartesianGrid vertical={false} strokeWidth={1} />
-      <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={tick} interval="preserveStartEnd" minTickGap={16} />
+      <XAxis
+        dataKey="date"
+        tickLine={false}
+        axisLine={false}
+        tickMargin={8}
+        tickFormatter={tick}
+        interval="preserveStartEnd"
+        minTickGap={16}
+      />
       <YAxis
         tickLine={false}
         axisLine={false}
@@ -76,7 +88,9 @@ function MetricChart({ metric, days }: { metric: Metric; days: DayRow[] }) {
             hideIndicator
             labelFormatter={(_, payload) => dayLabel(String(payload?.[0]?.payload?.date ?? ""))}
             formatter={(value) => (
-              <span className="data font-medium text-foreground">{value === null || value === undefined ? "—" : format(metric.kind, Number(value))}</span>
+              <span className="data font-medium text-foreground">
+                {value === null || value === undefined ? "—" : format(metric.kind, Number(value))}
+              </span>
             )}
           />
         }
@@ -88,7 +102,9 @@ function MetricChart({ metric, days }: { metric: Metric; days: DayRow[] }) {
     <section aria-label={metric.title} className={cn("flex flex-col gap-2 rounded-lg border bg-card p-4", metric.wide && "md:col-span-2")}>
       <h3 className="text-sm font-semibold">{metric.title}</h3>
       {allNull ? (
-        <p className="flex aspect-[2/1] items-center justify-center text-center text-sm text-muted-foreground">{metric.empty ?? "Nothing in this range."}</p>
+        <p className="flex aspect-[2/1] items-center justify-center text-center text-sm text-muted-foreground">
+          {metric.empty ?? "Nothing in this range."}
+        </p>
       ) : (
         <ChartContainer config={config} className={cn("w-full", metric.wide ? "aspect-[2/1] md:aspect-[4/1]" : "aspect-[2/1]")}>
           {metric.form === "bar" ? (
@@ -99,12 +115,30 @@ function MetricChart({ metric, days }: { metric: Metric; days: DayRow[] }) {
           ) : metric.form === "line" ? (
             <LineChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
               {common}
-              <Line dataKey="value" type="linear" stroke="var(--color-value)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }} connectNulls={false} isAnimationActive={false} />
+              <Line
+                dataKey="value"
+                type="linear"
+                stroke="var(--color-value)"
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
             </LineChart>
           ) : (
             <AreaChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
               {common}
-              <Area dataKey="value" type="stepAfter" stroke="var(--color-value)" strokeWidth={2} fill="var(--color-value)" fillOpacity={0.1} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }} isAnimationActive={false} />
+              <Area
+                dataKey="value"
+                type="stepAfter"
+                stroke="var(--color-value)"
+                strokeWidth={2}
+                fill="var(--color-value)"
+                fillOpacity={0.1}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
+                isAnimationActive={false}
+              />
             </AreaChart>
           )}
         </ChartContainer>

@@ -63,7 +63,15 @@ export function AuditFilterForm({ filters, actors, actions }: Props) {
       </FilterField>
 
       <FilterField label="Order" htmlFor="audit-order">
-        <Input id="audit-order" name="order" defaultValue={filters.order} placeholder="EK-…" autoComplete="off" spellCheck={false} className="data h-9 w-36" />
+        <Input
+          id="audit-order"
+          name="order"
+          defaultValue={filters.order}
+          placeholder="EK-…"
+          autoComplete="off"
+          spellCheck={false}
+          className="h-9 w-36 data"
+        />
       </FilterField>
       <FilterField label="From" htmlFor="audit-from">
         <Input id="audit-from" name="from" type="date" defaultValue={filters.from} className="h-9 w-40" />

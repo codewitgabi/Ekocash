@@ -17,7 +17,9 @@ export type WatchState = { error: string | null; field?: "fields" | "reason"; do
 export async function watchOrBlock(ref: string, prev: WatchState, formData: FormData): Promise<WatchState> {
   await requireStaff(["admin"])
   const kind = formData.get("kind") === "block" ? "block" : "watch"
-  const reason = String(formData.get("reason") ?? "").trim().slice(0, REASON_MAX)
+  const reason = String(formData.get("reason") ?? "")
+    .trim()
+    .slice(0, REASON_MAX)
   // The backend uses the values on the order (email, phone, username and its IP); only the choices are sent.
   const fields: BlockField[] = BLOCK_FIELDS.map((f) => f.value).filter((field) => formData.get(field) === "on")
 
@@ -27,7 +29,10 @@ export async function watchOrBlock(ref: string, prev: WatchState, formData: Form
   const result = await watchOrBlockOrder(normaliseOrderRef(ref), fields, kind, reason)
   if (!result.ok) {
     return {
-      error: result.reason === "not_allowed" ? "This order can't be used for that now. Reload the page." : "That didn't go through. Try again in a moment.",
+      error:
+        result.reason === "not_allowed"
+          ? "This order can't be used for that now. Reload the page."
+          : "That didn't go through. Try again in a moment.",
       done: prev.done,
     }
   }

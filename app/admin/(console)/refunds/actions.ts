@@ -29,7 +29,9 @@ function done(prev: { done: number }, result: ActionResult) {
 /** Closes a pending refund that was made in the Flutterwave dashboard. */
 export async function recordRefundAction(ref: string, prev: RefundFormState, formData: FormData): Promise<RefundFormState> {
   await requireStaff(["admin"])
-  const gatewayRef = String(formData.get("gatewayRef") ?? "").trim().slice(0, 64)
+  const gatewayRef = String(formData.get("gatewayRef") ?? "")
+    .trim()
+    .slice(0, 64)
   if (!/^[A-Za-z0-9_-]{4,64}$/.test(gatewayRef)) {
     return { error: "Enter the refund ID from Flutterwave (letters, numbers, - and _).", field: "gatewayRef", done: prev.done }
   }
@@ -39,7 +41,9 @@ export async function recordRefundAction(ref: string, prev: RefundFormState, for
 export async function resolveDisputeAction(ref: string, prev: ConfirmActionState, formData: FormData): Promise<ConfirmActionState> {
   await requireStaff(["admin"])
   const result = String(formData.get("result") ?? "") as DisputeOutcome
-  const note = String(formData.get("reason") ?? "").trim().slice(0, 300)
+  const note = String(formData.get("reason") ?? "")
+    .trim()
+    .slice(0, 300)
   if (!OUTCOMES.includes(result)) return { error: "Choose how it ended.", done: prev.done }
   if (!note) return { error: "Say what you found, for the record.", done: prev.done }
   return done(prev, await closeDispute(normaliseOrderRef(ref), result, note))

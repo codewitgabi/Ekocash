@@ -15,9 +15,7 @@ export type CodeState = {
 export type SetupState = CodeState & { backupCodes: string[] | null }
 
 type Failure =
-  | { reason: "expired" | "unavailable" }
-  | { reason: "wrong"; attemptsLeft: number }
-  | { reason: "locked"; retryInMinutes: number }
+  { reason: "expired" | "unavailable" } | { reason: "wrong"; attemptsLeft: number } | { reason: "locked"; retryInMinutes: number }
 
 function failureMessage(result: Failure): string {
   switch (result.reason) {

@@ -22,7 +22,8 @@ function guidance(item: ReconItem): string {
   if (item.kind === "missing_here") {
     if (item.action === "recorded")
       return "The check recorded this payment and the order moved on. Find out why Flutterwave's webhook didn't reach us (its webhook settings and delivery logs), then resolve this."
-    if (item.action === "held") return "The check recorded this payment and held the order in risk review. Decide it there, then resolve this."
+    if (item.action === "held")
+      return "The check recorded this payment and held the order in risk review. Decide it there, then resolve this."
     return "No order matches this payment. If it's ours, refund it from the Flutterwave dashboard, then resolve this."
   }
   if (item.kind === "amount_mismatch")
@@ -86,7 +87,11 @@ export function ReconItemCard({ item }: { item: ReconItem }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
         <Fact label="Flutterwave">{flutterwave}</Fact>
         <Fact label="Recorded here">
-          {item.ourKobo === null ? <span className="text-muted-foreground">Nothing</span> : <span className="data">{formatKobo(item.ourKobo)}</span>}
+          {item.ourKobo === null ? (
+            <span className="text-muted-foreground">Nothing</span>
+          ) : (
+            <span className="data">{formatKobo(item.ourKobo)}</span>
+          )}
         </Fact>
         <Fact label="Transaction ref">
           <span className="data">{item.txRef}</span>

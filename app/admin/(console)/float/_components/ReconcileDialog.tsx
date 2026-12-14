@@ -5,7 +5,16 @@ import { useState } from "react"
 import { FormMessage } from "@/components/common/FormMessage"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -50,9 +59,8 @@ export function ReconcileDialog({ account }: { account: FloatAccountView }) {
           {account.deliveringCount > 0 && (
             <Alert>
               <AlertDescription>
-                {account.deliveringCount === 1 ? "1 order is" : `${account.deliveringCount} orders are`} being delivered from this
-                account. If any were already sent in the game, the balance there will be lower. Best to count once they&apos;re
-                marked delivered.
+                {account.deliveringCount === 1 ? "1 order is" : `${account.deliveringCount} orders are`} being delivered from this account.
+                If any were already sent in the game, the balance there will be lower. Best to count once they&apos;re marked delivered.
               </AlertDescription>
             </Alert>
           )}
@@ -86,7 +94,14 @@ export function ReconcileDialog({ account }: { account: FloatAccountView }) {
           {difference !== null && difference !== 0 && (
             <Field data-invalid={state.field === "reason" || undefined}>
               <FieldLabel htmlFor={`${id}-reason`}>Why is it different?</FieldLabel>
-              <Textarea id={`${id}-reason`} name="reason" rows={3} maxLength={FLOAT_NOTE_MAX} defaultValue={state.values?.reason} {...fieldProps("reason")} />
+              <Textarea
+                id={`${id}-reason`}
+                name="reason"
+                rows={3}
+                maxLength={FLOAT_NOTE_MAX}
+                defaultValue={state.values?.reason}
+                {...fieldProps("reason")}
+              />
             </Field>
           )}
 

@@ -25,23 +25,23 @@ import { closeShop, type CloseShopState } from "../actions"
 /** Close the shop: when it reopens, and whether orders queue or stop meanwhile. */
 export function CloseShopDialog() {
   const [open, setOpen] = useState(false)
-  const [state, action, pending] = useActionState(async (prev: CloseShopState, formData: FormData) => {
-    const result = await closeShop(prev, formData)
-    if (!result.error) {
-      setOpen(false)
-      toast.add({ title: "The shop is closed" })
-    }
-    return result
-  }, { error: null })
+  const [state, action, pending] = useActionState(
+    async (prev: CloseShopState, formData: FormData) => {
+      const result = await closeShop(prev, formData)
+      if (!result.error) {
+        setOpen(false)
+        toast.add({ title: "The shop is closed" })
+      }
+      return result
+    },
+    { error: null }
+  )
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" className="w-full sm:w-auto" />}>Close the shop</DialogTrigger>
       <DialogContent>
-        <form
-          action={action}
-          className="flex flex-col gap-5"
-        >
+        <form action={action} className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle>Close the shop</DialogTitle>
             <DialogDescription>Customers see a notice until you reopen. You can reopen any time.</DialogDescription>

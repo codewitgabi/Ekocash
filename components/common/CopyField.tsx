@@ -38,7 +38,7 @@ export function CopyField({
     <div className={cn("flex items-center justify-between gap-3", className)}>
       <div className="min-w-0">
         <span className="block text-sm text-muted-foreground">{label}</span>
-        <span className={cn("data block [overflow-wrap:anywhere]", valueClassName)}>{value}</span>
+        <span className={cn("block data [overflow-wrap:anywhere]", valueClassName)}>{value}</span>
       </div>
       <Button type="button" variant="outline" onClick={copy} className="h-11 shrink-0 rounded-full px-4">
         {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}

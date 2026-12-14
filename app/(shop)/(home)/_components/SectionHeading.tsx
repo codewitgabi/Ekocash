@@ -37,9 +37,7 @@ export function SectionHeading({
       >
         {title}
       </h2>
-      {children ? (
-        <p className="max-w-xl text-lg text-pretty text-muted-foreground">{children}</p>
-      ) : null}
+      {children ? <p className="max-w-xl text-lg text-pretty text-muted-foreground">{children}</p> : null}
     </div>
   )
 }

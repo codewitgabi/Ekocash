@@ -53,11 +53,17 @@ export function ReviewCard({ item, now }: { item: ReviewItem; now: number }) {
         <dl className="flex flex-col gap-1">
           <dt className="text-xs text-muted-foreground">Order</dt>
           <dd>
-            <span className="data font-medium">{formatUnits(order.units)}</span> to <span className="data font-medium">{order.username}</span>
+            <span className="data font-medium">{formatUnits(order.units)}</span> to{" "}
+            <span className="data font-medium">{order.username}</span>
           </dd>
           <dd className="text-muted-foreground">
             Paid <span className="data">{formatKobo(paidKobo)}</span>
-            {paidKobo !== order.totalKobo && <> of <span className="data">{formatKobo(order.totalKobo)}</span></>}
+            {paidKobo !== order.totalKobo && (
+              <>
+                {" "}
+                of <span className="data">{formatKobo(order.totalKobo)}</span>
+              </>
+            )}
             {order.payment && <> · {order.payment.channel.replace("_", " ")}</>}
           </dd>
         </dl>

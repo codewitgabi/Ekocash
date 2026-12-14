@@ -5,7 +5,16 @@ import { UserPlusIcon } from "lucide-react"
 
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -72,7 +81,14 @@ function InviteForm() {
 
       <Field data-invalid={state.field === "name" || undefined}>
         <FieldLabel htmlFor="invite-name">Name</FieldLabel>
-        <Input id="invite-name" name="name" maxLength={60} autoComplete="off" aria-invalid={state.field === "name" || undefined} aria-describedby={state.field === "name" ? "invite-name-error" : undefined} />
+        <Input
+          id="invite-name"
+          name="name"
+          maxLength={60}
+          autoComplete="off"
+          aria-invalid={state.field === "name" || undefined}
+          aria-describedby={state.field === "name" ? "invite-name-error" : undefined}
+        />
         {errorFor("name") && <FieldError id="invite-name-error">{errorFor("name")}</FieldError>}
       </Field>
 
@@ -94,7 +110,13 @@ function InviteForm() {
 
       <Field data-invalid={state.field === "role" || undefined}>
         <FieldLabel htmlFor="invite-role">Role</FieldLabel>
-        <NativeSelect id="invite-role" name="role" value={role} onChange={(e) => setRole(e.target.value as typeof role)} aria-describedby="invite-role-hint">
+        <NativeSelect
+          id="invite-role"
+          name="role"
+          value={role}
+          onChange={(e) => setRole(e.target.value as typeof role)}
+          aria-describedby="invite-role-hint"
+        >
           <NativeSelectOption value="operator">Operator</NativeSelectOption>
           <NativeSelectOption value="reporting">Reporting</NativeSelectOption>
           <NativeSelectOption value="admin">Admin</NativeSelectOption>

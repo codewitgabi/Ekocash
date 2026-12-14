@@ -30,8 +30,8 @@ export function CancelOrder({ orderRef }: { orderRef: string }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
           <AlertDialogDescription>
-            You haven&apos;t paid yet, so nothing is charged. If you&apos;ve already sent a bank transfer, don&apos;t
-            cancel: wait for it to confirm instead.
+            You haven&apos;t paid yet, so nothing is charged. If you&apos;ve already sent a bank transfer, don&apos;t cancel: wait for it to
+            confirm instead.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
@@ -41,12 +41,16 @@ export function CancelOrder({ orderRef }: { orderRef: string }) {
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>Keep order</AlertDialogCancel>
-          <Button variant="destructive" loading={pending} onClick={() =>
+          <Button
+            variant="destructive"
+            loading={pending}
+            onClick={() =>
               startTransition(async () => {
                 const result = await cancelOrder(orderRef)
                 setError(result.error)
               })
-            }>
+            }
+          >
             Cancel order
           </Button>
         </AlertDialogFooter>

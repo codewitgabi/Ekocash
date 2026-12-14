@@ -87,7 +87,7 @@ export function QueueTabs({ snapshot, now, staffId, pending, onClaim }: Props) {
 }
 
 function Count({ n }: { n: number }) {
-  return <span className="data ml-1 text-xs text-muted-foreground">{n}</span>
+  return <span className="ml-1 text-xs data text-muted-foreground">{n}</span>
 }
 
 function OrderList({
@@ -127,7 +127,7 @@ function Waited({ paidAt, now, done }: { paidAt: number; now: number; done: numb
   return (
     <span
       className={cn(
-        "data w-14 shrink-0 text-sm tabular-nums",
+        "w-14 shrink-0 text-sm data tabular-nums",
         !done && minutes >= SLA_LATE_MINUTES && "font-semibold text-destructive",
         !done && minutes >= SLA_WARN_MINUTES && minutes < SLA_LATE_MINUTES && "text-warning",
         done && "text-muted-foreground"
@@ -145,7 +145,7 @@ function QueueRow({ order, now, children }: { order: QueueOrder; now: number; ch
       <Waited paidAt={order.paidAt} now={now} done={order.finishedAt} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="data truncate font-medium">{order.username}</span>
+          <span className="truncate data font-medium">{order.username}</span>
           {order.firstOrder && <Badge variant="secondary">First order</Badge>}
           {order.status === "DELIVERING" && <Badge>Delivering</Badge>}
         </div>
@@ -159,7 +159,9 @@ function QueueRow({ order, now, children }: { order: QueueOrder; now: number; ch
 }
 
 function FinishedLabel({ order }: { order: QueueOrder }) {
-  if (order.status === "DELIVERED") return <span className="text-xs text-success">Delivered {order.finishedAt && formatTime(order.finishedAt)}</span>
-  if (order.status === "DELIVERY_FAILED") return <span className="text-xs text-destructive">Failed {order.finishedAt && formatTime(order.finishedAt)}</span>
+  if (order.status === "DELIVERED")
+    return <span className="text-xs text-success">Delivered {order.finishedAt && formatTime(order.finishedAt)}</span>
+  if (order.status === "DELIVERY_FAILED")
+    return <span className="text-xs text-destructive">Failed {order.finishedAt && formatTime(order.finishedAt)}</span>
   return <span className="text-xs text-muted-foreground">In progress</span>
 }

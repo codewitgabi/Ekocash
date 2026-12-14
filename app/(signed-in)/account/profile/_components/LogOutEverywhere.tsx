@@ -22,13 +22,14 @@ export function LogOutEverywhere() {
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="outline" className="h-11 rounded-full px-5" />}>Log out of all devices</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="outline" className="h-11 rounded-full px-5" />}>
+        Log out of all devices
+      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Log out everywhere?</AlertDialogTitle>
           <AlertDialogDescription>
-            You&apos;ll be signed out on every phone and computer, including this one. Sign in again with a code sent to your
-            email.
+            You&apos;ll be signed out on every phone and computer, including this one. Sign in again with a code sent to your email.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

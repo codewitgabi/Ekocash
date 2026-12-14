@@ -17,7 +17,10 @@ export type FloatFormState = {
 
 const UNAVAILABLE = "That didn't go through. Try again in a moment."
 
-const text = (formData: FormData, name: string, max: number) => String(formData.get(name) ?? "").trim().slice(0, max)
+const text = (formData: FormData, name: string, max: number) =>
+  String(formData.get(name) ?? "")
+    .trim()
+    .slice(0, max)
 
 /** "25,000" → 25000. null if it isn't a whole number. */
 function units(formData: FormData, name: string): number | null {
@@ -52,7 +55,8 @@ export async function topUp(prev: FloatFormState, formData: FormData): Promise<F
   const reference = text(formData, "reference", FLOAT_REF_MAX)
 
   if (amount === null || amount <= 0) return fail(prev, formData, "Enter how much Game Naira arrived, in whole numbers.", "units")
-  if (amount > FLOAT_UNITS_MAX) return fail(prev, formData, `That's more than ${formatUnits(FLOAT_UNITS_MAX)}. Check for an extra zero.`, "units")
+  if (amount > FLOAT_UNITS_MAX)
+    return fail(prev, formData, `That's more than ${formatUnits(FLOAT_UNITS_MAX)}. Check for an extra zero.`, "units")
   if (!TOPUP_SOURCES.some((s) => s.value === source)) return fail(prev, formData, "Choose where it came from.", "source")
   if (!reference) return fail(prev, formData, "Add a reference, like the seller's receipt or transfer ID.", "reference")
   const costRaw = String(formData.get("cost") ?? "").replace(/[₦,\s]/g, "")
@@ -77,7 +81,8 @@ export async function reconcileAccount(prev: FloatFormState, formData: FormData)
   const reason = text(formData, "reason", FLOAT_NOTE_MAX)
 
   if (counted === null) return fail(prev, formData, "Enter the balance the game shows, in whole numbers.", "counted")
-  if (counted > FLOAT_UNITS_MAX) return fail(prev, formData, `That's more than ${formatUnits(FLOAT_UNITS_MAX)}. Check for an extra zero.`, "counted")
+  if (counted > FLOAT_UNITS_MAX)
+    return fail(prev, formData, `That's more than ${formatUnits(FLOAT_UNITS_MAX)}. Check for an extra zero.`, "counted")
 
   switch (await reconcile(String(formData.get("account") ?? ""), counted, expected, reason)) {
     case "ok":
@@ -86,7 +91,11 @@ export async function reconcileAccount(prev: FloatFormState, formData: FormData)
       return fail(prev, formData, "That account doesn't exist any more. Reload the page.")
     case "changed":
       refresh()
-      return fail(prev, formData, "The balance changed while you were counting (an order was delivered or a top-up recorded). Check the game again.")
+      return fail(
+        prev,
+        formData,
+        "The balance changed while you were counting (an order was delivered or a top-up recorded). Check the game again."
+      )
     case "reason_needed":
       return fail(prev, formData, "Explain the difference before adjusting.", "reason")
     case "unavailable":

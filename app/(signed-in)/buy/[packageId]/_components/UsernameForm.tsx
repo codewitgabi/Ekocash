@@ -26,8 +26,7 @@ export function UsernameForm({ packageId, email, defaultUsername, defaultPhone, 
   const [username, setUsername] = React.useState(defaultUsername)
   const [repeat, setRepeat] = React.useState(defaultUsername)
   const { errors } = state
-  const invalid = (field: DetailsField) =>
-    errors[field] ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` } : {}
+  const invalid = (field: DetailsField) => (errors[field] ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` } : {})
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,7 +46,13 @@ export function UsernameForm({ packageId, email, defaultUsername, defaultPhone, 
 
         <Field data-invalid={!!errors.username || undefined}>
           <FieldLabel htmlFor="username">Your in-game username</FieldLabel>
-          <UsernameInput id="username" name="username" value={username} onChange={(e) => setUsername(e.target.value)} {...invalid("username")} />
+          <UsernameInput
+            id="username"
+            name="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            {...invalid("username")}
+          />
           {errors.username ? (
             <FieldError id="username-error">{errors.username}</FieldError>
           ) : (

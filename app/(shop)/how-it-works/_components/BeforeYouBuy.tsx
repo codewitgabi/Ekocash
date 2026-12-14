@@ -22,9 +22,7 @@ export function BeforeYouBuy({ gameName }: { gameName: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-6 rounded-2xl bg-muted px-5 py-4 text-sm">
-        We never need your game password. Anyone asking for it is not us.
-      </p>
+      <p className="mt-6 rounded-2xl bg-muted px-5 py-4 text-sm">We never need your game password. Anyone asking for it is not us.</p>
     </HowSection>
   )
 }

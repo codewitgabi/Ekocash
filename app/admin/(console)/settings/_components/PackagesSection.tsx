@@ -51,9 +51,9 @@ export function PackagesSection({ packages }: { packages: StoredPackage[] }) {
                     {!pkg.active && <Badge variant="outline">Hidden</Badge>}
                   </div>
                 </TableCell>
-                <TableCell className="data text-right">{formatUnits(pkg.units)}</TableCell>
-                <TableCell className="data text-right">{formatKobo(pkg.priceKobo)}</TableCell>
-                <TableCell className="data text-right text-muted-foreground">{formatKobo(koboPerThousand(pkg))}</TableCell>
+                <TableCell className="text-right data">{formatUnits(pkg.units)}</TableCell>
+                <TableCell className="text-right data">{formatKobo(pkg.priceKobo)}</TableCell>
+                <TableCell className="text-right data text-muted-foreground">{formatKobo(koboPerThousand(pkg))}</TableCell>
                 <TableCell className="text-right">
                   <PackageDialog pkg={pkg} />
                 </TableCell>

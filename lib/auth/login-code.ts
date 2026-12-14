@@ -44,18 +44,19 @@ export async function sendLoginCode(email: string, next: string | null, turnstil
 }
 
 export type ResendResult =
-  | { ok: true; resendAt: number; serverNow: number }
-  | Exclude<SendResult, { ok: true }>
-  | { ok: false; reason: "no_login" }
+  { ok: true; resendAt: number; serverNow: number } | Exclude<SendResult, { ok: true }> | { ok: false; reason: "no_login" }
 
 export async function resendLoginCode(turnstileToken: string | null): Promise<ResendResult> {
   const pending = await getPendingLogin()
   if (!pending) return { ok: false, reason: "no_login" }
-  const res = await backend<{ resendAt: string; serverNow: string }>(`/auth/customer/login-codes/${encodeURIComponent(pending.loginId)}/resend`, {
-    method: "POST",
-    timeoutMs: EMAIL_TIMEOUT_MS,
-    body: turnstileToken ? { turnstileToken } : {},
-  })
+  const res = await backend<{ resendAt: string; serverNow: string }>(
+    `/auth/customer/login-codes/${encodeURIComponent(pending.loginId)}/resend`,
+    {
+      method: "POST",
+      timeoutMs: EMAIL_TIMEOUT_MS,
+      body: turnstileToken ? { turnstileToken } : {},
+    }
+  )
   if (res.ok) return { ok: true, resendAt: toMs(res.data.resendAt)!, serverNow: toMs(res.data.serverNow)! }
   if (res.error === "not_found") return { ok: false, reason: "no_login" }
   return sendFailure(res)

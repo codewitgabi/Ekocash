@@ -15,7 +15,10 @@ export function QuickLinks({ supportEmail }: { supportEmail: string }) {
         <ul className="divide-y">
           {LINKS.map(({ href, label }) => (
             <li key={href}>
-              <Link href={href} className="flex min-h-14 items-center justify-between px-5 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
+              <Link
+                href={href}
+                className="flex min-h-14 items-center justify-between px-5 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
                 {label}
                 <ChevronRightIcon aria-hidden="true" className="size-5 text-muted-foreground" />
               </Link>

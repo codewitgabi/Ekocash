@@ -3,7 +3,14 @@
 import { refresh } from "next/cache"
 
 import { requireStaff } from "@/lib/admin/session"
-import { movePackage, saveContent as putContent, saveLimits as putLimits, saveOperations as putOperations, savePackage, type SaveResult } from "@/lib/admin/settings"
+import {
+  movePackage,
+  saveContent as putContent,
+  saveLimits as putLimits,
+  saveOperations as putOperations,
+  savePackage,
+  type SaveResult,
+} from "@/lib/admin/settings"
 import { formatKobo, formatUnits } from "@/lib/money"
 import type { PackageTag } from "@/lib/packages"
 import type { OrderLimits } from "@/lib/settings"
@@ -167,7 +174,10 @@ export async function saveLimits(prev: SettingsState, formData: FormData) {
     const maxOrders = whole(formData, "velocityOrders", "number of orders", 1000, true)
     const perHours = whole(formData, "velocityHours", "number of hours", 168, true)
     if ((maxOrders === null) !== (perHours === null)) {
-      throw new Invalid("Fill in both the number of orders and the hours, or leave both blank.", maxOrders === null ? "velocityOrders" : "velocityHours")
+      throw new Invalid(
+        "Fill in both the number of orders and the hours, or leave both blank.",
+        maxOrders === null ? "velocityOrders" : "velocityHours"
+      )
     }
     const limits: OrderLimits = {
       firstOrderMaxKobo: naira(formData, "firstOrderMax", "first-order cap", true),
@@ -209,9 +219,11 @@ export async function saveOperations(prev: SettingsState, formData: FormData) {
 export async function saveContent(prev: SettingsState, formData: FormData) {
   return save(prev, async () => {
     const supportEmail = text(formData, "supportEmail", "support email", 120)
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) throw new Invalid("Enter a valid support email, like help@example.com.", "supportEmail")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail))
+      throw new Invalid("Enter a valid support email, like help@example.com.", "supportEmail")
     const cacNo = text(formData, "cacNo", "CAC number", 20).toUpperCase()
-    if (!/^(RC|BN|IT)?\s?\d{4,10}$/.test(cacNo)) throw new Invalid("Enter the CAC number as it appears on the certificate, like RC 1234567.", "cacNo")
+    if (!/^(RC|BN|IT)?\s?\d{4,10}$/.test(cacNo))
+      throw new Invalid("Enter the CAC number as it appears on the certificate, like RC 1234567.", "cacNo")
     const notice = text(formData, "notice", "banner message", 160, true)
     await sent(
       putContent({

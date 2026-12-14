@@ -20,7 +20,9 @@ const REOPENS_MAX = 60
 /** Admin only. Closes the shop until reopened; ordering either queues or stops. The backend records it. */
 export async function closeShop(_prev: CloseShopState, formData: FormData): Promise<CloseShopState> {
   await requireStaff(["admin"])
-  const reopensLabel = String(formData.get("reopens") ?? "").trim().replace(/\s+/g, " ")
+  const reopensLabel = String(formData.get("reopens") ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
   const ordering = formData.get("ordering") === "block" ? "block" : "queue"
 
   if (!reopensLabel) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens", ordering }
@@ -31,7 +33,8 @@ export async function closeShop(_prev: CloseShopState, formData: FormData): Prom
   const result = await postClose({ reopensLabel, ordering })
   if (!result.ok) {
     const label = result.reason === "invalid" ? result.fields.reopensLabel : undefined
-    if (label === "too_long") return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
+    if (label === "too_long")
+      return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
     if (label) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens", reopens: reopensLabel, ordering }
     return { error: "The shop wasn't closed. Try again in a moment.", reopens: reopensLabel, ordering }
   }
@@ -55,7 +58,10 @@ export async function sendTestAlert(): Promise<TestAlertResult> {
   const result = await sendTestPush()
   if (result.ok) {
     return result.devices > 0
-      ? { ok: true, message: `Test sent to ${result.devices === 1 ? "your device" : `your ${result.devices} devices`}. It should arrive in a few seconds.` }
+      ? {
+          ok: true,
+          message: `Test sent to ${result.devices === 1 ? "your device" : `your ${result.devices} devices`}. It should arrive in a few seconds.`,
+        }
       : { ok: false, message: "No devices have notifications turned on yet." }
   }
   const messages = {

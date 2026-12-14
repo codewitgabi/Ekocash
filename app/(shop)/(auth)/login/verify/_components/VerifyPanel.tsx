@@ -15,7 +15,7 @@ export async function VerifyPanel() {
   return (
     <div className="flex flex-col gap-6">
       <p className="-mt-4 text-lg text-pretty text-muted-foreground">
-        We sent a 6-digit code to <span className="data text-foreground [overflow-wrap:anywhere]">{email}</span>.{" "}
+        We sent a 6-digit code to <span className="data [overflow-wrap:anywhere] text-foreground">{email}</span>.{" "}
         <Link href="/login" className="text-link underline underline-offset-4">
           Change email
         </Link>

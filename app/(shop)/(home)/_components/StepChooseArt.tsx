@@ -22,17 +22,12 @@ export function StepChooseArt() {
                 "-translate-y-1 border-primary-edge bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_rgb(193_95_60/0.7)]"
             )}
           >
-            <span className="text-[0.65rem] font-medium tracking-wide uppercase opacity-70">
-              {chip.name}
-            </span>
-            <span className="data text-xl">{chip.units}</span>
+            <span className="text-[0.65rem] font-medium tracking-wide uppercase opacity-70">{chip.name}</span>
+            <span className="text-xl data">{chip.units}</span>
           </div>
         ))}
       </div>
-      <span
-        data-art-item
-        className="rounded-full bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs"
-      >
+      <span data-art-item className="rounded-full bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
         25,000 Game Naira selected
       </span>
     </div>

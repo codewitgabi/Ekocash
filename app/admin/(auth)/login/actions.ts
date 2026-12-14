@@ -31,8 +31,8 @@ export async function staffLogin(prev: StaffLoginState, formData: FormData): Pro
         : result.reason === "bot_check"
           ? "We couldn't complete the security check. Wait for it to finish, then press Continue."
           : result.reason === "unavailable"
-          ? "We couldn't sign you in just now. Try again in a minute."
-          : "That email and password don't match a staff account."
+            ? "We couldn't sign you in just now. Try again in a minute."
+            : "That email and password don't match a staff account."
     )
   }
 

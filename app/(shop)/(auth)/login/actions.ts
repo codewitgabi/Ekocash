@@ -16,7 +16,9 @@ const EMAIL_ERROR = "Enter a valid email address, like you@example.com."
 
 /** Checks the email, then asks the backend to send a code (it also checks the security check). */
 export async function requestLoginCode(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase()
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase()
   if (!isEmail(email)) return { email, field: "email", error: EMAIL_ERROR }
 
   const token = formData.get("cf-turnstile-response")

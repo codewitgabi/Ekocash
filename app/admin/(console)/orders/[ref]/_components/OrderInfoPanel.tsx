@@ -13,7 +13,7 @@ export function OrderInfoPanel({ order }: { order: Order }) {
           <span className="data">{formatUnits(order.units)}</span>
         </DetailRow>
         <DetailRow label="Username">
-          <span className="data text-base font-medium">{order.username}</span>
+          <span className="text-base data font-medium">{order.username}</span>
         </DetailRow>
         <DetailRow label="Price">
           <span className="data">{formatKobo(order.priceKobo)}</span>

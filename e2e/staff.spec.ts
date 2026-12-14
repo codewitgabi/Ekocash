@@ -113,11 +113,11 @@ test("an admin is told when an operator can't deliver, and the alert opens the o
   const dialog = op.getByRole("dialog").filter({ hasText: "Mark delivery failed" })
   await dialog.getByLabel("What went wrong?").selectOption("username_not_found")
   await dialog.getByRole("button", { name: "Mark failed" }).click()
-  await expect(op.getByText("Marked failed")).toBeVisible()
-  await operator.close()
 
+  // The alert stays up for 15 seconds, so look for it before anything slower.
   const alert = page.locator("[data-slot=toast]").filter({ hasText: "Delivery failed" })
   await expect(alert).toContainText(`${ref} · username not found`)
   await alert.locator("[data-slot=toast-action]", { hasText: "Open" }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/orders/${ref}$`))
+  await operator.close()
 })

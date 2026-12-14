@@ -21,9 +21,7 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
   const filters = parseOrderFilters(await searchParams)
   const admin = staff.role === "admin"
   const { orders, total, page, pageCount } = await getOrderPage(filters)
-  const operators = admin
-    ? (await listStaff()).filter((s) => s.role !== "reporting").map((s) => ({ id: s.id, name: s.name }))
-    : []
+  const operators = admin ? (await listStaff()).filter((s) => s.role !== "reporting").map((s) => ({ id: s.id, name: s.name })) : []
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
@@ -34,7 +32,10 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
           admin &&
           total > 0 && (
             // A plain link: the browser downloads the file.
-            <a href={`/admin/orders/export${filterQuery({ ...filters, page: 1 })}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <a
+              href={`/admin/orders/export${filterQuery({ ...filters, page: 1 })}`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
               <DownloadIcon data-icon="inline-start" />
               Export CSV
             </a>

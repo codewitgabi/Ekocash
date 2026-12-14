@@ -139,7 +139,12 @@ export function describeAlert(alert: StaffAlert): AlertText | null {
     case "reconciliation.attention": {
       const r = alert.reconciliation
       if (alert.reason === "failed") {
-        return { title: "Last night's reconciliation didn't run", body: r?.error ?? "Run it again from the reconciliation page", href: "/admin/reconciliation", tone: "warning" }
+        return {
+          title: "Last night's reconciliation didn't run",
+          body: r?.error ?? "Run it again from the reconciliation page",
+          href: "/admin/reconciliation",
+          tone: "warning",
+        }
       }
       if (!r) break
       const parts = [

@@ -19,9 +19,8 @@ export default async function TermsPage() {
       title: "Who we are",
       body: (
         <p>
-          {brandName} is operated by {registeredName}, a company registered in Nigeria (RC {cacNo}). In these terms,
-          &ldquo;we&rdquo; and &ldquo;us&rdquo; mean {registeredName}, and &ldquo;you&rdquo; means the person using{" "}
-          {brandName}.
+          {brandName} is operated by {registeredName}, a company registered in Nigeria (RC {cacNo}). In these terms, &ldquo;we&rdquo; and
+          &ldquo;us&rdquo; mean {registeredName}, and &ldquo;you&rdquo; means the person using {brandName}.
         </p>
       ),
     },
@@ -30,8 +29,8 @@ export default async function TermsPage() {
       title: "Who can use this service",
       body: (
         <p>
-          You must be 18 or older to buy from us. By placing an order you confirm that you are, and that you&apos;re
-          buying for a {gameName} account you own or have permission to top up.
+          You must be 18 or older to buy from us. By placing an order you confirm that you are, and that you&apos;re buying for a {gameName}{" "}
+          account you own or have permission to top up.
         </p>
       ),
     },
@@ -40,9 +39,8 @@ export default async function TermsPage() {
       title: "We are independent",
       body: (
         <p>
-          {brandName} is an independent service. We are not affiliated with, endorsed by or operated by {gameName} or
-          Vatar Inc. {gameName} and its names and marks belong to their owners. See our{" "}
-          <Link href="/legal/disclaimer">disclaimer</Link>.
+          {brandName} is an independent service. We are not affiliated with, endorsed by or operated by {gameName} or Vatar Inc. {gameName}{" "}
+          and its names and marks belong to their owners. See our <Link href="/legal/disclaimer">disclaimer</Link>.
         </p>
       ),
     },
@@ -52,14 +50,13 @@ export default async function TermsPage() {
       body: (
         <>
           <p>
-            Each package shows its price in naira and the amount of Game Naira you get. Prices are set by us and can change,
-            but the price shown when you place an order is the price you pay for that order.
+            Each package shows its price in naira and the amount of Game Naira you get. Prices are set by us and can change, but the price
+            shown when you place an order is the price you pay for that order.
           </p>
           <p>
-            You have 30 minutes to pay after placing an order. Payments are processed by Flutterwave by card, USSD or bank
-            transfer. An order counts as paid only when Flutterwave confirms the payment to us; screenshots and receipts
-            are not proof of payment. If you pay less or more than the order total, or pay after the order expires, we
-            review the order before delivering or refunding.
+            You have 30 minutes to pay after placing an order. Payments are processed by Flutterwave by card, USSD or bank transfer. An
+            order counts as paid only when Flutterwave confirms the payment to us; screenshots and receipts are not proof of payment. If you
+            pay less or more than the order total, or pay after the order expires, we review the order before delivering or refunding.
           </p>
           <p>We may refuse or cancel an order, for example if we suspect fraud. If you&apos;ve paid, we refund you in full.</p>
         </>
@@ -70,9 +67,8 @@ export default async function TermsPage() {
       title: "Delivery",
       body: (
         <p>
-          A member of our team sends the Game Naira to the in-game username on your order during our delivery hours. We
-          aim to deliver quickly, but times are estimates, not guarantees. Your order page shows each step, and we email
-          you when it&apos;s delivered.
+          A member of our team sends the Game Naira to the in-game username on your order during our delivery hours. We aim to deliver
+          quickly, but times are estimates, not guarantees. Your order page shows each step, and we email you when it&apos;s delivered.
         </p>
       ),
     },
@@ -81,9 +77,9 @@ export default async function TermsPage() {
       title: "Your username is your responsibility",
       body: (
         <p>
-          We deliver to the username exactly as you typed and confirmed it. Game Naira sent in the game can&apos;t be
-          recalled. If you give us the wrong username, we aren&apos;t responsible for a delivery to that username and
-          can&apos;t refund it. If you notice a mistake before we deliver, contact support straight away.
+          We deliver to the username exactly as you typed and confirmed it. Game Naira sent in the game can&apos;t be recalled. If you give
+          us the wrong username, we aren&apos;t responsible for a delivery to that username and can&apos;t refund it. If you notice a
+          mistake before we deliver, contact support straight away.
         </p>
       ),
     },
@@ -115,8 +111,8 @@ export default async function TermsPage() {
       title: "Suspending accounts",
       body: (
         <p>
-          We may suspend or close your account, or refuse orders, if you break these terms or we reasonably suspect fraud
-          or misuse. Where the law allows, we may share information with Flutterwave, banks or the authorities.
+          We may suspend or close your account, or refuse orders, if you break these terms or we reasonably suspect fraud or misuse. Where
+          the law allows, we may share information with Flutterwave, banks or the authorities.
         </p>
       ),
     },
@@ -126,12 +122,12 @@ export default async function TermsPage() {
       body: (
         <>
           <p>
-            We are responsible for delivering what you paid for. If we don&apos;t, we refund the amount you paid for that
-            order. To the extent the law allows, that refund is the limit of our liability for an order.
+            We are responsible for delivering what you paid for. If we don&apos;t, we refund the amount you paid for that order. To the
+            extent the law allows, that refund is the limit of our liability for an order.
           </p>
           <p>
-            We aren&apos;t responsible for what {gameName} or Vatar Inc. do, including changes to the game, its currency or
-            your game account. Nothing in these terms limits rights you have under Nigerian consumer protection law.
+            We aren&apos;t responsible for what {gameName} or Vatar Inc. do, including changes to the game, its currency or your game
+            account. Nothing in these terms limits rights you have under Nigerian consumer protection law.
           </p>
         </>
       ),
@@ -141,8 +137,8 @@ export default async function TermsPage() {
       title: "Changes to these terms",
       body: (
         <p>
-          We may update these terms. The date at the top shows when they last changed. Orders are covered by the terms in
-          place when you placed them.
+          We may update these terms. The date at the top shows when they last changed. Orders are covered by the terms in place when you
+          placed them.
         </p>
       ),
     },

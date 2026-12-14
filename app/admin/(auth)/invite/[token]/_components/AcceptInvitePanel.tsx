@@ -8,7 +8,10 @@ import { AdminAuthHeading } from "../../../_components/AdminAuthHeading"
 import { AcceptInviteForm } from "./AcceptInviteForm"
 
 const DEAD_LINK = {
-  invalid: { title: "This link doesn't work", text: "It may have been replaced by a newer invite, or cancelled. Ask an admin for a new link." },
+  invalid: {
+    title: "This link doesn't work",
+    text: "It may have been replaced by a newer invite, or cancelled. Ask an admin for a new link.",
+  },
   used: { title: "Invite already used", text: "Your account is set up. Sign in with your email and password." },
   expired: { title: "This invite has expired", text: "Invite links last 3 days. Ask an admin to send you a new one." },
 } as const
@@ -38,8 +41,8 @@ export async function AcceptInvitePanel({ params }: { params: Promise<{ token: s
       <AdminAuthHeading title={`Welcome, ${invite.name.split(" ")[0]}`}>
         <p>
           You&apos;ve been invited to join as {ROLE_LABELS[invite.role]}, signing in as{" "}
-          <span className="font-medium text-foreground">{invite.email}</span>. Choose a password, then sign in and set up your
-          authenticator app.
+          <span className="font-medium text-foreground">{invite.email}</span>. Choose a password, then sign in and set up your authenticator
+          app.
         </p>
       </AdminAuthHeading>
       <AcceptInviteForm token={token} email={invite.email} minLength={PASSWORD_MIN} />

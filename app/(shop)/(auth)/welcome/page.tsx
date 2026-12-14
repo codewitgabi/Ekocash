@@ -12,11 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `Welcome · ${brandName}` }
 }
 
-export default function WelcomePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export default function WelcomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <>
       <AuthHeading title="Welcome. One quick step.">

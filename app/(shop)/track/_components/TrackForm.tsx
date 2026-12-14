@@ -26,8 +26,8 @@ export function TrackForm() {
         </span>
         <h2 className="font-heading text-3xl tracking-tight">Check your email</h2>
         <p className="text-pretty text-muted-foreground">
-          If that order was placed with <span className="text-foreground">{state.sentTo}</span>, we&apos;ve sent a link to it.
-          It can take a minute to arrive; check your spam folder too.
+          If that order was placed with <span className="text-foreground">{state.sentTo}</span>, we&apos;ve sent a link to it. It can take a
+          minute to arrive; check your spam folder too.
         </p>
         <p className="text-sm text-muted-foreground">
           No email?{" "}

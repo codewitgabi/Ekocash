@@ -37,14 +37,17 @@ type Props = {
 export function ConfirmActionDialog({ trigger, triggerVariant, title, description, confirm, success, destructive, reason, action }: Props) {
   const reasonId = useId()
   const [open, setOpen] = useState(false)
-  const [state, formAction, pending] = useActionState(async (prev: ConfirmActionState, formData: FormData) => {
-    const result = await action(prev, formData)
-    if (!result.error) {
-      setOpen(false)
-      toast.add({ title: success })
-    }
-    return result
-  }, { error: null, done: 0 })
+  const [state, formAction, pending] = useActionState(
+    async (prev: ConfirmActionState, formData: FormData) => {
+      const result = await action(prev, formData)
+      if (!result.error) {
+        setOpen(false)
+        toast.add({ title: success })
+      }
+      return result
+    },
+    { error: null, done: 0 }
+  )
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>

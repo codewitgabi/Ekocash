@@ -2,7 +2,16 @@
 
 import { refresh } from "next/cache"
 
-import { REASON_MAX, NOTE_MAX, addNote, approveOrder, markDisputed, requeueOrder, startRefund, type ActionResult } from "@/lib/admin/order-actions"
+import {
+  REASON_MAX,
+  NOTE_MAX,
+  addNote,
+  approveOrder,
+  markDisputed,
+  requeueOrder,
+  startRefund,
+  type ActionResult,
+} from "@/lib/admin/order-actions"
 import { requireStaff } from "@/lib/admin/session"
 import { normaliseOrderRef } from "@/lib/order-ref"
 
@@ -17,7 +26,10 @@ const MESSAGES: Record<Exclude<ActionResult, { ok: true }>["reason"], string> = 
 }
 
 function text(formData: FormData, name: string, max: number) {
-  return String(formData.get(name) ?? "").trim().replace(/\s+\n/g, "\n").slice(0, max)
+  return String(formData.get(name) ?? "")
+    .trim()
+    .replace(/\s+\n/g, "\n")
+    .slice(0, max)
 }
 
 function finish(prev: OrderActionState, result: ActionResult): OrderActionState {

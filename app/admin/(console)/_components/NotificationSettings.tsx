@@ -35,7 +35,15 @@ const STATE_TEXT: Record<Exclude<DeviceState, "checking">, string> = {
 }
 
 /** Turning alerts on or off for this device, a test, and the in-console sound. */
-export function NotificationSettings({ role, open, onOpenChange }: { role: StaffRole; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function NotificationSettings({
+  role,
+  open,
+  onOpenChange,
+}: {
+  role: StaffRole
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>{open && <SettingsBody role={role} />}</DialogContent>

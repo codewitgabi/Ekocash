@@ -6,7 +6,13 @@
  */
 
 const units = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 })
-const naira = (kobo) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", currencyDisplay: "narrowSymbol", minimumFractionDigits: kobo % 100 ? 2 : 0 }).format(kobo / 100)
+const naira = (kobo) =>
+  new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: kobo % 100 ? 2 : 0,
+  }).format(kobo / 100)
 
 function paymentAmount(minor, currency) {
   if (currency === "NGN") return naira(minor)
@@ -87,11 +93,21 @@ function describe(alert) {
     case "order.flagged": {
       if (!order) break
       const why = REVIEW_LABELS[order.reviewReason] || order.reviewReason
-      return { tag: "orders-flagged", url: "/admin/review", title: "Order held for review", body: why ? `${order.ref} · ${why}` : order.ref }
+      return {
+        tag: "orders-flagged",
+        url: "/admin/review",
+        title: "Order held for review",
+        body: why ? `${order.ref} · ${why}` : order.ref,
+      }
     }
     case "order.delivery_failed":
       if (!order) break
-      return { tag: "orders-failed", url: orderUrl(order.ref), title: "Delivery failed", body: `${order.ref} · ${FAIL_LABELS[alert.reason] || FAIL_LABELS.other}` }
+      return {
+        tag: "orders-failed",
+        url: orderUrl(order.ref),
+        title: "Delivery failed",
+        body: `${order.ref} · ${FAIL_LABELS[alert.reason] || FAIL_LABELS.other}`,
+      }
     case "payment.needs_check": {
       if (!order) break
       const p = alert.payment
@@ -133,7 +149,12 @@ function describe(alert) {
     case "reconciliation.attention": {
       const r = alert.reconciliation
       if (alert.reason === "failed") {
-        return { tag: "reconciliation", url: "/admin/reconciliation", title: "Last night's reconciliation didn't run", body: (r && r.error) || "Run it again from the reconciliation page" }
+        return {
+          tag: "reconciliation",
+          url: "/admin/reconciliation",
+          title: "Last night's reconciliation didn't run",
+          body: (r && r.error) || "Run it again from the reconciliation page",
+        }
       }
       if (!r) break
       const parts = [
@@ -141,7 +162,12 @@ function describe(alert) {
         r.missingAtFlutterwave && `${units.format(r.missingAtFlutterwave)} not at Flutterwave`,
         r.missingHere && `${units.format(r.missingHere)} missing here`,
       ].filter(Boolean)
-      return { tag: "reconciliation", url: "/admin/reconciliation", title: `Reconciliation for ${shortDay(r.day)} needs a look`, body: parts.join(" · ") || "Open it to see what differs" }
+      return {
+        tag: "reconciliation",
+        url: "/admin/reconciliation",
+        title: `Reconciliation for ${shortDay(r.day)} needs a look`,
+        body: parts.join(" · ") || "Open it to see what differs",
+      }
     }
     case "staff.locked": {
       const s = alert.staff
@@ -232,7 +258,9 @@ self.addEventListener("pushsubscriptionchange", (event) => {
     (async () => {
       const old = event.oldSubscription
       const key = old && old.options && old.options.applicationServerKey
-      const fresh = event.newSubscription || (key ? await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }) : null)
+      const fresh =
+        event.newSubscription ||
+        (key ? await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }) : null)
       if (!fresh) return
       await fetch("/admin/push", {
         method: "PUT",

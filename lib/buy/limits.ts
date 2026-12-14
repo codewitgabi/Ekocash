@@ -10,10 +10,7 @@ import { formatKobo } from "@/lib/money"
  * backend knows today's spend by Lagos day; nothing is worked out here.
  */
 
-export type LimitCheck =
-  | { status: "ok" }
-  | { status: "near"; message: string }
-  | { status: "over"; message: string }
+export type LimitCheck = { status: "ok" } | { status: "near"; message: string } | { status: "over"; message: string }
 
 const GENERIC_LIMIT = "This order is over your limit. Pick a smaller package, or try again tomorrow."
 
@@ -49,7 +46,10 @@ export async function checkOrderLimits(session: Session, packageId: string): Pro
   const d = res.data
   if (d.status === "near") {
     if (!Number.isFinite(d.remainingKobo) || !Number.isFinite(d.maxKobo)) return { status: "ok" }
-    return { status: "near", message: `After this order you'll have ${formatKobo(d.remainingKobo)} left of today's ${formatKobo(d.maxKobo)} limit.` }
+    return {
+      status: "near",
+      message: `After this order you'll have ${formatKobo(d.remainingKobo)} left of today's ${formatKobo(d.maxKobo)} limit.`,
+    }
   }
   if (d.status === "over") return { status: "over", message: overLimitMessage(d.cap, d.maxKobo, d.remainingKobo ?? null) }
   return { status: "ok" }

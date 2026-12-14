@@ -17,7 +17,14 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 export async function AuditLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const filters = parseAuditFilters(await searchParams)
-  const result = await getAuditPage({ actor: filters.actor, action: filters.action, orderRef: filters.order, from: filters.from, to: filters.to, page: filters.page })
+  const result = await getAuditPage({
+    actor: filters.actor,
+    action: filters.action,
+    orderRef: filters.order,
+    from: filters.from,
+    to: filters.to,
+    page: filters.page,
+  })
   if (!result) return <AuditNotConnected />
   const { entries, total, page, pageCount, actors, actions } = result
   const filtered = auditQuery({ ...filters, page: 1 }) !== ""
@@ -86,8 +93,8 @@ function AuditNotConnected() {
           </EmptyMedia>
           <EmptyTitle>The full log isn&apos;t available yet</EmptyTitle>
           <EmptyDescription>
-            Every action is being recorded, but searching the whole log isn&apos;t connected yet. Meanwhile, each order&apos;s page shows its
-            own history, and the overview shows the latest activity.
+            Every action is being recorded, but searching the whole log isn&apos;t connected yet. Meanwhile, each order&apos;s page shows
+            its own history, and the overview shows the latest activity.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

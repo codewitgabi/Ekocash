@@ -34,8 +34,8 @@ export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
               <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(order.createdAt)}</TableCell>
               <TableCell className="max-w-56 truncate">{order.email}</TableCell>
               <TableCell className="data">{order.username}</TableCell>
-              <TableCell className="data text-right">{formatUnits(order.units)}</TableCell>
-              <TableCell className="data text-right">{formatKobo(order.totalKobo)}</TableCell>
+              <TableCell className="text-right data">{formatUnits(order.units)}</TableCell>
+              <TableCell className="text-right data">{formatKobo(order.totalKobo)}</TableCell>
               <TableCell>
                 <StatusChip status={order.status} className="h-6" />
               </TableCell>

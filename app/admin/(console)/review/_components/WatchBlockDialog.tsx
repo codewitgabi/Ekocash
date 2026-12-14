@@ -5,7 +5,16 @@ import { startTransition, useActionState, useState } from "react"
 import { FormMessage } from "@/components/common/FormMessage"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -21,16 +30,19 @@ export function WatchBlockDialog({ orderRef, customer }: { orderRef: string; cus
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<"watch" | "block">("watch")
   const [fields, setFields] = useState({ email: true, phone: false, username: false })
-  const [state, action, pending] = useActionState(async (prev: WatchState, formData: FormData) => {
-    const result = await watchOrBlock(orderRef, prev, formData)
-    if (!result.error) {
-      setOpen(false)
-      setKind("watch")
-      setFields({ email: true, phone: false, username: false })
-      toast.add({ title: result.message ?? "Saved" })
-    }
-    return result
-  }, { error: null, done: 0 })
+  const [state, action, pending] = useActionState(
+    async (prev: WatchState, formData: FormData) => {
+      const result = await watchOrBlock(orderRef, prev, formData)
+      if (!result.error) {
+        setOpen(false)
+        setKind("watch")
+        setFields({ email: true, phone: false, username: false })
+        toast.add({ title: result.message ?? "Saved" })
+      }
+      return result
+    },
+    { error: null, done: 0 }
+  )
 
   const options = [
     { name: "email" as const, label: "Email", value: customer.email },
@@ -81,7 +93,7 @@ export function WatchBlockDialog({ orderRef, customer }: { orderRef: string; cus
                   />
                   <Label htmlFor={`${id}-${o.name}`} className="flex flex-col items-start gap-0.5 font-normal">
                     <span className="font-medium">{o.label}</span>
-                    <span className="data text-muted-foreground [overflow-wrap:anywhere]">{o.value}</span>
+                    <span className="data [overflow-wrap:anywhere] text-muted-foreground">{o.value}</span>
                   </Label>
                 </div>
               ))}
@@ -110,13 +122,7 @@ export function WatchBlockDialog({ orderRef, customer }: { orderRef: string; cus
 
           <Field data-invalid={state.field === "reason" || undefined}>
             <FieldLabel htmlFor={`${id}-reason`}>Reason</FieldLabel>
-            <Textarea
-              id={`${id}-reason`}
-              name="reason"
-              rows={2}
-              maxLength={300}
-              aria-invalid={state.field === "reason" || undefined}
-            />
+            <Textarea id={`${id}-reason`} name="reason" rows={2} maxLength={300} aria-invalid={state.field === "reason" || undefined} />
           </Field>
 
           <FormMessage>{state.error}</FormMessage>

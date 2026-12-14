@@ -2,7 +2,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** Trimmed, lower-cased email from a form field. */
 export function normaliseEmail(value: unknown): string {
-  return String(value ?? "").trim().toLowerCase()
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
 }
 
 /** A plausible email address (the real check is the email arriving). */

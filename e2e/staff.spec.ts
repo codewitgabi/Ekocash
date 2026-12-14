@@ -77,3 +77,22 @@ test("an admin resolves a payment the nightly check couldn't match", async ({ pa
   await page.getByRole("link", { name: /Resolved/ }).click()
   await expect(page.getByText("returned it from Flutterwave")).toBeVisible()
 })
+
+test("an operator with the console open is told about a new order at once", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "operator"))
+  const connected = page.waitForResponse((res) => res.url().includes("/admin/events") && res.status() === 200)
+  await page.goto("/admin/queue")
+  await connected
+
+  const ref = await createPaidOrder(request)
+  const alert = page.locator("[data-slot=toast]").filter({ hasText: "New order to deliver" })
+  await expect(alert).toContainText(ref)
+  // The queue refreshes itself: no reload.
+  await expect(page.getByRole("listitem").filter({ hasText: ref })).toBeVisible()
+
+  // Notifications for when the console is closed are turned on from the queue (or the staff menu).
+  await page.getByRole("button", { name: "Notifications" }).click()
+  const settings = page.getByRole("dialog").filter({ hasText: "On this device" })
+  await expect(settings.getByRole("heading", { name: "On this device" })).toBeVisible()
+  await expect(settings.getByRole("button", { name: "Turn on" })).toBeVisible()
+})

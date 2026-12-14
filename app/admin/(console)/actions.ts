@@ -3,6 +3,7 @@
 import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { sendTestPush } from "@/lib/admin/push"
 import { endStaffSession, requireStaff } from "@/lib/admin/session"
 import { closeShop as postClose, openShop } from "@/lib/admin/settings"
 
@@ -44,4 +45,18 @@ export async function reopenShop(): Promise<{ error: string | null }> {
   const result = await openShop()
   refresh()
   return { error: result.ok ? null : "The shop is still closed. Try again in a moment." }
+}
+
+export type TestAlertResult = { message: string; ok: boolean }
+
+/** Pushes a test alert to every device the signed-in staff member turned on. */
+export async function sendTestAlert(): Promise<TestAlertResult> {
+  await requireStaff(["admin", "operator"])
+  const result = await sendTestPush()
+  if (result.ok) {
+    return result.devices > 0
+      ? { ok: true, message: `Test sent to ${result.devices === 1 ? "your device" : `your ${result.devices} devices`}. It should arrive in a few seconds.` }
+      : { ok: false, message: "No devices have notifications turned on yet." }
+  }
+  return { ok: false, message: result.reason === "rate_limited" ? "A test went out a moment ago. Try again in a minute." : "The test didn't go out. Try again in a moment." }
 }

@@ -1,0 +1,158 @@
+"use client"
+
+import { useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
+
+import { toast } from "@/components/ui/toast"
+import { playChime, unlockSoundOnInteraction } from "@/lib/admin/alert-sound"
+import { announceAlert } from "@/lib/admin/console-events"
+import { syncPush } from "@/lib/admin/push-client"
+import { describeAlert, parseAlert } from "@/lib/admin/staff-alerts"
+
+/** No bytes for this long (the backend pings every 20 s) means the connection died quietly. */
+const SILENCE_MS = 45_000
+const MAX_BACKOFF_MS = 60_000
+
+/**
+ * Listens for new orders while the console is open (staff-alerts-handoff.md):
+ * a pop-up with a chime, the page and sidebar counts refreshed, and a count in
+ * the tab title while it's in the background. Renders nothing.
+ */
+export function StaffAlerts() {
+  const router = useRouter()
+  const routerRef = useRef(router)
+  useEffect(() => {
+    routerRef.current = router
+  }, [router])
+
+  useEffect(() => {
+    unlockSoundOnInteraction()
+    void syncPush()
+
+    // A tapped notification asks an open console to go to the right page.
+    const onWorkerMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null
+      if (data?.type === "open" && typeof data.url === "string" && data.url.startsWith("/admin")) routerRef.current.push(data.url)
+    }
+    navigator.serviceWorker?.addEventListener("message", onWorkerMessage)
+
+    let stopped = false
+    let controller: AbortController | null = null
+    let lastId: string | null = null
+    let backoff = 5_000
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let unseen = 0
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined
+    const seen = new Set<string>()
+    const baseTitle = () => document.title.replace(/^\(\d+\) /, "")
+
+    // Several alerts in a burst make one refresh.
+    const refreshSoon = () => {
+      clearTimeout(refreshTimer)
+      refreshTimer = setTimeout(() => routerRef.current.refresh(), 400)
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return
+      unseen = 0
+      document.title = baseTitle()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+
+    const handle = (data: string) => {
+      const alert = parseAlert(data)
+      if (!alert || seen.has(alert.id)) return
+      seen.add(alert.id)
+      if (seen.size > 200) seen.delete(seen.values().next().value as string)
+      refreshSoon()
+      announceAlert()
+      const text = describeAlert(alert)
+      if (!text) return
+      toast.add({
+        title: text.title,
+        description: text.body,
+        type: "info",
+        priority: "high",
+        timeout: 15_000,
+        actionProps: { children: "Open", onClick: () => routerRef.current.push(text.href) },
+      })
+      if (document.visibilityState === "visible") {
+        playChime()
+      } else {
+        unseen += 1
+        document.title = `(${unseen}) ${baseTitle()}`
+      }
+    }
+
+    async function listen() {
+      controller = new AbortController()
+      const { signal } = controller
+      let silence: ReturnType<typeof setTimeout> | undefined
+      const resetSilence = () => {
+        clearTimeout(silence)
+        silence = setTimeout(() => controller?.abort(), SILENCE_MS)
+      }
+      let status = 0
+      const startedAt = Date.now()
+      try {
+        const res = await fetch("/admin/events", {
+          signal,
+          cache: "no-store",
+          headers: { accept: "text/event-stream", ...(lastId ? { "last-event-id": lastId } : {}) },
+        })
+        status = res.status
+        if (!res.ok || !res.body) throw new Error(`events ${res.status}`)
+        // Whatever happened while disconnected is in the page data.
+        if (lastId) refreshSoon()
+        resetSilence()
+
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+        let buffer = ""
+        for (;;) {
+          const { value, done } = await reader.read()
+          if (done) break
+          resetSilence()
+          backoff = 5_000
+          buffer += value.replace(/\r\n?/g, "\n")
+          let end
+          while ((end = buffer.indexOf("\n\n")) !== -1) {
+            const block = buffer.slice(0, end)
+            buffer = buffer.slice(end + 2)
+            let id: string | null = null
+            const data: string[] = []
+            for (const line of block.split("\n")) {
+              if (line.startsWith("id:")) id = line.slice(3).trim()
+              else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""))
+            }
+            if (id) lastId = id
+            if (data.length) handle(data.join("\n"))
+          }
+        }
+      } catch {
+        // Closed, aborted or refused: decided below.
+      } finally {
+        clearTimeout(silence)
+      }
+      if (stopped) return
+      // Signed out, a role without alerts, or alerts not set up yet: stop until the next page load.
+      if ([401, 403, 404].includes(status)) return
+      // A planned end of stream (after minutes) reconnects at once; failures and quick drops back off.
+      const planned = status === 200 && Date.now() - startedAt > 30_000
+      const wait = planned ? 500 : backoff
+      if (!planned) backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
+      retryTimer = setTimeout(() => void listen(), wait)
+    }
+    void listen()
+
+    return () => {
+      stopped = true
+      controller?.abort()
+      clearTimeout(retryTimer)
+      clearTimeout(refreshTimer)
+      document.removeEventListener("visibilitychange", onVisible)
+      navigator.serviceWorker?.removeEventListener("message", onWorkerMessage)
+    }
+  }, [])
+
+  return null
+}

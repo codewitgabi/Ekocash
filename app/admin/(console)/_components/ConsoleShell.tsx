@@ -9,6 +9,7 @@ import { getStaff } from "@/lib/admin/session"
 import { getSiteSettings } from "@/lib/settings"
 
 import { AdminSidebar } from "./AdminSidebar"
+import { StaffAlerts } from "./StaffAlerts"
 
 /** Reads the signed-in staff member and lays out the console around the page. */
 export async function ConsoleShell({ children }: { children: React.ReactNode }) {
@@ -25,6 +26,7 @@ export async function ConsoleShell({ children }: { children: React.ReactNode }) 
 
   return (
     <SidebarProvider defaultOpen={cookieStore.get("sidebar_state")?.value !== "false"}>
+      {staff.role !== "reporting" && <StaffAlerts />}
       <AdminSidebar
         brandName={settings.brandName}
         staff={{ name: staff.name, email: staff.email, role: staff.role }}

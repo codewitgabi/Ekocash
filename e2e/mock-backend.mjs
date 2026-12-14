@@ -45,6 +45,21 @@ const customerSessions = new Map() // token → { email, expiresAt }
 const staff = new Map() // id → { id, name, email, role, password, totp, pendingTotp, backup[], active, lastStep, codeFails, codeLockedUntil, pwFails, pwLockedUntil }
 const signIns = new Map() // signInId → { staffId, expiresAt, setupConfirmed, done }
 const staffSessions = new Map() // token → { staffId, expiresAt }
+const alertStreams = new Set() // { res, role }
+const pushDevices = new Map() // endpoint → staffId
+let alertSeq = 0
+// A real P-256 public key, so browsers accept it; the mock never sends pushes.
+const MOCK_VAPID_PUBLIC_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U"
+function alert(type, o, reason = null) {
+  const roles = type === "order.flagged" ? ["admin"] : ["admin", "operator"]
+  const waiting = [...orders.values()].filter((x) => x.status === "QUEUED").length
+  const event = {
+    id: `evt_${String(++alertSeq).padStart(8, "0")}`, type, at: iso(Date.now()), reason,
+    order: { ref: o.ref, packageName: o.packageName, units: o.units, totalKobo: o.totalKobo, reviewReason: o.reviewReason ?? null },
+    queue: { waiting },
+  }
+  for (const s of alertStreams) if (roles.includes(s.role)) s.res.write(`id: ${event.id}\ndata: ${JSON.stringify(event)}\n\n`)
+}
 function reconRun(at, extra = {}) {
   const day = new Date(at + 60 * MIN).toISOString().slice(0, 10)
   return {
@@ -145,7 +160,7 @@ const hash = (s) => createHmac("sha256", "mock").update(s).digest("hex")
 async function route(req, res, url) {
   const p = url.pathname
   const m = req.method
-  const body = m === "GET" || m === "DELETE" ? {} : await readBody(req)
+  const body = m === "GET" ? {} : await readBody(req)
 
   if (p === "/health") return send(res, 200, { ok: true })
 
@@ -164,6 +179,7 @@ async function route(req, res, url) {
       claim: null, delivery: null, failure: null, notes: [], paidAt: iso(now),
     }
     orders.set(o.ref, o)
+    alert(flag ? "order.flagged" : "order.queued", o, flag ? null : "paid")
     return send(res, 200, { paid: [o.ref] })
   }
   if (p === "/hooks/pay" && m === "POST") {
@@ -172,6 +188,7 @@ async function route(req, res, url) {
     const now = Date.now()
     Object.assign(o, { paidKobo: o.totalKobo, paymentMethod: "card", status: "QUEUED", lastAttemptFailed: false, transfer: null, paidAt: iso(now) })
     o.events.push({ status: "PAID", at: iso(now) }, { status: "QUEUED", at: iso(now) })
+    alert("order.queued", o, "paid")
     return send(res, 200, { paid: o.ref })
   }
   if (p === "/hooks/login-code" && m === "GET") {
@@ -483,6 +500,40 @@ async function route(req, res, url) {
     if (!s) return fail(res, 401, "unauthorized")
     const me = s.member
     const admin = me.role === "admin"
+
+    // Staff alerts (staff-alerts-handoff.md). No replay and no real pushes here.
+    if (api === "/admin/events" && m === "GET") {
+      if (me.role === "reporting") return fail(res, 403, "forbidden")
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform" })
+      res.write(": connected\n\n")
+      const stream = { res, role: me.role }
+      alertStreams.add(stream)
+      const ping = setInterval(() => res.write(": ping\n\n"), 20_000)
+      const end = setTimeout(() => res.end(), 5 * MIN)
+      req.on("close", () => {
+        clearInterval(ping)
+        clearTimeout(end)
+        alertStreams.delete(stream)
+      })
+      return
+    }
+    if (api === "/admin/push/config" && m === "GET") return ok(res, 200, { vapidPublicKey: MOCK_VAPID_PUBLIC_KEY })
+    if (api === "/admin/push/subscriptions") {
+      if (me.role === "reporting") return fail(res, 403, "forbidden")
+      if (!String(body.endpoint ?? "").startsWith("https://")) return fail(res, 422, "validation_failed", { fields: { endpoint: "not_allowed" } })
+      if (m === "PUT") {
+        if (body.replaces) pushDevices.delete(body.replaces)
+        pushDevices.set(body.endpoint, me.id)
+        return ok(res, 200, { vapidPublicKey: MOCK_VAPID_PUBLIC_KEY })
+      }
+      if (m === "DELETE") {
+        if (pushDevices.get(body.endpoint) === me.id) pushDevices.delete(body.endpoint)
+        return send(res, 204)
+      }
+    }
+    if (api === "/admin/push/test" && m === "POST") {
+      return ok(res, 202, { devices: [...pushDevices.values()].filter((id) => id === me.id).length })
+    }
     if (me.role === "reporting") return fail(res, 403, "forbidden")
     const opsOrder = (ref) => orders.get(decodeURIComponent(ref).toUpperCase())
     const queueOut = (o) => ({
@@ -530,7 +581,10 @@ async function route(req, res, url) {
       if (o.status !== "DELIVERING" || o.claim?.staffId !== me.id) return fail(res, 409, "not_yours", { claimedBy: null })
       const now = iso(Date.now())
       if (qm[2] === "keep") o.claim.at = now
-      if (qm[2] === "release") Object.assign(o, { status: "QUEUED", claim: null })
+      if (qm[2] === "release") {
+        Object.assign(o, { status: "QUEUED", claim: null })
+        alert("order.queued", o, "released")
+      }
       if (qm[2] === "deliver") {
         if (!body.proofRef && !body.proofImageId) return fail(res, 409, "no_proof")
         if (body.unitsSent !== o.units) return fail(res, 409, "amount_mismatch", { units: o.units })
@@ -558,6 +612,7 @@ async function route(req, res, url) {
         o.status = "QUEUED"
         o.reviewReason = null
         o.events.push({ status: "QUEUED", at: iso(Date.now()) })
+        alert("order.queued", o, "approved")
         return ok(res, 200, adminOut(o))
       }
     }

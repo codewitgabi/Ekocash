@@ -7,6 +7,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { template: `%s · ${brandName} Admin`, default: `${brandName} Admin` },
     robots: { index: false, follow: false },
+    // Its own app on the Home Screen, opening at the console (iPhone needs this for notifications).
+    manifest: "/admin/manifest.webmanifest",
+    appleWebApp: { title: `${brandName} Admin`, statusBarStyle: "default" },
   }
 }
 

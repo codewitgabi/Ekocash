@@ -2,30 +2,29 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { BellIcon, BellOffIcon } from "lucide-react"
+import { BellIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/admin/PageHeader"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
+import { onAlert, openNotificationSettings } from "@/lib/admin/console-events"
 import type { QueueSnapshot } from "@/lib/admin/queue-types"
 
 import { claim, type QueueActionResult } from "../actions"
 import { DeliveryPanel } from "./DeliveryPanel"
 import { QueueTabs } from "./QueueTabs"
 import { ShortcutHints } from "./ShortcutHints"
-import { useNewOrderAlerts } from "./useNewOrderAlerts"
 import { useServerClock } from "./useServerClock"
 
 const POLL_MS = 5000
 
-/** Live queue (left) and the order being delivered (right). Polls every 5 s. */
+/** Live queue (left) and the order being delivered (right). Polls every 5 s, and at once when an alert arrives. */
 export function QueueBoard({ initial, staffId }: { initial: QueueSnapshot; staffId: string }) {
   const [snapshot, setSnapshot] = useState(initial)
   const [offset, setOffset] = useState(() => initial.serverNow - Date.now())
   const [pending, startTransition] = useTransition()
   const now = useServerClock(offset, snapshot.serverNow)
   const waiting = useMemo(() => snapshot.queued.filter((order) => order.status === "QUEUED"), [snapshot.queued])
-  const alerts = useNewOrderAlerts(waiting)
   const busy = useRef(false)
   const router = useRouter()
 
@@ -59,7 +58,7 @@ export function QueueBoard({ initial, staffId }: { initial: QueueSnapshot; staff
 
   useEffect(() => {
     let stopped = false
-    const id = window.setInterval(async () => {
+    const poll = async () => {
       if (busy.current) return
       try {
         const res = await fetch("/admin/queue/feed", { cache: "no-store" })
@@ -68,10 +67,13 @@ export function QueueBoard({ initial, staffId }: { initial: QueueSnapshot; staff
       } catch {
         // Offline or a blip: the next tick tries again.
       }
-    }, POLL_MS)
+    }
+    const id = window.setInterval(poll, POLL_MS)
+    const stopListening = onAlert(() => void poll())
     return () => {
       stopped = true
       window.clearInterval(id)
+      stopListening()
     }
   }, [apply, router])
 
@@ -83,14 +85,9 @@ export function QueueBoard({ initial, staffId }: { initial: QueueSnapshot; staff
         title="Delivery queue"
         description={`${waiting.length} waiting · oldest first`}
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            aria-pressed={alerts.enabled}
-            onClick={() => alerts.setEnabled(!alerts.enabled)}
-          >
-            {alerts.enabled ? <BellIcon data-icon="inline-start" /> : <BellOffIcon data-icon="inline-start" />}
-            {alerts.enabled ? "Alerts on" : "Alerts off"}
+          <Button variant="outline" size="sm" onClick={openNotificationSettings}>
+            <BellIcon data-icon="inline-start" />
+            Notifications
           </Button>
         }
       />

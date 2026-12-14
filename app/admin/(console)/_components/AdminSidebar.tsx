@@ -1,9 +1,9 @@
 "use client"
 
-import { useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
+import { BellIcon, ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { Logo, LogoIcon } from "@/components/brand/Logo"
@@ -34,10 +34,16 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { onOpenNotificationSettings } from "@/lib/admin/console-events"
 import { navFor } from "@/lib/admin/nav"
+import { disablePush } from "@/lib/admin/push-client"
 import { ROLE_LABELS, type StaffRole } from "@/lib/admin/roles"
 
 import { signOut } from "../actions"
+import { NotificationSettings } from "./NotificationSettings"
+
+/** Stop this device's alerts before signing out, but never hold the sign-out up for long. */
+const forgetThisDevice = () => Promise.race([disablePush().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 3000))])
 
 type SidebarStaff = { name: string; email: string; role: StaffRole }
 
@@ -117,10 +123,15 @@ export function AdminSidebar({
 
 function StaffMenu({ staff }: { staff: SidebarStaff }) {
   const [pending, startTransition] = useTransition()
+  const [alertsOpen, setAlertsOpen] = useState(false)
   const { theme, setTheme } = useTheme()
+  const getsAlerts = staff.role !== "reporting"
+  // Other parts of the console (the queue) can open the settings too.
+  useEffect(() => onOpenNotificationSettings(() => setAlertsOpen(true)), [])
 
   return (
     <SidebarMenu>
+      {getsAlerts && <NotificationSettings role={staff.role} open={alertsOpen} onOpenChange={setAlertsOpen} />}
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" aria-label={`${staff.name}, account menu`} />}>
@@ -153,7 +164,21 @@ function StaffMenu({ staff }: { staff: SidebarStaff }) {
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={pending} onClick={() => startTransition(() => signOut())}>
+            {getsAlerts && (
+              <DropdownMenuItem onClick={() => setAlertsOpen(true)}>
+                <BellIcon />
+                Notifications
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  await forgetThisDevice()
+                  await signOut()
+                })
+              }
+            >
               <LogOutIcon />
               Sign out
             </DropdownMenuItem>

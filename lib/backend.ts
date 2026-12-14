@@ -159,3 +159,30 @@ export async function backendRaw(
     return null;
   }
 }
+
+/**
+ * A long-lived GET (server-sent events). Like backendRaw, but with no
+ * timeout: it ends when the backend closes it or `signal` aborts (the
+ * visitor left). null when the backend can't be reached.
+ */
+export async function backendStream(
+  path: string,
+  { token, signal, headers: extra }: { token: string; signal: AbortSignal; headers?: Record<string, string> },
+): Promise<Response | null> {
+  try {
+    return await fetch(`${baseUrl()}${path}`, {
+      cache: "no-store",
+      signal,
+      headers: {
+        accept: "text/event-stream",
+        "x-frontend-key": process.env.BACKEND_API_KEY ?? "",
+        ...(await forwarded()),
+        authorization: `Bearer ${token}`,
+        ...extra,
+      },
+    });
+  } catch (error) {
+    if (!signal.aborted) console.error(`[backend] GET ${path} failed`, error);
+    return null;
+  }
+}

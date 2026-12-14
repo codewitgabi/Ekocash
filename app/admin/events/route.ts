@@ -4,9 +4,10 @@ import { staffToken } from "@/lib/admin/session"
 import { backendStream } from "@/lib/backend"
 
 /**
- * Live staff alerts (staff-alerts-handoff.md, "Live stream"): the backend's
- * server-sent events, passed through so the staff token stays on the server.
- * The backend ends each stream after a few minutes and the console reconnects.
+ * Live staff alerts (STAFF_ALERTS_API_HANDOFF.md, "Live stream"): the
+ * backend's server-sent events, passed through so the staff token stays on
+ * the server. The backend ends each stream after about 290 seconds, inside
+ * maxDuration, and the console reconnects with Last-Event-ID.
  */
 
 export const maxDuration = 300
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     headers: lastEventId ? { "last-event-id": lastEventId } : undefined,
   })
   if (!upstream) return plain(503)
-  // 401 session over, 403 a role without alerts, 404 not connected yet: the console stops on these.
+  // 401 session over, 403 a role without alerts, 404 an older backend: the console stops on these.
   if (!upstream.ok || !upstream.body) return plain([401, 403, 404].includes(upstream.status) ? upstream.status : 503)
 
   return new Response(upstream.body, {

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { toast } from "@/components/ui/toast"
+import { actingOn } from "@/lib/admin/console-events"
 import { CLAIM_MINUTES, type QueueOrder } from "@/lib/admin/queue-types"
 import { formatTime } from "@/lib/dates"
 import { formatKobo } from "@/lib/money"
@@ -145,7 +146,7 @@ export function DeliveryPanel({ order, lapsed, waitingCount, now, pending, run, 
       <div className="flex flex-wrap gap-2 border-t pt-4">
         <FailDialog key={order.ref} order={order} open={failOpen} onOpenChange={setFailOpen} pending={pending} run={run} />
         {!lapsed && (
-          <Button variant="ghost" disabled={pending} onClick={() => run(() => release(order.ref), "Back in the queue")}>
+          <Button variant="ghost" disabled={pending} onClick={() => run(actingOn(order.ref, () => release(order.ref)), "Back in the queue")}>
             Release claim
           </Button>
         )}

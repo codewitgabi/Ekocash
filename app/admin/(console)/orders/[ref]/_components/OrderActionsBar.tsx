@@ -1,6 +1,7 @@
 "use client"
 
 import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog"
+import { actingOn } from "@/lib/admin/console-events"
 import type { OrderActions } from "@/lib/admin/ops-types"
 import { formatKobo } from "@/lib/money"
 
@@ -26,7 +27,7 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
           }
           confirm="Approve"
           success="Approved. It's in the queue"
-          action={approve.bind(null, orderRef)}
+          action={actingOn(orderRef, approve.bind(null, orderRef))}
         />
       )}
       {actions.requeue && (
@@ -41,7 +42,7 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
           }
           confirm="Requeue"
           success="Back in the queue"
-          action={requeue.bind(null, orderRef)}
+          action={actingOn(orderRef, requeue.bind(null, orderRef))}
         />
       )}
       {actions.dispute && (

@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation"
 
 import { toast } from "@/components/ui/toast"
 import { playChime, unlockSoundOnInteraction } from "@/lib/admin/alert-sound"
-import { announceAlert } from "@/lib/admin/console-events"
+import { announceAlert, isOwnAction } from "@/lib/admin/console-events"
 import { syncPush } from "@/lib/admin/push-client"
 import { describeAlert, parseAlert } from "@/lib/admin/staff-alerts"
 
 /** No bytes for this long (the backend pings every 20 s) means the connection died quietly. */
 const SILENCE_MS = 45_000
 const MAX_BACKOFF_MS = 60_000
+/** A tab hidden this long lets its stream go (each open stream costs the backend); push covers the gap. */
+const HIDDEN_CLOSE_MS = 5 * 60_000
 
 /**
- * Listens for new orders while the console is open (staff-alerts-handoff.md):
+ * Listens for alerts while the console is open (STAFF_ALERTS_API_HANDOFF.md):
  * a pop-up with a chime, the page and sidebar counts refreshed, and a count in
  * the tab title while it's in the background. Renders nothing.
  */
@@ -37,6 +39,12 @@ export function StaffAlerts() {
     navigator.serviceWorker?.addEventListener("message", onWorkerMessage)
 
     let stopped = false
+    /** Signed out or a role without alerts: nothing reconnects until the next page load. */
+    let refused = false
+    /** Closed while the tab is hidden; reopens when it's seen again. */
+    let paused = false
+    let generation = 0
+    let hiddenTimer: ReturnType<typeof setTimeout> | undefined
     let controller: AbortController | null = null
     let lastId: string | null = null
     let backoff = 5_000
@@ -52,12 +60,27 @@ export function StaffAlerts() {
       refreshTimer = setTimeout(() => routerRef.current.refresh(), 400)
     }
 
-    const onVisible = () => {
-      if (document.visibilityState !== "visible") return
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") {
+        clearTimeout(hiddenTimer)
+        hiddenTimer = setTimeout(() => {
+          paused = true
+          clearTimeout(retryTimer)
+          controller?.abort()
+        }, HIDDEN_CLOSE_MS)
+        return
+      }
+      clearTimeout(hiddenTimer)
       unseen = 0
       document.title = baseTitle()
+      if (paused && !refused && !stopped) {
+        paused = false
+        clearTimeout(retryTimer)
+        backoff = 5_000
+        void listen()
+      }
     }
-    document.addEventListener("visibilitychange", onVisible)
+    document.addEventListener("visibilitychange", onVisibility)
 
     const handle = (data: string) => {
       const alert = parseAlert(data)
@@ -66,12 +89,14 @@ export function StaffAlerts() {
       if (seen.size > 200) seen.delete(seen.values().next().value as string)
       refreshSoon()
       announceAlert()
+      // Their own approve, release or fail: the page already said so.
+      if (alert.order && isOwnAction(alert.order.ref)) return
       const text = describeAlert(alert)
       if (!text) return
       toast.add({
         title: text.title,
         description: text.body,
-        type: "info",
+        type: text.tone,
         priority: "high",
         timeout: 15_000,
         actionProps: { children: "Open", onClick: () => routerRef.current.push(text.href) },
@@ -85,6 +110,7 @@ export function StaffAlerts() {
     }
 
     async function listen() {
+      const run = ++generation
       controller = new AbortController()
       const { signal } = controller
       let silence: ReturnType<typeof setTimeout> | undefined
@@ -133,9 +159,13 @@ export function StaffAlerts() {
       } finally {
         clearTimeout(silence)
       }
-      if (stopped) return
+      // Unmounted, paused while hidden, or replaced by a newer connection.
+      if (stopped || paused || run !== generation) return
       // Signed out, a role without alerts, or alerts not set up yet: stop until the next page load.
-      if ([401, 403, 404].includes(status)) return
+      if ([401, 403, 404].includes(status)) {
+        refused = true
+        return
+      }
       // A planned end of stream (after minutes) reconnects at once; failures and quick drops back off.
       const planned = status === 200 && Date.now() - startedAt > 30_000
       const wait = planned ? 500 : backoff
@@ -143,13 +173,15 @@ export function StaffAlerts() {
       retryTimer = setTimeout(() => void listen(), wait)
     }
     void listen()
+    onVisibility()
 
     return () => {
       stopped = true
       controller?.abort()
       clearTimeout(retryTimer)
       clearTimeout(refreshTimer)
-      document.removeEventListener("visibilitychange", onVisible)
+      clearTimeout(hiddenTimer)
+      document.removeEventListener("visibilitychange", onVisibility)
       navigator.serviceWorker?.removeEventListener("message", onWorkerMessage)
     }
   }, [])

@@ -3,7 +3,7 @@ import "server-only"
 import { staffApi } from "@/lib/admin/api"
 
 /**
- * Push notifications for staff devices (staff-alerts-handoff.md). The
+ * Push notifications for staff devices (STAFF_ALERTS_API_HANDOFF.md). The
  * backend keeps the VAPID keys and sends every push; this only passes a
  * device's subscription on.
  */
@@ -46,10 +46,12 @@ export async function removePushSubscription(endpoint: string) {
   return staffApi<void>("/admin/push/subscriptions", { method: "DELETE", body: { endpoint } })
 }
 
-export type TestPushResult = { ok: true; devices: number } | { ok: false; reason: "rate_limited" | "unavailable" }
+export type TestPushResult = { ok: true; devices: number } | { ok: false; reason: "rate_limited" | "not_set_up" | "unavailable" }
 
 export async function sendTestPush(): Promise<TestPushResult> {
   const res = await staffApi<{ devices: number }>("/admin/push/test", { method: "POST" })
   if (res.ok) return { ok: true, devices: res.data.devices }
-  return { ok: false, reason: res.error === "rate_limited" ? "rate_limited" : "unavailable" }
+  if (res.status === 429 || res.error === "rate_limited") return { ok: false, reason: "rate_limited" }
+  if (res.error === "push_unavailable") return { ok: false, reason: "not_set_up" }
+  return { ok: false, reason: "unavailable" }
 }

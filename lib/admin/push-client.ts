@@ -63,10 +63,11 @@ async function publicKey(): Promise<string | null> {
   return ((await res.json().catch(() => null)) as { vapidPublicKey?: string } | null)?.vapidPublicKey ?? null
 }
 
-async function save(sub: PushSubscription, replaces: string | null = null): Promise<string | null | false> {
+/** The backend's current key, or the status it refused with (422: a push service it won't send to). */
+async function save(sub: PushSubscription, replaces: string | null = null): Promise<{ key: string | null } | { refused: number }> {
   const res = await call("PUT", { ...sub.toJSON(), replaces })
-  if (!res?.ok) return false
-  return ((await res.json().catch(() => null)) as { vapidPublicKey?: string } | null)?.vapidPublicKey ?? null
+  if (!res?.ok) return { refused: res?.status ?? 0 }
+  return { key: ((await res.json().catch(() => null)) as { vapidPublicKey?: string } | null)?.vapidPublicKey ?? null }
 }
 
 /** unavailable: the backend has no push yet. failed: the browser couldn't reach its push service. */
@@ -93,10 +94,11 @@ export async function enablePush(): Promise<EnableResult> {
     console.error("[alerts] subscribing failed", error)
     return "failed"
   }
-  if ((await save(sub)) !== false) return "on"
+  const saved = await save(sub)
+  if ("key" in saved) return "on"
   // The backend didn't keep it: don't leave a subscription nobody sends to.
   await sub.unsubscribe().catch(() => undefined)
-  return "unavailable"
+  return saved.refused === 422 ? "unsupported" : "unavailable"
 }
 
 /** Turns push off on this device: the browser forgets it and so does the backend. */
@@ -125,7 +127,8 @@ export async function syncPush(): Promise<void> {
   if (!reg || Notification.permission !== "granted") return
   const sub = await reg.pushManager.getSubscription().catch(() => null)
   if (!sub) return
-  const key = await save(sub)
+  const saved = await save(sub)
+  const key = "key" in saved ? saved.key : null
   if (!key || sameKey(sub, key)) return
   try {
     const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }).catch(async () => {

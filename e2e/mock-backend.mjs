@@ -50,13 +50,16 @@ const pushDevices = new Map() // endpoint → staffId
 let alertSeq = 0
 // A real P-256 public key, so browsers accept it; the mock never sends pushes.
 const MOCK_VAPID_PUBLIC_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U"
-function alert(type, o, reason = null) {
-  const roles = type === "order.flagged" ? ["admin"] : ["admin", "operator"]
-  const waiting = [...orders.values()].filter((x) => x.status === "QUEUED").length
+// Operators get orders to deliver and support messages; everything else is admin-only (STAFF_ALERTS_API_HANDOFF.md).
+const FOR_OPERATORS = new Set(["order.queued", "support.message"])
+function alert(type, o, reason = null, extra = {}) {
+  const roles = FOR_OPERATORS.has(type) ? ["admin", "operator"] : ["admin"]
+  const waiting = [...orders.values()].filter((x) => x.status === "QUEUED" || x.status === "PAID").length
   const event = {
-    id: `evt_${String(++alertSeq).padStart(8, "0")}`, type, at: iso(Date.now()), reason,
-    order: { ref: o.ref, packageName: o.packageName, units: o.units, totalKobo: o.totalKobo, reviewReason: o.reviewReason ?? null },
+    id: `evt_${String(++alertSeq).padStart(12, "0")}`, type, at: iso(Date.now()), reason,
+    order: o ? { ref: o.ref, packageName: o.packageName, units: o.units, totalKobo: o.totalKobo, reviewReason: type === "order.flagged" ? (o.reviewReason ?? null) : null } : null,
     queue: { waiting },
+    ...extra,
   }
   for (const s of alertStreams) if (roles.includes(s.role)) s.res.write(`id: ${event.id}\ndata: ${JSON.stringify(event)}\n\n`)
 }
@@ -350,7 +353,10 @@ async function route(req, res, url) {
   if (api === "/settings" && m === "GET") return ok(res, 200, publicSettings())
   if (api === "/support/messages" && m === "POST") {
     if (String(body.message ?? "").trim().length < 10) return fail(res, 422, "validation_failed", { fields: { message: "too_short" } })
-    return ok(res, 201, { ticketId: `T-${randomInt(100000, 999999)}` })
+    const ticketId = `T-${randomInt(100000, 999999)}`
+    const orderRef = /^EK-[A-Z0-9]{6}$/.test(String(body.orderRef ?? "")) ? body.orderRef : null
+    alert("support.message", null, null, { support: { ticketId, topic: body.topic ?? "Other", orderRef } })
+    return ok(res, 201, { ticketId })
   }
 
   // Packages and orders
@@ -418,7 +424,10 @@ async function route(req, res, url) {
     if (!member || !member.active || member.password !== body.password) {
       if (member) {
         member.pwFails += 1
-        if (member.pwFails >= 5) Object.assign(member, { pwFails: 0, pwLockedUntil: Date.now() + 15 * MIN })
+        if (member.pwFails >= 5) {
+          Object.assign(member, { pwFails: 0, pwLockedUntil: Date.now() + 15 * MIN })
+          alert("staff.locked", null, "password", { staff: { id: member.id, name: member.name } })
+        }
       }
       return fail(res, 401, "wrong_credentials")
     }
@@ -436,6 +445,7 @@ async function route(req, res, url) {
       member.codeFails += 1
       if (member.codeFails >= 5) {
         Object.assign(member, { codeFails: 0, codeLockedUntil: Date.now() + 15 * MIN })
+        alert("staff.locked", null, "code", { staff: { id: member.id, name: member.name } })
         return fail(res, 423, "locked", { retryInMinutes: 15 })
       }
       return fail(res, 401, "wrong_code", { attemptsLeft: 5 - member.codeFails })
@@ -501,11 +511,11 @@ async function route(req, res, url) {
     const me = s.member
     const admin = me.role === "admin"
 
-    // Staff alerts (staff-alerts-handoff.md). No replay and no real pushes here.
+    // Staff alerts (STAFF_ALERTS_API_HANDOFF.md). No replay and no real pushes here.
     if (api === "/admin/events" && m === "GET") {
       if (me.role === "reporting") return fail(res, 403, "forbidden")
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform" })
-      res.write(": connected\n\n")
+      res.write(": ping\n\n")
       const stream = { res, role: me.role }
       alertStreams.add(stream)
       const ping = setInterval(() => res.write(": ping\n\n"), 20_000)
@@ -519,7 +529,7 @@ async function route(req, res, url) {
     }
     if (api === "/admin/push/config" && m === "GET") return ok(res, 200, { vapidPublicKey: MOCK_VAPID_PUBLIC_KEY })
     if (api === "/admin/push/subscriptions") {
-      if (me.role === "reporting") return fail(res, 403, "forbidden")
+      if (m === "PUT" && me.role === "reporting") return fail(res, 403, "forbidden")
       if (!String(body.endpoint ?? "").startsWith("https://")) return fail(res, 422, "validation_failed", { fields: { endpoint: "not_allowed" } })
       if (m === "PUT") {
         if (body.replaces) pushDevices.delete(body.replaces)
@@ -593,6 +603,7 @@ async function route(req, res, url) {
       if (qm[2] === "fail") {
         if (body.reason === "other" && !body.note) return fail(res, 409, "note_needed")
         Object.assign(o, { status: "DELIVERY_FAILED", failure: { staffId: me.id, staffName: me.name, at: now, reason: body.reason, note: body.note ?? null } })
+        alert("order.delivery_failed", o, body.reason)
       }
       if (qm[2] !== "keep") o.events.push({ status: o.status, at: now })
       return ok(res, 200, snapshot())

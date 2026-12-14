@@ -17,6 +17,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Kbd } from "@/components/ui/kbd"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
+import { actingOn } from "@/lib/admin/console-events"
 import { FAIL_REASONS, type QueueOrder } from "@/lib/admin/queue-types"
 
 import { fail, type QueueActionResult } from "../actions"
@@ -45,7 +46,7 @@ export function FailDialog({
     if (data.get("reason") === "other" && !String(data.get("note") ?? "").trim()) return setError("Say what went wrong.")
     setError(null)
     data.set("ref", order.ref)
-    if (await run(() => fail(data), "Marked failed")) onOpenChange(false)
+    if (await run(actingOn(order.ref, () => fail(data)), "Marked failed")) onOpenChange(false)
   }
 
   return (

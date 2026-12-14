@@ -1,6 +1,7 @@
 "use client"
 
 import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog"
+import { actingOn } from "@/lib/admin/console-events"
 import { formatKobo } from "@/lib/money"
 import type { ReviewReason } from "@/lib/order-types"
 
@@ -37,7 +38,7 @@ export function ReviewActions(props: Props) {
         description={approveNote(props)}
         confirm="Approve"
         success="Approved. It's in the queue"
-        action={approve.bind(null, orderRef)}
+        action={actingOn(orderRef, approve.bind(null, orderRef))}
       />
       <ConfirmActionDialog
         trigger="Reject and refund"

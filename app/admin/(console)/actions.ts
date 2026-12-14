@@ -58,5 +58,10 @@ export async function sendTestAlert(): Promise<TestAlertResult> {
       ? { ok: true, message: `Test sent to ${result.devices === 1 ? "your device" : `your ${result.devices} devices`}. It should arrive in a few seconds.` }
       : { ok: false, message: "No devices have notifications turned on yet." }
   }
-  return { ok: false, message: result.reason === "rate_limited" ? "A test went out a moment ago. Try again in a minute." : "The test didn't go out. Try again in a moment." }
+  const messages = {
+    rate_limited: "A test went out a moment ago. Try again in a minute.",
+    not_set_up: "Notifications aren't available yet.",
+    unavailable: "The test didn't go out. Try again in a moment.",
+  }
+  return { ok: false, message: messages[result.reason] }
 }

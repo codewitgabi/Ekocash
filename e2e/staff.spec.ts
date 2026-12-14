@@ -96,3 +96,28 @@ test("an operator with the console open is told about a new order at once", asyn
   await expect(settings.getByRole("heading", { name: "On this device" })).toBeVisible()
   await expect(settings.getByRole("button", { name: "Turn on" })).toBeVisible()
 })
+
+test("an admin is told when an operator can't deliver, and the alert opens the order", async ({ page, browser, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  const ref = await createPaidOrder(request)
+  const connected = page.waitForResponse((res) => res.url().includes("/admin/events") && res.status() === 200)
+  await page.goto("/admin/queue")
+  await connected
+
+  // An operator, on their own device, claims it and can't deliver.
+  const operator = await browser.newContext()
+  const op = await operator.newPage()
+  await signInNewStaff(op, await createStaff(request, "operator"))
+  await op.getByRole("listitem").filter({ hasText: ref }).getByRole("button", { name: "Claim" }).click()
+  await op.getByRole("button", { name: /^Fail/ }).click()
+  const dialog = op.getByRole("dialog").filter({ hasText: "Mark delivery failed" })
+  await dialog.getByLabel("What went wrong?").selectOption("username_not_found")
+  await dialog.getByRole("button", { name: "Mark failed" }).click()
+  await expect(op.getByText("Marked failed")).toBeVisible()
+  await operator.close()
+
+  const alert = page.locator("[data-slot=toast]").filter({ hasText: "Delivery failed" })
+  await expect(alert).toContainText(`${ref} · username not found`)
+  await alert.locator("[data-slot=toast-action]", { hasText: "Open" }).click()
+  await expect(page).toHaveURL(new RegExp(`/admin/orders/${ref}$`))
+})

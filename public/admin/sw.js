@@ -1,11 +1,29 @@
 /*
  * Staff console service worker (scope /admin/). Shows the backend's push
- * alerts (staff-alerts-handoff.md) and opens the right page when one is
+ * alerts (STAFF_ALERTS_API_HANDOFF.md) and opens the right page when one is
  * tapped. The wording matches lib/admin/staff-alerts.ts; change both together.
  * Nothing is cached: the console always loads fresh.
  */
 
 const units = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 })
+const naira = (kobo) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", currencyDisplay: "narrowSymbol", minimumFractionDigits: kobo % 100 ? 2 : 0 }).format(kobo / 100)
+
+function paymentAmount(minor, currency) {
+  if (currency === "NGN") return naira(minor)
+  try {
+    return new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(minor / 100)
+  } catch {
+    return `${currency} ${(minor / 100).toFixed(2)}`
+  }
+}
+
+function shortDay(day) {
+  const date = new Date(`${day}T12:00:00Z`)
+  return Number.isNaN(date.getTime()) ? day : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+}
+
+const plural = (n, one, many) => `${units.format(n)} ${n === 1 ? one : many}`
+const orderUrl = (ref) => `/admin/orders/${encodeURIComponent(ref)}`
 
 const QUEUED_TITLES = {
   paid: "New order to deliver",
@@ -24,6 +42,23 @@ const REVIEW_LABELS = {
   payment_not_found: "Flutterwave doesn't show this payment",
 }
 
+const FAIL_LABELS = {
+  username_not_found: "username not found",
+  cannot_receive: "account can't receive game cash",
+  not_enough_float: "not enough game cash to send",
+  game_unavailable: "game down or not responding",
+  other: "something else went wrong",
+}
+
+/** When a second alert of a kind arrives before the first is dismissed, the title counts them. */
+const COUNTED = {
+  "orders-queued": (n) => `${n} orders to deliver`,
+  "orders-flagged": (n) => `${n} orders held for review`,
+  "orders-failed": (n) => `${n} deliveries failed`,
+  "payments-check": (n) => `${n} payments to check`,
+  support: (n) => `${n} new support messages`,
+}
+
 const ICON = "/icon-192.png"
 
 self.addEventListener("install", () => self.skipWaiting())
@@ -37,40 +72,105 @@ async function consoleInFront() {
   return windows.some((w) => w.focused && w.visibilityState === "visible" && new URL(w.url).pathname.startsWith("/admin"))
 }
 
+/** { tag, title, body, url } for an alert. Unknown or incomplete alerts still show, as a generic one. */
+function describe(alert) {
+  const order = alert.order
+  switch (alert.type) {
+    case "order.queued":
+      if (!order) break
+      return {
+        tag: "orders-queued",
+        url: "/admin/queue",
+        title: QUEUED_TITLES[alert.reason] || QUEUED_TITLES.paid,
+        body: `${order.ref} · ${units.format(order.units)} Game Naira${alert.queue && alert.queue.waiting > 1 ? ` · ${units.format(alert.queue.waiting)} waiting` : ""}`,
+      }
+    case "order.flagged": {
+      if (!order) break
+      const why = REVIEW_LABELS[order.reviewReason] || order.reviewReason
+      return { tag: "orders-flagged", url: "/admin/review", title: "Order held for review", body: why ? `${order.ref} · ${why}` : order.ref }
+    }
+    case "order.delivery_failed":
+      if (!order) break
+      return { tag: "orders-failed", url: orderUrl(order.ref), title: "Delivery failed", body: `${order.ref} · ${FAIL_LABELS[alert.reason] || FAIL_LABELS.other}` }
+    case "payment.needs_check": {
+      if (!order) break
+      const p = alert.payment
+      const amount = p ? paymentAmount(p.amountKobo, p.currency) : null
+      const what =
+        alert.reason === "second_payment"
+          ? `second payment${amount ? ` of ${amount}` : ""}`
+          : `paid in ${(p && p.currency) || "another currency"}${amount ? ` (${amount})` : ""}`
+      return { tag: "payments-check", url: orderUrl(order.ref), title: "Payment to check", body: `${order.ref} · ${what}` }
+    }
+    case "support.message": {
+      const s = alert.support
+      if (!s) break
+      return {
+        tag: "support",
+        url: s.orderRef ? `/admin/orders?q=${encodeURIComponent(s.orderRef)}` : "/admin/orders",
+        title: "New support message",
+        body: [s.ticketId, s.topic, s.orderRef].filter(Boolean).join(" · "),
+      }
+    }
+    case "float.low": {
+      const f = alert.float
+      if (!f) break
+      if (alert.reason === "short" && order) {
+        return {
+          tag: "float-low",
+          url: "/admin/float",
+          title: `No float covers ${order.ref}`,
+          body: `It needs ${units.format(order.units)}; the most any account has is ${units.format(f.available)}`,
+        }
+      }
+      return {
+        tag: "float-low",
+        url: "/admin/float",
+        title: "Float low",
+        body: `${f.accountLabel || "An account"} has ${units.format(f.available)} left (alert at ${units.format(f.lowFloatUnits)})`,
+      }
+    }
+    case "reconciliation.attention": {
+      const r = alert.reconciliation
+      if (alert.reason === "failed") {
+        return { tag: "reconciliation", url: "/admin/reconciliation", title: "Last night's reconciliation didn't run", body: (r && r.error) || "Run it again from the reconciliation page" }
+      }
+      if (!r) break
+      const parts = [
+        r.amountMismatch && plural(r.amountMismatch, "amount differs", "amounts differ"),
+        r.missingAtFlutterwave && `${units.format(r.missingAtFlutterwave)} not at Flutterwave`,
+        r.missingHere && `${units.format(r.missingHere)} missing here`,
+      ].filter(Boolean)
+      return { tag: "reconciliation", url: "/admin/reconciliation", title: `Reconciliation for ${shortDay(r.day)} needs a look`, body: parts.join(" · ") || "Open it to see what differs" }
+    }
+    case "staff.locked": {
+      const s = alert.staff
+      if (!s) break
+      return {
+        tag: "staff-locked",
+        url: "/admin/staff",
+        title: "Staff account locked",
+        body: `${s.name}'s account was locked after too many wrong ${alert.reason === "code" ? "codes" : "passwords"}`,
+      }
+    }
+    case "test":
+      return { tag: "test", url: "/admin", title: "Notifications are on", body: "This device will get an alert when something needs you." }
+  }
+  return { tag: "other", url: "/admin", title: "Something needs you in the console", body: "Open the console to see what's new" }
+}
+
 /** One notification per kind; a second alert of the same kind counts up instead of stacking. */
 async function show(alert) {
-  const order = alert.order
-  let tag
-  let title
-  let body
-  let url
-
-  if (alert.type === "order.queued" && order) {
-    tag = "orders-queued"
-    url = "/admin/queue"
-    title = QUEUED_TITLES[alert.reason] || QUEUED_TITLES.paid
-    const waiting = alert.queue && alert.queue.waiting > 1 ? ` · ${units.format(alert.queue.waiting)} waiting` : ""
-    body = `${order.ref} · ${units.format(order.units)} Game Naira${waiting}`
-  } else if (alert.type === "order.flagged" && order) {
-    tag = "orders-flagged"
-    url = "/admin/review"
-    title = "Order held for review"
-    const why = REVIEW_LABELS[order.reviewReason]
-    body = why ? `${order.ref} · ${why}` : order.ref
-  } else if (alert.type === "test") {
-    tag = "test"
-    url = "/admin"
-    title = "Notifications are on"
-    body = "This device will get an alert when an order is ready to deliver."
-  } else {
-    return
-  }
-
+  const { tag, ...text } = describe(alert)
+  let { title, body, url } = text
   const open = await self.registration.getNotifications({ tag })
   const count = open.reduce((n, item) => Math.max(n, (item.data && item.data.count) || 1), 0) + 1
-  if (open.length && tag === "orders-queued") title = `${count} orders to deliver`
-  if (open.length && tag === "orders-flagged") title = `${count} orders held for review`
-  if (open.length && tag !== "test") body = `Latest: ${body}`
+  if (open.length && COUNTED[tag]) {
+    title = COUNTED[tag](count)
+    body = `Latest: ${body}`
+    // Several different orders: the list page, not the latest one.
+    if (tag === "orders-failed" || tag === "payments-check" || tag === "support") url = "/admin/orders"
+  }
 
   await self.registration.showNotification(title, {
     body,
@@ -79,8 +179,14 @@ async function show(alert) {
     icon: ICON,
     badge: ICON,
     timestamp: Date.parse(alert.at) || Date.now(),
-    data: { url, count: open.length ? count : 1 },
+    data: { url, count: open.length ? count : 1, id: alert.id },
   })
+}
+
+/** The same alert can arrive twice (a retried job); the id is the same. */
+async function alreadyShown(id) {
+  const open = await self.registration.getNotifications()
+  return open.some((n) => n.data && n.data.id === id)
 }
 
 self.addEventListener("push", (event) => {
@@ -95,6 +201,7 @@ self.addEventListener("push", (event) => {
       if (!alert || typeof alert.type !== "string") return
       // The open console already shows it (with a sound), unless the browser insists on a notification.
       if (alert.type !== "test" && !mustAlwaysShow && (await consoleInFront())) return
+      if (typeof alert.id === "string" && !mustAlwaysShow && (await alreadyShown(alert.id))) return
       await show(alert)
     })()
   )

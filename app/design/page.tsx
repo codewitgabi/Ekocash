@@ -183,7 +183,7 @@ export default function Home() {
               <div className="my-auto w-full max-w-sm rounded-3xl glass p-6">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-sm text-muted-foreground">Order [REF]</span>
-                  <Badge variant="brand">Paid · in queue</Badge>
+                  <Badge variant="brand">Paid · Starting delivery</Badge>
                 </div>
                 <p className="mt-5 text-sm text-muted-foreground">You&apos;re sending</p>
                 <p className="font-heading text-4xl leading-tight font-semibold tracking-tight">[UNITS] Game Naira</p>

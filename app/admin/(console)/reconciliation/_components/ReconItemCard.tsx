@@ -31,7 +31,9 @@ function guidance(item: ReconItem): string {
   if (item.action === "held")
     return "Flutterwave doesn't show this payment, so the check held the order. Don't approve it unless Flutterwave shows the money."
   if (item.orderStatus === "DELIVERING")
-    return "Flutterwave doesn't show this payment and an operator is delivering the order now. Ask them to stop until you've checked it in Flutterwave."
+    return "Flutterwave doesn't show this payment and the system is sending the order now. Follow it on the Deliveries page and check the payment in Flutterwave; if the money never came, open a dispute on the order."
+  if (item.orderStatus === "DELIVERY_UNCONFIRMED")
+    return "Flutterwave doesn't show this payment and the game didn't confirm the delivery. Check the payment in Flutterwave before you decide the delivery on the Deliveries page."
   return "Flutterwave doesn't show this payment and the order had already moved on. Check it in Flutterwave; if the money never came, open a dispute on the order."
 }
 

@@ -8,11 +8,12 @@ export const ORDER_PAGE_SIZE = 25
 export const STATUS_FILTERS = [
   { value: "all", label: "All statuses", statuses: null },
   { value: "unpaid", label: "Waiting for payment", statuses: ["CREATED", "AWAITING_PAYMENT"] },
-  { value: "queued", label: "In queue", statuses: ["PAID", "QUEUED"] },
+  { value: "queued", label: "Starting delivery", statuses: ["PAID", "QUEUED"] },
   { value: "delivering", label: "Delivering", statuses: ["DELIVERING"] },
+  { value: "unconfirmed", label: "Unconfirmed", statuses: ["DELIVERY_UNCONFIRMED"] },
   { value: "delivered", label: "Delivered", statuses: ["DELIVERED"] },
   { value: "flagged", label: "Flagged", statuses: ["FLAGGED_FOR_REVIEW"] },
-  { value: "failed", label: "Delivery failed", statuses: ["DELIVERY_FAILED"] },
+  { value: "failed", label: "Delivery failed (older orders)", statuses: ["DELIVERY_FAILED"] },
   { value: "refunds", label: "Refunds", statuses: ["REFUND_PENDING", "REFUNDED"] },
   { value: "disputed", label: "Disputed", statuses: ["DISPUTED"] },
   { value: "closed", label: "Expired or not paid", statuses: ["EXPIRED", "PAYMENT_FAILED"] },
@@ -34,8 +35,6 @@ export type OrderFilters = {
   /** YYYY-MM-DD, Lagos time; "" for no limit. */
   from: string
   to: string
-  /** Staff id, or "" for anyone. */
-  operator: string
   page: number
 }
 
@@ -54,7 +53,6 @@ export function parseOrderFilters(params: Params): OrderFilters {
     method: METHOD_FILTERS.some((f) => f.value === method) ? (method as OrderFilters["method"]) : "all",
     from: isDate(one(params.from)) ? one(params.from) : "",
     to: isDate(one(params.to)) ? one(params.to) : "",
-    operator: one(params.operator).slice(0, 64),
     page: Number.isFinite(page) && page > 1 ? page : 1,
   }
 }
@@ -68,7 +66,6 @@ export function filterQuery(filters: OrderFilters, change: Partial<OrderFilters>
   if (next.method !== "all") params.set("method", next.method)
   if (next.from) params.set("from", next.from)
   if (next.to) params.set("to", next.to)
-  if (next.operator) params.set("operator", next.operator)
   if (next.page > 1) params.set("page", String(next.page))
   const query = params.toString()
   return query ? `?${query}` : ""

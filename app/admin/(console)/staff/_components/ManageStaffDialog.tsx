@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toast"
 import { ROLE_LABELS, type StaffRole } from "@/lib/admin/roles"
 
 import { changeRoleAction, resetTwoFactorAction, setActiveAction } from "../actions"
+import { ROLE_HINTS } from "./role-hints"
 
 type Person = { id: string; name: string; email: string; role: StaffRole; active: boolean; twoFactor: boolean }
 
@@ -137,7 +138,9 @@ function RoleForm({ person }: { person: Person }) {
           Save role
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Saving signs them out, so their console reloads with the right pages.</p>
+      <p className="text-xs text-muted-foreground">
+        {ROLE_HINTS[role]} Saving signs them out, so their console reloads with the right pages.
+      </p>
       <FormMessage>{state.error}</FormMessage>
     </form>
   )

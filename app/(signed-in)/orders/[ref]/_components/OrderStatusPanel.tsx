@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 
 import { findLinkedOrder, getMyOrder, toPublicOrder } from "@/lib/customer-orders"
 import { getSiteSettings } from "@/lib/settings"
+import { getShopStatus } from "@/lib/shop-status"
 
 import { OrderStatusView } from "./OrderStatusView"
 
@@ -14,9 +15,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 export async function OrderStatusPanel({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: SearchParams }) {
   const [{ ref }, query] = await Promise.all([params, searchParams])
   const linkToken = typeof query.t === "string" && query.t ? query.t : null
-  const [order, settings] = await Promise.all([
+  const [order, settings, shopStatus] = await Promise.all([
     linkToken ? findLinkedOrder(ref, linkToken) : getMyOrder(ref, `/orders/${ref}`),
     getSiteSettings(),
+    getShopStatus(),
   ])
   if (!order) notFound()
 
@@ -24,12 +26,8 @@ export async function OrderStatusPanel({ params, searchParams }: { params: Promi
     <OrderStatusView
       initial={toPublicOrder(order)}
       linkToken={linkToken}
-      hours={{
-        label: settings.hoursLabel,
-        opensAt: settings.opensAt,
-        closesAt: settings.closesAt,
-        averageMinutes: settings.averageDeliveryMinutes,
-      }}
+      deliveryTimeText={settings.deliveryTimeText}
+      deliveryPaused={shopStatus.delivery === "paused"}
       supportEmail={settings.supportEmail}
     />
   )

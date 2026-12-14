@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HowItWorksPage() {
-  const { gameName, hoursLabel } = await getSiteSettings()
+  const { gameName, deliveryTimeText } = await getSiteSettings()
 
   return (
     <div className="mx-auto max-w-4xl px-5 pt-10 pb-20 sm:px-8 sm:pt-16 sm:pb-28">
@@ -25,7 +25,7 @@ export default async function HowItWorksPage() {
           How it <em className="text-link italic">works</em>
         </h1>
         <p className="mt-4 text-lg text-pretty text-muted-foreground">
-          You pick a package and pay. A real person sends the Game Naira to your {gameName} username during {hoursLabel}.
+          You pick a package and pay. The Game Naira is sent automatically to your {gameName} username, {deliveryTimeText}.
         </p>
       </header>
 

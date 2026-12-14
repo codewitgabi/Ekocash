@@ -1,4 +1,5 @@
 import type { AuditEntry } from "@/lib/admin/audit"
+import type { AdminDelivery, DeliveryAttempt, DeliveryResolution } from "@/lib/admin/delivery-types"
 import { toMs } from "@/lib/backend-time"
 import type { OrderStatus } from "@/lib/order-status"
 import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
@@ -8,25 +9,20 @@ import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "
  * milliseconds. The DTO types are the backend's JSON.
  */
 
-export type FailReasonCode = "username_not_found" | "cannot_receive" | "not_enough_float" | "game_unavailable" | "other"
 export type DisputeOutcome = "delivered" | "refunded" | "chargeback_lost"
 
 export type EvidenceRef = { id: string; name: string; type: string; size: number; note: string | null; staffName: string; at: number }
 export type OrderNote = { id: string; staffName: string; text: string; at: number }
-export type OrderActions = { approve: boolean; requeue: boolean; refund: boolean; dispute: boolean; note: boolean }
+export type OrderActions = { approve: boolean; refund: boolean; dispute: boolean; note: boolean }
 
 export type AdminOrder = PublicOrder & {
   transfer: TransferAccount | null
-  /** Masked for operators ("ad•••@gmail.com"). */
   email: string
-  /** null for operators. */
   phone: string | null
   customer: { paidOrders: number; totalOrders: number; firstOrder: boolean }
   payment: { gatewayRef: string; channel: string; amountKobo: number; verifiedAt: number; rawEvent: Record<string, unknown> | null } | null
-  claim: { staffId: string; staffName: string; at: number } | null
-  delivery: { staffName: string; at: number; unitsSent: number | null; proofRef: string | null; proofImageId: string | null } | null
-  failure: { staffName: string; at: number; reason: FailReasonCode; note: string | null } | null
-  sendFrom: string | null
+  /** null until the order is paid and passes its checks. */
+  delivery: AdminDelivery | null
   refund: {
     amountKobo: number
     reason: string
@@ -65,7 +61,16 @@ export type AuditDto = {
   detail: Record<string, unknown> | null
 }
 
-export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events"> & {
+type AdminDeliveryDto = Omit<AdminDelivery, "deliveredAt" | "attempts" | "resolution"> & {
+  deliveredAt: Iso | null
+  attempts: (Omit<DeliveryAttempt, "at"> & { at: Iso })[]
+  resolution:
+    | (Omit<DeliveryResolution, "at" | "staffName" | "proofImageId"> & { at: Iso; staffName: string | null; proofImageId?: string | null })
+    | null
+}
+
+export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem"> & {
+  deliveryProblem?: PublicOrder["deliveryProblem"]
   createdAt: Iso
   expiresAt: Iso
   events: { status: OrderStatus; at: Iso }[]
@@ -76,10 +81,7 @@ export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "event
   phone: string | null
   customer: AdminOrder["customer"]
   payment: (Omit<NonNullable<AdminOrder["payment"]>, "verifiedAt"> & { verifiedAt: Iso }) | null
-  claim: { staffId: string; staffName: string | null; at: Iso } | null
-  delivery: { staffName: string | null; at: Iso; unitsSent: number | null; proofRef: string | null; proofImageId: string | null } | null
-  failure: { staffName: string | null; at: Iso; reason: FailReasonCode; note: string | null } | null
-  sendFrom: string | null
+  delivery: AdminDeliveryDto | null
   refund:
     | (Omit<NonNullable<AdminOrder["refund"]>, "requestedAt" | "completedAt" | "error"> & {
         requestedAt: Iso
@@ -115,9 +117,22 @@ export function toAdminOrder(d: AdminOrderDto): AdminOrder {
     events: d.events.map((e) => ({ status: e.status, at: ms(e.at) })),
     transfer: d.transfer ? { ...d.transfer, expiresAt: ms(d.transfer.expiresAt) } : null,
     payment: d.payment ? { ...d.payment, verifiedAt: ms(d.payment.verifiedAt) } : null,
-    claim: d.claim ? { ...d.claim, staffName: who(d.claim.staffName), at: ms(d.claim.at) } : null,
-    delivery: d.delivery ? { ...d.delivery, staffName: who(d.delivery.staffName), at: ms(d.delivery.at) } : null,
-    failure: d.failure ? { ...d.failure, staffName: who(d.failure.staffName), at: ms(d.failure.at) } : null,
+    deliveryProblem: d.deliveryProblem ?? null,
+    delivery: d.delivery
+      ? {
+          ...d.delivery,
+          deliveredAt: toMs(d.delivery.deliveredAt),
+          attempts: d.delivery.attempts.map((a) => ({ ...a, at: ms(a.at) })),
+          resolution: d.delivery.resolution
+            ? {
+                ...d.delivery.resolution,
+                at: ms(d.delivery.resolution.at),
+                staffName: who(d.delivery.resolution.staffName),
+                proofImageId: d.delivery.resolution.proofImageId ?? null,
+              }
+            : null,
+        }
+      : null,
     refund: d.refund
       ? { ...d.refund, requestedAt: ms(d.refund.requestedAt), completedAt: toMs(d.refund.completedAt), error: d.refund.error ?? null }
       : null,

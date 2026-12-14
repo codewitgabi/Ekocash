@@ -1,4 +1,4 @@
-import { BadgeCheckIcon, ClipboardListIcon, ListOrderedIcon, TruckIcon, WalletIcon, type LucideIcon } from "lucide-react"
+import { BadgeCheckIcon, ClipboardListIcon, TruckIcon, WalletIcon, type LucideIcon } from "lucide-react"
 
 import { HowSection } from "./HowSection"
 
@@ -6,8 +6,7 @@ import { HowSection } from "./HowSection"
 const STEPS: { name: string; icon: LucideIcon; text: string }[] = [
   { name: "Created", icon: ClipboardListIcon, text: "You pick a package and confirm your in-game username. You have 30 minutes to pay." },
   { name: "Paid", icon: WalletIcon, text: "Flutterwave confirms your payment with your bank. No screenshots needed." },
-  { name: "Queued", icon: ListOrderedIcon, text: "Your order joins the delivery queue, first come, first served." },
-  { name: "Delivering", icon: TruckIcon, text: "One of our team is sending the Game Naira to your username." },
+  { name: "Delivering", icon: TruckIcon, text: "The Game Naira is on its way to your username." },
   { name: "Delivered", icon: BadgeCheckIcon, text: "It's in your game balance. We email you to say it's done." },
 ]
 
@@ -35,6 +34,9 @@ export function OrderSteps() {
           </li>
         ))}
       </ol>
+      <p className="mt-8 rounded-2xl bg-muted px-5 py-4 text-pretty">
+        Delivery is automatic. As soon as your payment is confirmed, the Game Naira is sent to your username.
+      </p>
     </HowSection>
   )
 }

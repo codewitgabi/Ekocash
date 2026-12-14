@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
 import { formatKobo } from "@/lib/money"
-import type { PublicOrder, ReviewReason } from "@/lib/order-types"
+import { DELIVERY_PROBLEM_TEXT, type PublicOrder, type ReviewReason } from "@/lib/order-types"
 import { cn } from "@/lib/utils"
 
 const QUICK_CHECK = "We're doing a quick check on this order before delivering it. No action needed. We'll email you if we need anything."
@@ -19,6 +19,20 @@ const REVIEW_TEXT = {
   blocklist: () => QUICK_CHECK,
   payment_not_found: () => QUICK_CHECK,
 } satisfies Record<ReviewReason, (o: PublicOrder) => string>
+
+const BANK_TIME = "Your bank may take up to 10 working days to show it."
+
+/** Refund wording, led by the reason when automatic delivery couldn't go through. */
+function refundText(order: PublicOrder, refunded: boolean): string {
+  const amount = formatKobo(order.paidKobo ?? order.totalKobo)
+  const problem = order.deliveryProblem
+    ? `We couldn't deliver this order because ${DELIVERY_PROBLEM_TEXT[order.deliveryProblem.reason]}. `
+    : ""
+  if (refunded) return `${problem}We refunded ${amount} to you. ${BANK_TIME}`
+  return problem
+    ? `${problem}We're refunding you automatically: ${amount} is on its way back to you, and we'll email you when it's done.`
+    : `A refund of ${amount} is on its way back to you. We'll email you when it's done.`
+}
 
 /** What the customer should know (or do) for states off the happy path. */
 export function StatusNotice({ order }: { order: PublicOrder }) {
@@ -47,20 +61,16 @@ export function StatusNotice({ order }: { order: PublicOrder }) {
         />
       )
     case "DELIVERY_FAILED":
+      // Only older orders end here; newer ones are refunded automatically instead.
       return (
-        <Notice
-          tone="destructive"
-          text="We couldn't deliver this order. Our team will contact you, either to try again or to refund you."
-        />
+        <Notice text="We couldn't deliver this order. If you haven't had a refund yet, contact support with your order ref.">
+          {action(`/support?ref=${encodeURIComponent(order.ref)}`, "Contact support")}
+        </Notice>
       )
     case "REFUND_PENDING":
-      return (
-        <Notice
-          text={`A refund of ${formatKobo(order.paidKobo ?? order.totalKobo)} is on its way back to you. We'll email you when it's done.`}
-        />
-      )
+      return <Notice tone={order.deliveryProblem ? "warning" : "muted"} text={refundText(order, false)} />
     case "REFUNDED":
-      return <Notice text={`We refunded ${formatKobo(order.paidKobo ?? order.totalKobo)} to you.`} />
+      return <Notice text={refundText(order, true)} />
     case "DISPUTED":
       return (
         <Notice

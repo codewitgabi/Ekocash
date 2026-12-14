@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { SETTINGS_TABS, type SettingsTab } from "./tabs"
 
-const LABELS: Record<SettingsTab, string> = { packages: "Packages", limits: "Limits", operations: "Operations", content: "Content" }
+const LABELS: Record<SettingsTab, string> = { packages: "Packages", limits: "Limits", delivery: "Delivery", content: "Content" }
 
 /** Sections as tabs; the open tab is kept in the URL so it survives a reload or a shared link. */
 export function SettingsTabs({ initial, panels }: { initial: SettingsTab; panels: Record<SettingsTab, React.ReactNode> }) {

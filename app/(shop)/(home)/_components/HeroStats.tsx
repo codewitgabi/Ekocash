@@ -1,7 +1,7 @@
 const STATS = [
   { title: "Flutterwave", body: "verifies every payment" },
   { title: "Live tracking", body: "for every order" },
-  { title: "Real people", body: "deliver every order" },
+  { title: "Automatic", body: "delivery, any time of day" },
 ]
 
 /** Trust facts along the bottom of the hero. No invented numbers. */

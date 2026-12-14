@@ -36,11 +36,6 @@ export async function startCardPayment(ref: string): Promise<CardPayment> {
   switch (result.reason) {
     case "not_payable":
       return { ok: false, error: "This order can't be paid any more.", reload: true }
-    case "ordering_closed":
-      return {
-        ok: false,
-        error: result.reopensLabel ? `We're not taking payments right now. ${result.reopensLabel}` : "We're not taking payments right now.",
-      }
     case "unavailable":
       return { ok: false, error: "We couldn't start the payment just now. Try again in a minute, or pay by bank transfer." }
   }

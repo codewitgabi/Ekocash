@@ -5,13 +5,14 @@
  * change both together.
  */
 
+import { deliveryErrorLabel } from "@/lib/admin/delivery-types"
 import { reviewLabel } from "@/lib/admin/review-reasons"
 import { formatKobo, formatUnits } from "@/lib/money"
 
 export type StaffAlertType =
-  | "order.queued"
+  | "delivery.unconfirmed"
+  | "delivery.paused"
   | "order.flagged"
-  | "order.delivery_failed"
   | "payment.needs_check"
   | "support.message"
   | "float.low"
@@ -26,7 +27,8 @@ export type StaffAlert = {
   at: string
   reason: string | null
   order: { ref: string; packageName: string; units: number; totalKobo: number; reviewReason: string | null } | null
-  queue: { waiting: number } | null
+  /** On delivery events: the last send's error code, or why delivery was paused. */
+  delivery: { errorCode: string | null; pauseReason: string | null; staffName: string | null } | null
   payment: { amountKobo: number; currency: string } | null
   support: { ticketId: string; topic: string; orderRef: string | null } | null
   float: { accountLabel: string | null; available: number; lowFloatUnits: number } | null
@@ -36,21 +38,6 @@ export type StaffAlert = {
 
 export type AlertTone = "info" | "warning"
 export type AlertText = { title: string; body: string; href: string; tone: AlertTone }
-
-const QUEUED_TITLES: Record<string, string> = {
-  paid: "New order to deliver",
-  approved: "Approved order to deliver",
-  requeued: "Order back in the queue",
-  released: "Order back in the queue",
-}
-
-const FAIL_LABELS: Record<string, string> = {
-  username_not_found: "username not found",
-  cannot_receive: "account can't receive game cash",
-  not_enough_float: "not enough game cash to send",
-  game_unavailable: "game down or not responding",
-  other: "something else went wrong",
-}
 
 const orderHref = (ref: string) => `/admin/orders/${encodeURIComponent(ref)}`
 const plural = (n: number, one: string, many: string) => `${formatUnits(n)} ${n === 1 ? one : many}`
@@ -76,26 +63,31 @@ export function describeAlert(alert: StaffAlert): AlertText | null {
   const { order } = alert
 
   switch (alert.type) {
-    case "order.queued": {
+    case "delivery.unconfirmed": {
       if (!order) break
-      const waiting = alert.queue?.waiting
-      const queue = waiting && waiting > 1 ? ` · ${formatUnits(waiting)} waiting` : ""
+      const error = deliveryErrorLabel(alert.delivery?.errorCode ?? null)
       return {
-        title: QUEUED_TITLES[alert.reason ?? "paid"] ?? QUEUED_TITLES.paid,
-        body: `${order.ref} · ${formatUnits(order.units)} Game Naira${queue}`,
-        href: "/admin/queue",
-        tone: "info",
+        title: "Delivery unconfirmed",
+        body: `${order.ref} · ${formatUnits(order.units)} Game Naira${error ? ` · ${error}` : ""} · check whether it arrived`,
+        href: "/admin/deliveries",
+        tone: "warning",
+      }
+    }
+    case "delivery.paused": {
+      const d = alert.delivery
+      const title =
+        alert.reason === "system" ? "Delivery paused automatically" : `Delivery paused${d?.staffName ? ` by ${d.staffName}` : ""}`
+      return {
+        title,
+        body: d?.pauseReason ?? "Orders still go through and are sent once delivery resumes",
+        href: "/admin/deliveries",
+        tone: "warning",
       }
     }
     case "order.flagged": {
       if (!order) break
       const why = reviewLabel(order.reviewReason)
       return { title: "Order held for review", body: `${order.ref}${why ? ` · ${why}` : ""}`, href: "/admin/review", tone: "warning" }
-    }
-    case "order.delivery_failed": {
-      if (!order) break
-      const why = FAIL_LABELS[alert.reason ?? ""] ?? FAIL_LABELS.other
-      return { title: "Delivery failed", body: `${order.ref} · ${why}`, href: orderHref(order.ref), tone: "warning" }
     }
     case "payment.needs_check": {
       if (!order) break
@@ -190,7 +182,7 @@ export function parseAlert(data: string): StaffAlert | null {
       at: String(value.at ?? ""),
       reason: typeof value.reason === "string" ? value.reason : null,
       order: objectOrNull(value.order),
-      queue: objectOrNull(value.queue),
+      delivery: objectOrNull(value.delivery),
       payment: objectOrNull(value.payment),
       support: objectOrNull(value.support),
       float: objectOrNull(value.float),

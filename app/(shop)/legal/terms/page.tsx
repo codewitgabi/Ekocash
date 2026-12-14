@@ -67,8 +67,11 @@ export default async function TermsPage() {
       title: "Delivery",
       body: (
         <p>
-          A member of our team sends the Game Naira to the in-game username on your order during our delivery hours. We aim to deliver
-          quickly, but times are estimates, not guarantees. Your order page shows each step, and we email you when it&apos;s delivered.
+          Delivery is automatic. Once your payment is confirmed, the Game Naira is sent straight to the in-game username on your order, at
+          any time of day. We aim to deliver quickly, but times are estimates, not guarantees, and delivery can sometimes pause for a short
+          while; orders paid during a pause are delivered once it resumes, or refunded. If a delivery can&apos;t go through, for example
+          because the username isn&apos;t found in the game, we refund you in full automatically. Your order page shows each step, and we
+          email you when it&apos;s delivered.
         </p>
       ),
     },
@@ -78,8 +81,8 @@ export default async function TermsPage() {
       body: (
         <p>
           We deliver to the username exactly as you typed and confirmed it. Game Naira sent in the game can&apos;t be recalled. If you give
-          us the wrong username, we aren&apos;t responsible for a delivery to that username and can&apos;t refund it. If you notice a
-          mistake before we deliver, contact support straight away.
+          us the wrong username, we aren&apos;t responsible for a delivery to that username and can&apos;t refund it. Delivery starts
+          automatically as soon as your payment is confirmed, so check the username before you pay.
         </p>
       ),
     },
@@ -88,8 +91,8 @@ export default async function TermsPage() {
       title: "Refunds",
       body: (
         <p>
-          Paid orders we haven&apos;t delivered are refunded in full. Delivered orders are not refundable. Our{" "}
-          <Link href="/legal/refunds">refund policy</Link> explains how refunds work.
+          Paid orders we can&apos;t deliver are refunded in full, automatically, to the payment method you used. Delivered orders are not
+          refundable. Our <Link href="/legal/refunds">refund policy</Link> explains how refunds work.
         </p>
       ),
     },

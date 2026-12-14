@@ -9,8 +9,8 @@ import { PACKAGES_TAG } from "@/lib/packages"
 
 /**
  * Float accounts and their ledger, from the backend. Units are held when an
- * order is paid and queued, freed on fail or refund, and spent on delivery;
- * the ledger is append-only.
+ * order is paid, freed on refund, and spent on delivery; the ledger is
+ * append-only.
  */
 
 type Iso = string

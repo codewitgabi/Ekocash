@@ -78,7 +78,7 @@ export async function signInCustomer(page: Page, request: APIRequestContext, ema
 
 export type StaffLogin = { email: string; password: string }
 
-export async function createStaff(request: APIRequestContext, role: "admin" | "operator" | "reporting"): Promise<StaffLogin> {
+export async function createStaff(request: APIRequestContext, role: "admin" | "reporting"): Promise<StaffLogin> {
   const res = await request.post(`${backendHooks.createStaff}?role=${role}`)
   expect(res.ok()).toBeTruthy()
   return (await res.json()) as StaffLogin
@@ -105,9 +105,13 @@ export async function signInNewStaff(page: Page, login: StaffLogin) {
   await page.waitForURL((url) => url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/2fa"))
 }
 
-/** A paid order from a new customer, queued or held for review (a test hook on the backend). */
-export async function createPaidOrder(request: APIRequestContext, flag?: string): Promise<string> {
-  const res = await request.post(`${backendHooks.paidOrder}${flag ? `?flag=${flag}` : ""}`)
+/**
+ * A paid order from a new customer (a test hook on the backend). With a flag it's held for review;
+ * otherwise it's delivered automatically, ending as the outcome says ("unconfirmed", "notfound") or delivered.
+ */
+export async function createPaidOrder(request: APIRequestContext, options: { flag?: string; outcome?: string } = {}): Promise<string> {
+  const query = new URLSearchParams(Object.entries(options).filter(([, v]) => v) as [string, string][]).toString()
+  const res = await request.post(`${backendHooks.paidOrder}${query ? `?${query}` : ""}`)
   expect(res.ok()).toBeTruthy()
   return ((await res.json()) as { paid: string[] }).paid[0]
 }

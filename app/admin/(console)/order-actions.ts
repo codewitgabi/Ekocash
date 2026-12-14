@@ -2,16 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import {
-  REASON_MAX,
-  NOTE_MAX,
-  addNote,
-  approveOrder,
-  markDisputed,
-  requeueOrder,
-  startRefund,
-  type ActionResult,
-} from "@/lib/admin/order-actions"
+import { REASON_MAX, NOTE_MAX, addNote, approveOrder, markDisputed, startRefund, type ActionResult } from "@/lib/admin/order-actions"
 import { requireStaff } from "@/lib/admin/session"
 import { normaliseOrderRef } from "@/lib/order-ref"
 
@@ -45,11 +36,6 @@ export async function approve(ref: string, prev: OrderActionState): Promise<Orde
   return finish(prev, await approveOrder(normaliseOrderRef(ref)))
 }
 
-export async function requeue(ref: string, prev: OrderActionState): Promise<OrderActionState> {
-  await requireStaff(["admin"])
-  return finish(prev, await requeueOrder(normaliseOrderRef(ref)))
-}
-
 export async function refund(ref: string, prev: OrderActionState, formData: FormData): Promise<OrderActionState> {
   await requireStaff(["admin"])
   const reason = text(formData, "reason", REASON_MAX)
@@ -65,7 +51,7 @@ export async function dispute(ref: string, prev: OrderActionState, formData: For
 }
 
 export async function note(ref: string, prev: OrderActionState, formData: FormData): Promise<OrderActionState> {
-  await requireStaff(["admin", "operator"])
+  await requireStaff(["admin"])
   const body = text(formData, "note", NOTE_MAX)
   if (!body) return { error: "Write the note first.", done: prev.done }
   return finish(prev, await addNote(normaliseOrderRef(ref), body))

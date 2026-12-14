@@ -16,12 +16,15 @@ export default async function RefundsPage() {
   const sections: LegalSection[] = [
     {
       id: "not-delivered",
-      title: "Paid but not delivered: full refund",
+      title: "Paid but not delivered: automatic full refund",
       body: (
-        <p>
-          If you paid and we haven&apos;t delivered your Game Naira, you get your money back in full. This includes orders we cancel,
-          deliveries that fail and payments that arrive after an order expired.
-        </p>
+        <>
+          <p>
+            Delivery is automatic. If you paid and the delivery can&apos;t go through, for example because the username isn&apos;t found in
+            the game, we refund you in full, automatically, to the card or bank account you paid from. You don&apos;t need to ask.
+          </p>
+          <p>Orders we cancel, and payments that arrive after an order expired and aren&apos;t delivered, are also refunded in full.</p>
+        </>
       ),
     },
     {
@@ -39,12 +42,14 @@ export default async function RefundsPage() {
       title: "Wrong username",
       body: (
         <>
+          <p>Delivery starts automatically as soon as your payment is confirmed, so the username can&apos;t be changed after you pay.</p>
           <p>
-            <strong>Before delivery:</strong> contact support with your order ref straight away. We can correct the username or refund you.
+            <strong>If the username doesn&apos;t exist in the game:</strong> the delivery can&apos;t go through, and you&apos;re refunded in
+            full automatically.
           </p>
           <p>
-            <strong>After delivery:</strong> the Game Naira has gone to the username you confirmed, so we can&apos;t refund it. This is why
-            we ask you to type your username twice and confirm it before paying.
+            <strong>If it belongs to someone else:</strong> the Game Naira goes to the username you typed and confirmed, so we can&apos;t
+            refund it. This is why we ask you to type your username twice and confirm it before paying.
           </p>
         </>
       ),
@@ -64,8 +69,9 @@ export default async function RefundsPage() {
       title: "How long refunds take",
       body: (
         <p>
-          Refunds go back to the card or bank account you paid from. We start a refund within 1 working day of approving it, and we email
-          you when we do. Your bank may then take up to 10 working days to show it.
+          Refunds go back to the card or bank account you paid from. When a delivery can&apos;t go through, the refund starts automatically
+          and we email you when it does. Any other refund starts within 1 working day of approving it. Your bank may then take up to 10
+          working days to show it.
         </p>
       ),
     },
@@ -76,7 +82,7 @@ export default async function RefundsPage() {
         <p>
           Use our <Link href="/support">support page</Link>, choose &ldquo;Refund&rdquo; and include your order ref, or email{" "}
           <a href={`mailto:${supportEmail}`}>{supportEmail}</a>. Please ask within 30 days of paying. You don&apos;t need to ask if a
-          delivery fails: we contact you first.
+          delivery can&apos;t go through: that refund is automatic.
         </p>
       ),
     },

@@ -2,26 +2,30 @@
 
 import { OrderTimeline } from "@/components/order/OrderTimeline"
 import { useOrderStatus } from "@/hooks/useOrderStatus"
+import type { OrderStatus } from "@/lib/order-status"
 import type { PublicOrder } from "@/lib/order-types"
 
 import { DeliveredExtras } from "./DeliveredExtras"
-import { DeliveryEstimate, type DeliveryHours } from "./DeliveryEstimate"
+import { DeliveryEstimate } from "./DeliveryEstimate"
 import { HelpFooter } from "./HelpFooter"
 import { OrderDetails } from "./OrderDetails"
 import { StatusHero } from "./StatusHero"
 import { StatusNotice } from "./StatusNotice"
 
-const IN_PROGRESS = ["PAID", "QUEUED", "DELIVERING"]
+const IN_PROGRESS: OrderStatus[] = ["PAID", "QUEUED", "DELIVERING", "DELIVERY_UNCONFIRMED"]
 
 /** The page customers keep open. Checks every 5s until the order is final. */
 export function OrderStatusView({
   initial,
-  hours,
+  deliveryTimeText,
+  deliveryPaused,
   supportEmail,
   linkToken = null,
 }: {
   initial: PublicOrder
-  hours: DeliveryHours
+  deliveryTimeText: string
+  /** Read when the page loads; the banner above the header shows it too. */
+  deliveryPaused: boolean
   supportEmail: string
   /** Opened from an emailed order link (read-only, no session). */
   linkToken?: string | null
@@ -32,7 +36,7 @@ export function OrderStatusView({
     <div className="flex flex-col gap-8">
       <StatusHero status={order.status} />
       <StatusNotice order={order} />
-      {IN_PROGRESS.includes(order.status) && <DeliveryEstimate hours={hours} />}
+      {IN_PROGRESS.includes(order.status) && <DeliveryEstimate deliveryTimeText={deliveryTimeText} paused={deliveryPaused} />}
       {order.status === "DELIVERED" && <DeliveredExtras order={order} />}
 
       <section aria-labelledby="timeline-title" className="rounded-3xl border px-6 py-5">

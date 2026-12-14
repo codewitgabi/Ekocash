@@ -51,7 +51,7 @@ export function LimitsForm({ limits }: { limits: OrderLimits }) {
       <FieldSet>
         <FieldLegend>Hold for review</FieldLegend>
         <FieldDescription>
-          Paid orders that trip these wait in Risk review instead of the queue. Customers aren&apos;t told why.
+          Paid orders that trip these wait in Risk review instead of being delivered automatically. Customers aren&apos;t told why.
         </FieldDescription>
         <SettingsField name="reviewOver" label="Orders above" hint="Blank to never hold an order for its size." state={state}>
           <div className="sm:max-w-56">{money("reviewOver", limits.reviewOverKobo)}</div>

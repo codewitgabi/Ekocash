@@ -26,7 +26,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
           Game cash <em className="text-link italic">packages</em>
         </h1>
         <p className="mt-4 text-lg text-pretty text-muted-foreground">
-          Fixed prices, shown upfront. Pick one, tell us your username, and we deliver it.
+          Fixed prices, shown upfront. Pick one, tell us your username, and it&apos;s delivered automatically.
           {firstCap !== null && <> First orders are capped at {formatKobo(firstCap)}.</>}
         </p>
       </header>

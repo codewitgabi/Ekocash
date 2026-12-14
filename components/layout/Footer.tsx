@@ -13,7 +13,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           <div className="flex flex-col gap-4">
             <Wordmark brandName={settings.brandName} tone="mono" />
             <p className="max-w-xs text-sm text-brand-foreground/80">
-              Game Naira delivered to your in-game username by real people, during {settings.hoursLabel}.
+              Game Naira sent straight to your in-game username, delivered automatically any time of day.
             </p>
             <a href={`mailto:${settings.supportEmail}`} className="w-fit text-sm font-medium underline underline-offset-4">
               {settings.supportEmail}

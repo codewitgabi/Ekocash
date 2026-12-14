@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils"
 
 const STEPS: { label: string; statuses: OrderStatus[] }[] = [
   { label: "Created", statuses: ["CREATED"] },
-  { label: "Paid", statuses: ["PAID"] },
-  { label: "Queued", statuses: ["QUEUED"] },
-  { label: "Delivering", statuses: ["DELIVERING"] },
+  { label: "Paid", statuses: ["PAID", "QUEUED"] },
+  // Customers see a send the game hasn't confirmed yet as still delivering.
+  { label: "Delivering", statuses: ["DELIVERING", "DELIVERY_UNCONFIRMED"] },
   { label: "Delivered", statuses: ["DELIVERED"] },
 ]
 
-/** Created → Paid → Queued → Delivering → Delivered, with the time each happened. */
+/** Created → Paid → Delivering → Delivered, with the time each happened. */
 export function OrderTimeline({ events, className }: { events: OrderEvent[]; className?: string }) {
   const reachedAt = STEPS.map(({ statuses }) => events.find((e) => statuses.includes(e.status))?.at ?? null)
   const current = reachedAt.findLastIndex((at) => at !== null)

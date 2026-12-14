@@ -17,7 +17,7 @@ const STEPS = [
   },
   {
     title: "Receive it in-game",
-    body: "A real person sends it to your username, and we email you when it's done.",
+    body: "It lands in your game account automatically, with an email to confirm.",
     art: <StepReceiveArt />,
   },
 ]

@@ -7,7 +7,7 @@ export type FaqGroup = (typeof FAQ_GROUPS)[number]
 export type FaqItem = { id: string; group: FaqGroup; q: string; a: string }
 
 /** Every FAQ answer. Pages pick the ones they need by id; /faq shows them all. */
-export function faqItems({ brandName, gameName, hoursLabel, limits }: SiteSettings): FaqItem[] {
+export function faqItems({ brandName, gameName, deliveryTimeText, limits }: SiteSettings): FaqItem[] {
   return [
     {
       id: "official",
@@ -25,7 +25,7 @@ export function faqItems({ brandName, gameName, hoursLabel, limits }: SiteSettin
       id: "wrong-username",
       group: "Ordering",
       q: "What if I enter the wrong username?",
-      a: "In-game transfers can't be undone, so the Game Naira would go to whoever owns that username. That's why we ask you to type it twice and confirm it before you pay. If you spot a mistake before we deliver, contact support with your order ref straight away.",
+      a: "In-game transfers can't be undone, so the Game Naira would go to whoever owns that username. Delivery starts automatically as soon as your payment is confirmed, so check the username before you pay: that's why we ask you to type it twice and confirm it. If the username doesn't exist in the game, the delivery can't go through and you're refunded automatically.",
     },
     {
       id: "limits",
@@ -46,22 +46,28 @@ export function faqItems({ brandName, gameName, hoursLabel, limits }: SiteSettin
       a: "Bank transfers can take a few minutes to confirm. Keep your order page open; it updates by itself. If it still says pending after 30 minutes, contact support with your order ref. Please don't send a screenshot: we confirm payments directly with Flutterwave.",
     },
     {
+      id: "automatic",
+      group: "Delivery",
+      q: "Is delivery automatic?",
+      a: "Yes. As soon as your payment is confirmed, the Game Naira is sent straight to your game account, any time of day. You don't need to do anything else.",
+    },
+    {
       id: "delivery-time",
       group: "Delivery",
       q: "How long does delivery take?",
-      a: `We deliver during ${hoursLabel}. Your order page shows every step as it happens, and we email you when it's delivered.`,
+      a: `Delivered automatically, ${deliveryTimeText}. Your order page shows every step as it happens, and we email you when it's delivered.`,
     },
     {
-      id: "delivery-closed",
+      id: "delivery-fails",
       group: "Delivery",
-      q: "What if I order when you're closed?",
-      a: "Your order joins the queue and we deliver it as soon as we open. Your order page and email will tell you when it's done.",
+      q: "What if delivery fails?",
+      a: "If a delivery can't go through, for example because the username isn't found in the game, we refund you in full automatically, to the card or bank account you paid from. Your order page shows what happened, and we email you.",
     },
     {
       id: "refund",
       group: "Refunds",
       q: "Can I get a refund?",
-      a: "If you paid and we haven't delivered, yes, in full. Once Game Naira is delivered it can't be taken back, so delivered orders aren't refunded. Our refund policy has the details.",
+      a: "If you paid and the delivery couldn't go through, yes, in full, and it happens automatically. Once Game Naira is delivered it can't be taken back, so delivered orders aren't refunded. Our refund policy has the details.",
     },
     {
       id: "why-email",

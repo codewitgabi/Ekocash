@@ -4,16 +4,16 @@ import { HowSection } from "./HowSection"
 
 const CASES = [
   {
-    title: "I typed the wrong username",
-    text: "Contact support with your order ref straight away. If we haven't delivered yet, we can fix it. Once delivered, Game Naira can't be taken back.",
-  },
-  {
     title: "My payment isn't confirming",
-    text: "Bank transfers can take a few minutes. Keep your order page open. If it's still pending after 30 minutes, contact support.",
+    text: "We check with the bank automatically. Bank transfers can take a few minutes, so keep your order page open; it updates by itself. If it's still pending after 30 minutes, contact support.",
   },
   {
-    title: "Delivery failed",
-    text: "We'll contact you to try again or refund you in full. You don't need to do anything first.",
+    title: "The username wasn't found, or delivery can't go through",
+    text: "We refund you in full automatically, to the card or bank account you paid from. You don't need to do anything.",
+  },
+  {
+    title: "I typed the wrong username",
+    text: "Delivery starts as soon as your payment is confirmed, so check your username before you pay. If it doesn't exist in the game, you're refunded automatically. If it belongs to someone else, the Game Naira can't be taken back.",
   },
 ]
 

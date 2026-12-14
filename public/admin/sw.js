@@ -31,13 +31,6 @@ function shortDay(day) {
 const plural = (n, one, many) => `${units.format(n)} ${n === 1 ? one : many}`
 const orderUrl = (ref) => `/admin/orders/${encodeURIComponent(ref)}`
 
-const QUEUED_TITLES = {
-  paid: "New order to deliver",
-  approved: "Approved order to deliver",
-  requeued: "Order back in the queue",
-  released: "Order back in the queue",
-}
-
 const REVIEW_LABELS = {
   underpaid: "Paid less than the total",
   overpaid: "Paid more than the total",
@@ -48,19 +41,21 @@ const REVIEW_LABELS = {
   payment_not_found: "Flutterwave doesn't show this payment",
 }
 
-const FAIL_LABELS = {
-  username_not_found: "username not found",
-  cannot_receive: "account can't receive game cash",
-  not_enough_float: "not enough game cash to send",
-  game_unavailable: "game down or not responding",
-  other: "something else went wrong",
+const ERROR_LABELS = {
+  username_not_found: "Username not found",
+  cannot_receive: "Account can't receive",
+  not_enough_float: "Not enough float",
+  game_unavailable: "Game not responding",
+  timeout: "No reply in time",
+  rate_limited: "Game rate limit",
+  session_expired: "Float account signed out",
+  unknown: "Unknown error",
 }
 
 /** When a second alert of a kind arrives before the first is dismissed, the title counts them. */
 const COUNTED = {
-  "orders-queued": (n) => `${n} orders to deliver`,
+  "deliveries-unconfirmed": (n) => `${n} deliveries unconfirmed`,
   "orders-flagged": (n) => `${n} orders held for review`,
-  "orders-failed": (n) => `${n} deliveries failed`,
   "payments-check": (n) => `${n} payments to check`,
   support: (n) => `${n} new support messages`,
 }
@@ -82,14 +77,26 @@ async function consoleInFront() {
 function describe(alert) {
   const order = alert.order
   switch (alert.type) {
-    case "order.queued":
+    case "delivery.unconfirmed": {
       if (!order) break
+      const code = alert.delivery && alert.delivery.errorCode
+      const error = code ? ERROR_LABELS[code] || code : null
       return {
-        tag: "orders-queued",
-        url: "/admin/queue",
-        title: QUEUED_TITLES[alert.reason] || QUEUED_TITLES.paid,
-        body: `${order.ref} · ${units.format(order.units)} Game Naira${alert.queue && alert.queue.waiting > 1 ? ` · ${units.format(alert.queue.waiting)} waiting` : ""}`,
+        tag: "deliveries-unconfirmed",
+        url: "/admin/deliveries",
+        title: "Delivery unconfirmed",
+        body: `${order.ref} · ${units.format(order.units)} Game Naira${error ? ` · ${error}` : ""} · check whether it arrived`,
       }
+    }
+    case "delivery.paused": {
+      const d = alert.delivery || {}
+      return {
+        tag: "delivery-paused",
+        url: "/admin/deliveries",
+        title: alert.reason === "system" ? "Delivery paused automatically" : `Delivery paused${d.staffName ? ` by ${d.staffName}` : ""}`,
+        body: d.pauseReason || "Orders still go through and are sent once delivery resumes",
+      }
+    }
     case "order.flagged": {
       if (!order) break
       const why = REVIEW_LABELS[order.reviewReason] || order.reviewReason
@@ -100,14 +107,6 @@ function describe(alert) {
         body: why ? `${order.ref} · ${why}` : order.ref,
       }
     }
-    case "order.delivery_failed":
-      if (!order) break
-      return {
-        tag: "orders-failed",
-        url: orderUrl(order.ref),
-        title: "Delivery failed",
-        body: `${order.ref} · ${FAIL_LABELS[alert.reason] || FAIL_LABELS.other}`,
-      }
     case "payment.needs_check": {
       if (!order) break
       const p = alert.payment
@@ -195,7 +194,7 @@ async function show(alert) {
     title = COUNTED[tag](count)
     body = `Latest: ${body}`
     // Several different orders: the list page, not the latest one.
-    if (tag === "orders-failed" || tag === "payments-check" || tag === "support") url = "/admin/orders"
+    if (tag === "payments-check" || tag === "support") url = "/admin/orders"
   }
 
   await self.registration.showNotification(title, {

@@ -22,7 +22,7 @@ const PAGES = [
   "/admin/login",
   "/admin/2fa",
   "/admin",
-  "/admin/queue",
+  "/admin/deliveries",
   "/admin/orders",
   "/admin/orders/EK-AAAAAA",
   "/admin/review",

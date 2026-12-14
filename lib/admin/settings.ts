@@ -4,22 +4,38 @@ import { updateTag } from "next/cache"
 
 import { staffAction, staffData } from "@/lib/admin/api"
 import { PACKAGES_TAG, type PackageTag, type StoredPackage } from "@/lib/packages"
-import { SETTINGS_TAG, withPlaceholders, type OrderLimits, type SettingsDto, type ShopClosure, type SiteSettings } from "@/lib/settings"
+import { SETTINGS_TAG, withPlaceholders, type OrderLimits, type SettingsDto, type SiteSettings } from "@/lib/settings"
 
 /**
- * The console's Settings page and shop open/closed, against the backend. The
- * backend checks every rule again, builds the hours label and writes the
- * audit entries. Each save clears the shop's
- * cached settings or packages, so changes show at once.
+ * The console's Settings page, against the backend. The backend checks every
+ * rule again and writes the audit entries. Each save clears the shop's cached
+ * settings or packages, so changes show at once.
  */
+
+/** How the automatic delivery system behaves. */
+export type DeliverySettings = {
+  /** How long one send may take before it counts as unconfirmed. */
+  timeoutSeconds: number
+  /** Sends per order before it is refunded. */
+  maxAttempts: number
+  /** Wait before each retry, in seconds; one entry per retry. */
+  retryScheduleSeconds: number[]
+  /** Delivery pauses itself after this many failures in a row. */
+  autoPauseAfterFailures: number
+  /** A paid order still undelivered after this long is refunded. */
+  refundAfterMinutes: number
+  /** A float account under this many units shows as low and alerts admins. */
+  lowFloatUnits: number
+  /** Shown on the site; mirrors SiteSettings.deliveryTimeText. */
+  deliveryTimeText: string
+}
 
 export type AdminSettings = Omit<SiteSettings, "limits"> & {
   limits: OrderLimits
-  /** null until Operations has been saved once. */
-  lowFloatUnits: number | null
+  delivery: DeliverySettings
 }
 
-type AdminSettingsDto = Omit<SettingsDto, "limits"> & { limits: OrderLimits; lowFloatUnits: number | null }
+type AdminSettingsDto = Omit<SettingsDto, "limits"> & { limits: OrderLimits; delivery: DeliverySettings }
 
 export async function getAdminSettings(): Promise<AdminSettings> {
   return withPlaceholders(await staffData<AdminSettingsDto>("/admin/settings"))
@@ -44,8 +60,7 @@ async function save(path: string, method: "PUT" | "POST" | "PATCH", body: unknow
 
 export const saveLimits = (limits: OrderLimits) => save("/admin/settings/limits", "PUT", limits, SETTINGS_TAG)
 
-export const saveOperations = (input: { opensAt: string; closesAt: string; lowFloatUnits: number; deliveryPromise: string }) =>
-  save("/admin/settings/operations", "PUT", input, SETTINGS_TAG)
+export const saveDeliverySettings = (input: DeliverySettings) => save("/admin/settings/delivery", "PUT", input, SETTINGS_TAG)
 
 export const saveContent = (input: {
   registeredName: string
@@ -54,11 +69,6 @@ export const saveContent = (input: {
   supportReplyTime: string
   notice: string | null
 }) => save("/admin/settings/content", "PUT", input, SETTINGS_TAG)
-
-export const closeShop = (closure: { reopensLabel: string; ordering: ShopClosure["ordering"] }) =>
-  save("/admin/shop/close", "POST", closure, SETTINGS_TAG)
-
-export const openShop = () => save("/admin/shop/open", "POST", {}, SETTINGS_TAG)
 
 /** Every package, hidden ones included, in display order. */
 export async function getAdminPackages(): Promise<StoredPackage[]> {

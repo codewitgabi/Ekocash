@@ -19,9 +19,9 @@ export const openNotificationSettings = () => window.dispatchEvent(new Event(OPE
 export const onOpenNotificationSettings = (listener: () => void) => on(OPEN_SETTINGS, listener)
 
 /**
- * Orders this person just acted on. Their own approve, requeue, release or
- * fail comes back as an alert; the page already confirmed it, so the alert
- * only refreshes the counts and doesn't pop up over that confirmation.
+ * Orders this person just acted on. Their own approve or delivery decision
+ * comes back as an alert; the page already confirmed it, so the alert only
+ * refreshes the counts and doesn't pop up over that confirmation.
  */
 const OWN_ACTION_MS = 30_000
 const ownActions = new Map<string, number>()

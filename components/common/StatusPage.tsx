@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Centred message page: icon, title, a line or two, then actions.
- * Shared by 404, error, closed and maintenance pages.
+ * Shared by 404, error and maintenance pages.
  */
 export function StatusPage({
   icon: Icon,

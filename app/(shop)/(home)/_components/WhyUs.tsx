@@ -1,4 +1,4 @@
-import { ActivityIcon, HandHeartIcon, ReceiptTextIcon, ShieldCheckIcon } from "lucide-react"
+import { ActivityIcon, RotateCcwIcon, SendIcon, ShieldCheckIcon } from "lucide-react"
 
 import { SectionHeading } from "./SectionHeading"
 
@@ -9,19 +9,19 @@ const REASONS = [
     body: "We confirm every payment directly with Flutterwave. No screenshots, no guesswork.",
   },
   {
+    icon: SendIcon,
+    title: "Automatic delivery straight to your account",
+    body: "Once your payment is confirmed, the Game Naira is sent straight to your game account, any time of day.",
+  },
+  {
     icon: ActivityIcon,
     title: "Live order tracking",
     body: "Follow your order from paid to delivered, and get an email when it lands.",
   },
   {
-    icon: HandHeartIcon,
-    title: "Real people deliver every order",
-    body: "A member of our team sends each order by hand and records proof of delivery.",
-  },
-  {
-    icon: ReceiptTextIcon,
-    title: "Clear refund policy",
-    body: "Paid but not delivered? You get a full refund. The rules are written down in plain English.",
+    icon: RotateCcwIcon,
+    title: "Automatic refund if a delivery can't go through",
+    body: "You get a full refund to the card or bank account you paid from, without asking. The rules are written down in plain English.",
   },
 ]
 

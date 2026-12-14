@@ -2,17 +2,16 @@ import { PageHeader } from "@/components/admin/PageHeader"
 import { requireStaff } from "@/lib/admin/session"
 import { getAdminPackages, getAdminSettings } from "@/lib/admin/settings"
 
-import { ShopStatusCard } from "../../_components/ShopStatusCard"
 import { ContentForm } from "./ContentForm"
+import { DeliveryForm } from "./DeliveryForm"
 import { LimitsForm } from "./LimitsForm"
-import { OperationsForm } from "./OperationsForm"
 import { PackagesSection } from "./PackagesSection"
 import { SettingsTabs } from "./SettingsTabs"
 import { parseSettingsTab } from "./tabs"
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
-/** Packages, limits, operations and content. Admins only. */
+/** Packages, limits, delivery and content. Admins only. */
 export async function SettingsLoader({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff(["admin"])
   const initial = parseSettingsTab((await searchParams).tab)
@@ -26,19 +25,7 @@ export async function SettingsLoader({ searchParams }: { searchParams: SearchPar
         panels={{
           packages: <PackagesSection packages={packages} />,
           limits: <LimitsForm limits={settings.limits} />,
-          operations: (
-            <div className="flex flex-col gap-4">
-              <ShopStatusCard closure={settings.closure} hoursLabel={settings.hoursLabel} />
-              <OperationsForm
-                values={{
-                  opensAt: settings.opensAt,
-                  closesAt: settings.closesAt,
-                  lowFloatUnits: settings.lowFloatUnits,
-                  deliveryPromise: settings.deliveryPromise,
-                }}
-              />
-            </div>
-          ),
+          delivery: <DeliveryForm values={settings.delivery} />,
           content: (
             <ContentForm
               values={{

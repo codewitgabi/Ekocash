@@ -28,8 +28,8 @@ type Props = {
   confirm: string
   success: string
   destructive?: boolean
-  /** Ask for a written reason, sent as `reason`. */
-  reason?: { label: string; max?: number }
+  /** Ask for a written reason, sent as `reason`. With `min`, it is required. */
+  reason?: { label: string; max?: number; min?: number }
   action: (prev: ConfirmActionState, formData: FormData) => Promise<ConfirmActionState>
 }
 
@@ -63,7 +63,14 @@ export function ConfirmActionDialog({ trigger, triggerVariant, title, descriptio
           {reason && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={reasonId}>{reason.label}</Label>
-              <Textarea id={reasonId} name="reason" rows={3} maxLength={reason.max ?? 300} />
+              <Textarea
+                id={reasonId}
+                name="reason"
+                rows={3}
+                maxLength={reason.max ?? 300}
+                minLength={reason.min}
+                required={reason.min !== undefined}
+              />
             </div>
           )}
           <FormMessage>{state.error}</FormMessage>

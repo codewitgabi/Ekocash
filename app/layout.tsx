@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 })
 
 const TITLE = "Ekocash · Game cash, delivered to your username"
-const DESCRIPTION = "Buy Game Naira and get it delivered to your in-game username by real people. Pay by card, USSD or bank transfer."
+const DESCRIPTION = "Buy Game Naira and get it delivered automatically to your in-game username. Pay by card, USSD or bank transfer."
 
 /**
  * What a shared link shows (WhatsApp, X, Facebook, Slack…) and how the site

@@ -1,32 +1,22 @@
-"use client"
+import { CirclePauseIcon, ClockIcon } from "lucide-react"
 
-import { ClockIcon } from "lucide-react"
+import { cn } from "@/lib/utils"
 
-import { formatClockLabel, useOperatingStatus } from "@/hooks/useOperatingStatus"
-
-export type DeliveryHours = {
-  label: string
-  opensAt: string
-  closesAt: string
-  /** Only set once real delivery data exists. */
-  averageMinutes: number | null
-}
-
-/** "Usually within X min during [HOURS]", or the next opening time while the shop is closed. */
-export function DeliveryEstimate({ hours }: { hours: DeliveryHours }) {
-  const status = useOperatingStatus(hours.opensAt, hours.closesAt)
-
-  const text =
-    status === "closed"
-      ? `We're closed right now. We'll deliver from ${formatClockLabel(hours.opensAt)}.`
-      : hours.averageMinutes !== null
-        ? `Usually within ${hours.averageMinutes} minutes during ${hours.label}.`
-        : `We deliver during ${hours.label}. This page updates by itself.`
+/** While the order is on its way: how soon it lands, or that delivery is paused for now. */
+export function DeliveryEstimate({ deliveryTimeText, paused }: { deliveryTimeText: string; paused: boolean }) {
+  const Icon = paused ? CirclePauseIcon : ClockIcon
 
   return (
-    <p className="flex items-start gap-3 rounded-2xl bg-secondary px-5 py-4 text-secondary-foreground">
-      <ClockIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-      {text}
+    <p
+      className={cn(
+        "flex items-start gap-3 rounded-2xl px-5 py-4",
+        paused ? "bg-warning-soft text-warning" : "bg-secondary text-secondary-foreground"
+      )}
+    >
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+      {paused
+        ? "Delivery is paused for a moment. Your order goes through automatically once it resumes, or you're refunded."
+        : `Sending automatically, ${deliveryTimeText}.`}
     </p>
   )
 }

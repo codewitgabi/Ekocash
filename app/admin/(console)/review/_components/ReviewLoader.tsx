@@ -39,7 +39,7 @@ export async function ReviewLoader() {
               <ShieldCheckIcon />
             </EmptyMedia>
             <EmptyTitle>Nothing to review</EmptyTitle>
-            <EmptyDescription>Every paid order is in the queue or done.</EmptyDescription>
+            <EmptyDescription>Every paid order is being delivered automatically or is done.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}

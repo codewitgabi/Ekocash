@@ -4,8 +4,10 @@ import { CompactFooter } from "@/components/layout/CompactFooter"
 import { Footer } from "@/components/layout/Footer"
 import { Header } from "@/components/layout/Header"
 import { HeaderAccount } from "@/components/layout/HeaderAccount"
+import { HeaderDeliveryStatus } from "@/components/layout/HeaderDeliveryStatus"
 import { MobileAccount } from "@/components/layout/MobileAccount"
 import { NoticeBanner } from "@/components/layout/NoticeBanner"
+import { StatusBanners } from "@/components/layout/StatusBanners"
 import { getSiteSettings } from "@/lib/settings"
 
 /**
@@ -23,9 +25,18 @@ export async function ShopShell({ footer, children }: { footer: "full" | "compac
       >
         Skip to content
       </a>
+      {/* The delivery status is fetched at request time, so it streams in on its own. */}
+      <Suspense fallback={null}>
+        <StatusBanners />
+      </Suspense>
       <NoticeBanner message={settings.notice} />
       <Header
         brandName={settings.brandName}
+        deliveryStatus={
+          <Suspense fallback={null}>
+            <HeaderDeliveryStatus />
+          </Suspense>
+        }
         account={
           <Suspense fallback={<span aria-hidden="true" className="h-11 w-[5.5rem]" />}>
             <HeaderAccount />

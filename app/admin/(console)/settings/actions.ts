@@ -6,8 +6,8 @@ import { requireStaff } from "@/lib/admin/session"
 import {
   movePackage,
   saveContent as putContent,
+  saveDeliverySettings as putDelivery,
   saveLimits as putLimits,
-  saveOperations as putOperations,
   savePackage,
   type SaveResult,
 } from "@/lib/admin/settings"
@@ -77,10 +77,13 @@ const FIELDS: Record<string, { form: string; label: string; max?: number }> = {
   dailyMaxKobo: { form: "dailyMax", label: "daily cap" },
   reviewOverKobo: { form: "reviewOver", label: "review threshold" },
   velocity: { form: "velocityOrders", label: "velocity rule" },
-  opensAt: { form: "opensAt", label: "opening time" },
-  closesAt: { form: "closesAt", label: "closing time" },
+  timeoutSeconds: { form: "timeoutSeconds", label: "send timeout" },
+  maxAttempts: { form: "maxAttempts", label: "number of attempts" },
+  retryScheduleSeconds: { form: "retrySchedule", label: "retry schedule" },
+  autoPauseAfterFailures: { form: "autoPauseAfterFailures", label: "auto-pause level" },
+  refundAfterMinutes: { form: "refundAfterMinutes", label: "refund time" },
   lowFloatUnits: { form: "lowFloatUnits", label: "low-float warning level" },
-  deliveryPromise: { form: "deliveryPromise", label: "delivery promise", max: 200 },
+  deliveryTimeText: { form: "deliveryTimeText", label: "delivery time text", max: 80 },
   registeredName: { form: "registeredName", label: "registered business name", max: 120 },
   cacNo: { form: "cacNo", label: "CAC number", max: 20 },
   supportEmail: { form: "supportEmail", label: "support email", max: 120 },
@@ -92,7 +95,6 @@ const SPECIAL: Record<string, string> = {
   above_per_order: "The first-order cap can't be higher than the per-order cap.",
   above_daily: "The per-order cap can't be higher than the daily cap.",
   incomplete: "Fill in both the number of orders and the hours, or leave both blank.",
-  before_opening: "Closing time must be later than opening time on the same day.",
 }
 
 /** The backend's first refusal, as a message on the right field. */
@@ -196,21 +198,43 @@ export async function saveLimits(prev: SettingsState, formData: FormData) {
   })
 }
 
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
+const MAX_RETRY_WAIT = 86_400 // a day, in seconds
 
-export async function saveOperations(prev: SettingsState, formData: FormData) {
+/** "30, 120, 600" → [30, 120, 600]: one wait per retry, so at most `maxAttempts - 1` of them. */
+function retrySchedule(formData: FormData, maxAttempts: number): number[] {
+  const raw = str(formData, "retrySchedule")
+  const parts = raw ? raw.split(",").map((part) => part.trim()) : []
+  if (parts.some((part) => !/^\d+$/.test(part) || Number(part) <= 0)) {
+    throw new Invalid("List the waits as whole numbers of seconds above 0, separated by commas, like 30, 120, 600.", "retrySchedule")
+  }
+  const waits = parts.map(Number)
+  if (waits.some((wait) => wait > MAX_RETRY_WAIT))
+    throw new Invalid(`Each wait can't be more than ${formatUnits(MAX_RETRY_WAIT)} seconds (a day).`, "retrySchedule")
+  if (waits.length > maxAttempts - 1) {
+    throw new Invalid(
+      maxAttempts === 1
+        ? "With 1 attempt there are no retries. Leave the schedule blank."
+        : `Give at most ${maxAttempts - 1} waits: one per retry after the first attempt.`,
+      "retrySchedule"
+    )
+  }
+  return waits
+}
+
+export async function saveDelivery(prev: SettingsState, formData: FormData) {
   return save(prev, async () => {
-    const opensAt = str(formData, "opensAt")
-    const closesAt = str(formData, "closesAt")
-    if (!HHMM.test(opensAt)) throw new Invalid("Enter the opening time.", "opensAt")
-    if (!HHMM.test(closesAt)) throw new Invalid("Enter the closing time.", "closesAt")
-    if (closesAt <= opensAt) throw new Invalid("Closing time must be later than opening time on the same day.", "closesAt")
+    const timeoutSeconds = whole(formData, "timeoutSeconds", "send timeout", 600)!
+    const maxAttempts = whole(formData, "maxAttempts", "number of attempts", 10)!
+    const retryScheduleSeconds = retrySchedule(formData, maxAttempts)
     await sent(
-      putOperations({
-        opensAt,
-        closesAt,
+      putDelivery({
+        timeoutSeconds,
+        maxAttempts,
+        retryScheduleSeconds,
+        autoPauseAfterFailures: whole(formData, "autoPauseAfterFailures", "auto-pause level", 100)!,
+        refundAfterMinutes: whole(formData, "refundAfterMinutes", "refund time", 10_080)!,
         lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS * 10)!,
-        deliveryPromise: text(formData, "deliveryPromise", "delivery promise", 200),
+        deliveryTimeText: text(formData, "deliveryTimeText", "delivery time text", 80),
       })
     )
   })

@@ -15,10 +15,16 @@ export function startOfLagosDay(now: number): number {
 }
 
 export type Overview = {
-  today: { paidOrders: number; revenueKobo: number; medianDeliveryMinutes: number | null }
-  /** Waiting or being delivered. */
-  inQueue: number
-  needAttention: { flagged: number; failed: number; disputed: number }
+  today: {
+    paidOrders: number
+    revenueKobo: number
+    /** Orders delivered by the system today, without an admin resolving them. */
+    deliveredAuto: number
+    /** Delivered ÷ delivery attempts finished today, 0–1; null before any. */
+    successRate: number | null
+    medianDeliveryMinutes: number | null
+  }
+  needAttention: { unconfirmed: number; flagged: number; disputed: number }
   float: FloatAccountView[]
   /** The latest 10 audit entries. */
   recentActivity: AuditEntry[]

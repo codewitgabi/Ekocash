@@ -10,7 +10,6 @@ import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { setSoundOn, soundOn } from "@/lib/admin/alert-sound"
 import { disablePush, enablePush, pushIsOn, pushSupport } from "@/lib/admin/push-client"
-import type { StaffRole } from "@/lib/admin/roles"
 
 import { sendTestAlert } from "../actions"
 
@@ -35,24 +34,16 @@ const STATE_TEXT: Record<Exclude<DeviceState, "checking">, string> = {
 }
 
 /** Turning alerts on or off for this device, a test, and the in-console sound. */
-export function NotificationSettings({
-  role,
-  open,
-  onOpenChange,
-}: {
-  role: StaffRole
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
+export function NotificationSettings({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>{open && <SettingsBody role={role} />}</DialogContent>
+      <DialogContent>{open && <SettingsBody />}</DialogContent>
     </Dialog>
   )
 }
 
 /** Mounted each time the dialog opens, so it reads this device's current state. */
-function SettingsBody({ role }: { role: StaffRole }) {
+function SettingsBody() {
   const [state, setState] = useState<DeviceState>("checking")
   const [sound, setSound] = useState(soundOn)
   const [pending, startTransition] = useTransition()
@@ -87,13 +78,14 @@ function SettingsBody({ role }: { role: StaffRole }) {
       toast.add({ title: result.message, type: result.ok ? "success" : "error" })
     })
 
-  const what = role === "admin" ? "an order is ready to deliver or is held for review" : "an order is ready to deliver"
-
   return (
     <>
       <DialogHeader>
         <DialogTitle>Notifications</DialogTitle>
-        <DialogDescription>You&apos;ll get an alert when {what}.</DialogDescription>
+        <DialogDescription>
+          You&apos;ll get an alert when a delivery needs a decision, delivery pauses, an order is held for review, or something else needs
+          you.
+        </DialogDescription>
       </DialogHeader>
 
       <section aria-labelledby="alerts-device" className="flex flex-col gap-3 rounded-lg border p-4">

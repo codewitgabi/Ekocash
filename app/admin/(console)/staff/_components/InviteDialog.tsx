@@ -18,15 +18,11 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import type { StaffRole } from "@/lib/admin/roles"
 
 import { inviteAction, type InviteState } from "../actions"
 import { InviteLink } from "./InviteLink"
-
-const ROLE_HINTS = {
-  admin: "Admin: everything, including staff, settings, refunds and float.",
-  operator: "Operator: the delivery queue and the orders they handle.",
-  reporting: "Reporting: reports only.",
-} as const
+import { ROLE_HINTS } from "./role-hints"
 
 export function InviteDialog() {
   const [open, setOpen] = useState(false)
@@ -45,7 +41,7 @@ export function InviteDialog() {
 }
 
 function InviteForm() {
-  const [role, setRole] = useState<keyof typeof ROLE_HINTS>("operator")
+  const [role, setRole] = useState<StaffRole>("reporting")
   const [state, dispatch, pending] = useActionState(inviteAction, { error: null, link: null, sentTo: null, emailSent: false })
   const errorFor = (name: InviteState["field"]) => (state.field === name ? state.error : null)
 
@@ -114,10 +110,9 @@ function InviteForm() {
           id="invite-role"
           name="role"
           value={role}
-          onChange={(e) => setRole(e.target.value as typeof role)}
+          onChange={(e) => setRole(e.target.value as StaffRole)}
           aria-describedby="invite-role-hint"
         >
-          <NativeSelectOption value="operator">Operator</NativeSelectOption>
           <NativeSelectOption value="reporting">Reporting</NativeSelectOption>
           <NativeSelectOption value="admin">Admin</NativeSelectOption>
         </NativeSelect>

@@ -7,20 +7,18 @@ import type { AdminOrder as Order } from "@/lib/admin/ops-types"
 
 import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
 
-/** Who placed it. The backend masks the email and leaves out the phone for operators. */
-export function CustomerPanel({ order, showContact }: { order: Order; showContact: boolean }) {
+/** Who placed it, how to reach them and how many orders they have placed. */
+export function CustomerPanel({ order }: { order: Order }) {
   const counts = { paid: order.customer.paidOrders, total: order.customer.totalOrders }
 
   return (
     <DetailPanel title="Customer">
       <DetailRows>
         <DetailRow label="Email">{order.email}</DetailRow>
-        {showContact && (
-          <DetailRow label="Phone">{order.phone ? <span className="data">{formatLocalPhone(order.phone)}</span> : null}</DetailRow>
-        )}
+        <DetailRow label="Phone">{order.phone ? <span className="data">{formatLocalPhone(order.phone)}</span> : null}</DetailRow>
         <DetailRow label="Orders">
           {counts.paid} paid · {counts.total} placed
-          {showContact && counts.total > 1 && (
+          {counts.total > 1 && (
             <>
               {" · "}
               <Link href={`/admin/orders?q=${encodeURIComponent(order.email)}`} className="text-link underline-offset-4 hover:underline">

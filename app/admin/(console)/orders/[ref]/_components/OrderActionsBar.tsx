@@ -5,13 +5,13 @@ import { actingOn } from "@/lib/admin/console-events"
 import type { OrderActions } from "@/lib/admin/ops-types"
 import { formatKobo } from "@/lib/money"
 
-import { approve, dispute, refund, requeue } from "../../../order-actions"
+import { approve, dispute, refund } from "../../../order-actions"
 
 type Props = { orderRef: string; username: string; actions: OrderActions; refundKobo: number }
 
-/** Approve, Requeue, Refund and Mark disputed, when the order's status allows them. */
+/** Approve, Refund and Mark disputed, when the order's status allows them. */
 export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Props) {
-  if (!actions.approve && !actions.requeue && !actions.refund && !actions.dispute) return null
+  if (!actions.approve && !actions.refund && !actions.dispute) return null
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -19,30 +19,15 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
         <ConfirmActionDialog
           trigger="Approve"
           triggerVariant="default"
-          title="Approve and send to the queue?"
+          title="Approve for automatic delivery?"
           description={
             <>
-              An operator will deliver to <span className="data">{username}</span>.
+              It&apos;s sent to <span className="data">{username}</span> automatically, like any paid order.
             </>
           }
           confirm="Approve"
-          success="Approved. It's in the queue"
+          success="Approved. It's being delivered automatically"
           action={actingOn(orderRef, approve.bind(null, orderRef))}
-        />
-      )}
-      {actions.requeue && (
-        <ConfirmActionDialog
-          trigger="Requeue"
-          title="Put back in the delivery queue?"
-          description={
-            <>
-              An operator will deliver to <span className="data">{username}</span> again. Check the username with the customer first if that
-              was the problem.
-            </>
-          }
-          confirm="Requeue"
-          success="Back in the queue"
-          action={actingOn(orderRef, requeue.bind(null, orderRef))}
         />
       )}
       {actions.dispute && (

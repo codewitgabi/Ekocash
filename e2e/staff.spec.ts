@@ -4,49 +4,75 @@ import { SKIP_STAFF, createPaidOrder, createStaff, signInNewStaff } from "./help
 
 test.skip(Boolean(SKIP_STAFF), String(SKIP_STAFF))
 
-test("a new operator sets up two-step sign-in and only reaches their pages", async ({ page, request }) => {
-  await signInNewStaff(page, await createStaff(request, "operator"))
-  await expect(page).toHaveURL(/\/admin\/queue$/)
-  await expect(page.getByRole("heading", { name: "Delivery queue" })).toBeVisible()
+test("an admin decides on a delivery the game didn't confirm", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  const ref = await createPaidOrder(request, { outcome: "unconfirmed" })
 
-  // Admin-only pages send them back to their own home.
-  await page.goto("/admin/settings")
-  await expect(page).toHaveURL(/\/admin\/queue$/)
-  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0)
-})
+  await page.goto("/admin/deliveries")
+  await expect(page.getByRole("heading", { name: "Deliveries" })).toBeVisible()
+  const row = page.getByRole("row").filter({ hasText: ref })
+  await expect(row).toBeVisible({ timeout: 20_000 })
+  await row.getByRole("button", { name: "Resolve" }).click()
 
-test("an operator claims a paid order and delivers it with proof", async ({ page, request }) => {
-  await signInNewStaff(page, await createStaff(request, "operator"))
-  const ref = await createPaidOrder(request)
-
-  await page.goto("/admin/queue")
-  const row = page.getByRole("listitem").filter({ hasText: ref })
-  await expect(row).toBeVisible()
-  await row.getByRole("button", { name: "Claim" }).click()
-
-  // The panel shows the amount to send; send exactly that.
-  const panel = page.locator("section", { hasText: "Now delivering" })
-  await expect(panel.getByText(ref)).toBeVisible()
-  const units = (await panel.getByText("Game Naira to send").locator("..").first().innerText()).match(/\d[\d,]*/)![0].replace(/,/g, "")
-  await page.getByLabel("In-game transaction ID").fill("TXN-E2E-1")
-  await page.getByLabel("Game Naira you sent").fill(units)
-  await page.getByRole("button", { name: "Mark delivered" }).click()
-  await expect(page.getByText("Marked delivered")).toBeVisible()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("In-game transaction reference").fill("LL-E2E-1")
+  await dialog.getByRole("button", { name: "Continue" }).click()
+  await dialog.getByRole("button", { name: "Mark delivered" }).click()
+  await expect(page.locator("[data-slot=toast]").filter({ hasText: "Marked delivered" })).toBeVisible()
+  await expect(page.getByRole("row").filter({ hasText: ref })).toHaveCount(0)
 
   await page.goto(`/admin/orders/${ref}`)
-  await expect(page.getByText("TXN-E2E-1")).toBeVisible()
+  await expect(page.getByText("LL-E2E-1").first()).toBeVisible()
+})
+
+test("an admin pauses delivery and resumes it with a reason", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  await page.goto("/admin/deliveries")
+
+  await page.getByRole("button", { name: "Pause delivery" }).click()
+  const pause = page.getByRole("alertdialog")
+  await pause.getByLabel("Reason (optional)").fill("Game maintenance")
+  await pause.getByRole("button", { name: "Pause delivery" }).click()
+  await expect(page.getByText("Delivery paused").first()).toBeVisible()
+
+  // Customers see it too, within the status cache's 15 seconds.
+  const shop = await page.context().newPage()
+  await expect(async () => {
+    await shop.goto("/")
+    await expect(shop.getByText("Delivery paused").first()).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
+  await shop.close()
+
+  await page.getByRole("button", { name: "Resume delivery" }).click()
+  const resume = page.getByRole("alertdialog")
+  await resume.getByLabel("Why is it safe to resume?").fill("Maintenance finished at 10pm")
+  await resume.getByRole("button", { name: "Resume delivery" }).click()
+  await expect(page.getByText("Delivery resumed")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Pause delivery" })).toBeVisible()
+})
+
+// Delivery is shared state: never leave it paused for the tests after this one.
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus || !testInfo.title.includes("pauses delivery")) return
+  await page.goto("/admin/deliveries")
+  const resume = page.getByRole("button", { name: "Resume delivery" })
+  if (!(await resume.isVisible())) return
+  await resume.click()
+  await page.getByRole("alertdialog").getByLabel("Why is it safe to resume?").fill("Resetting after a failed test")
+  await page.getByRole("alertdialog").getByRole("button", { name: "Resume delivery" }).click()
+  await expect(page.getByRole("button", { name: "Pause delivery" })).toBeVisible()
 })
 
 test("an admin approves an order held for review", async ({ page, request }) => {
   await signInNewStaff(page, await createStaff(request, "admin"))
-  const ref = await createPaidOrder(request, "underpaid")
+  const ref = await createPaidOrder(request, { flag: "underpaid" })
 
   await page.goto("/admin/review")
   const card = page.getByRole("article").filter({ hasText: ref })
   await expect(card.getByText("Paid less than the total")).toBeVisible()
   await card.getByRole("button", { name: "Approve" }).click()
   await page.getByRole("alertdialog").getByRole("button", { name: "Approve" }).click()
-  await expect(page.getByText("Approved. It's in the queue")).toBeVisible()
+  await expect(page.getByText("Approved. It's being delivered automatically")).toBeVisible()
   await expect(page.getByRole("article").filter({ hasText: ref })).toHaveCount(0)
 })
 
@@ -78,46 +104,23 @@ test("an admin resolves a payment the nightly check couldn't match", async ({ pa
   await expect(page.getByText("returned it from Flutterwave")).toBeVisible()
 })
 
-test("an operator with the console open is told about a new order at once", async ({ page, request }) => {
-  await signInNewStaff(page, await createStaff(request, "operator"))
+test("an admin with the console open is told about an unconfirmed delivery, and the alert opens Deliveries", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
   const connected = page.waitForResponse((res) => res.url().includes("/admin/events") && res.status() === 200)
-  await page.goto("/admin/queue")
+  await page.goto("/admin")
   await connected
 
-  const ref = await createPaidOrder(request)
-  const alert = page.locator("[data-slot=toast]").filter({ hasText: "New order to deliver" })
+  const ref = await createPaidOrder(request, { outcome: "unconfirmed" })
+  // The alert stays up for 15 seconds, so look for it before anything slower.
+  const alert = page.locator("[data-slot=toast]").filter({ hasText: "Delivery unconfirmed" })
   await expect(alert).toContainText(ref)
-  // The queue refreshes itself: no reload.
-  await expect(page.getByRole("listitem").filter({ hasText: ref })).toBeVisible()
+  await alert.locator("[data-slot=toast-action]", { hasText: "Open" }).click()
+  await expect(page).toHaveURL(/\/admin\/deliveries/)
+  await expect(page.getByRole("row").filter({ hasText: ref })).toBeVisible()
 
-  // Notifications for when the console is closed are turned on from the queue (or the staff menu).
+  // Notifications for when the console is closed are turned on from Deliveries (or the staff menu).
   await page.getByRole("button", { name: "Notifications" }).click()
   const settings = page.getByRole("dialog").filter({ hasText: "On this device" })
   await expect(settings.getByRole("heading", { name: "On this device" })).toBeVisible()
   await expect(settings.getByRole("button", { name: "Turn on" })).toBeVisible()
-})
-
-test("an admin is told when an operator can't deliver, and the alert opens the order", async ({ page, browser, request }) => {
-  await signInNewStaff(page, await createStaff(request, "admin"))
-  const ref = await createPaidOrder(request)
-  const connected = page.waitForResponse((res) => res.url().includes("/admin/events") && res.status() === 200)
-  await page.goto("/admin/queue")
-  await connected
-
-  // An operator, on their own device, claims it and can't deliver.
-  const operator = await browser.newContext()
-  const op = await operator.newPage()
-  await signInNewStaff(op, await createStaff(request, "operator"))
-  await op.getByRole("listitem").filter({ hasText: ref }).getByRole("button", { name: "Claim" }).click()
-  await op.getByRole("button", { name: /^Fail/ }).click()
-  const dialog = op.getByRole("dialog").filter({ hasText: "Mark delivery failed" })
-  await dialog.getByLabel("What went wrong?").selectOption("username_not_found")
-  await dialog.getByRole("button", { name: "Mark failed" }).click()
-
-  // The alert stays up for 15 seconds, so look for it before anything slower.
-  const alert = page.locator("[data-slot=toast]").filter({ hasText: "Delivery failed" })
-  await expect(alert).toContainText(`${ref} · username not found`)
-  await alert.locator("[data-slot=toast-action]", { hasText: "Open" }).click()
-  await expect(page).toHaveURL(new RegExp(`/admin/orders/${ref}$`))
-  await operator.close()
 })

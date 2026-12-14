@@ -26,7 +26,7 @@ function approveNote({ reason, paidKobo, totalKobo, blocked }: Props): string {
     return `They paid ${formatKobo(totalKobo - paidKobo)} less than the total. Approving delivers the full order anyway.`
   if (reason === "overpaid")
     return `They paid ${formatKobo(paidKobo - totalKobo)} extra. Approving delivers the order; return the extra separately.`
-  return "It goes to the delivery queue like any paid order."
+  return "It's delivered automatically like any paid order."
 }
 
 export function ReviewActions(props: Props) {
@@ -36,10 +36,10 @@ export function ReviewActions(props: Props) {
       <ConfirmActionDialog
         trigger="Approve"
         triggerVariant="default"
-        title={`Approve and deliver to ${username}?`}
+        title={`Approve and deliver automatically to ${username}?`}
         description={approveNote(props)}
         confirm="Approve"
-        success="Approved. It's in the queue"
+        success="Approved. It's being delivered automatically"
         action={actingOn(orderRef, approve.bind(null, orderRef))}
       />
       <ConfirmActionDialog

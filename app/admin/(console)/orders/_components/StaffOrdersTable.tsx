@@ -6,7 +6,7 @@ import type { AdminOrderListItem } from "@/lib/admin/orders"
 import { formatDateTime } from "@/lib/dates"
 import { formatKobo, formatUnits } from "@/lib/money"
 
-/** Dense order table. Scrolls sideways on small screens. Emails come masked for operators. */
+/** Dense order table. Scrolls sideways on small screens. */
 export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
   return (
     <div className="overflow-x-auto rounded-lg border bg-card">
@@ -20,7 +20,7 @@ export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
             <TableHead className="text-right">Units</TableHead>
             <TableHead className="text-right">Amount</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Operator</TableHead>
+            <TableHead className="text-right">Attempts</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -39,7 +39,7 @@ export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
               <TableCell>
                 <StatusChip status={order.status} className="h-6" />
               </TableCell>
-              <TableCell className="text-muted-foreground">{order.operator ?? "—"}</TableCell>
+              <TableCell className="text-right data text-muted-foreground">{order.attempts > 0 ? order.attempts : "—"}</TableCell>
             </TableRow>
           ))}
         </TableBody>

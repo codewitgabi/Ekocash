@@ -24,10 +24,10 @@ test("a new customer logs in, buys a package and sees it paid", async ({ page, r
   const ref = page.url().match(/EK-[A-Z0-9]{6}/)![0]
   await expect(page.getByText("₦2,500").first()).toBeVisible()
 
-  // Flutterwave confirms the payment (a test hook on the backend); the order page picks it up.
+  // Flutterwave confirms the payment (a test hook on the backend), and delivery starts by itself.
   await payOrder(request, ref)
   await page.goto(`/orders/${ref}`)
-  await expect(page.getByText(/in queue|paid/i).first()).toBeVisible()
+  await expect(page.getByText(/starting delivery|delivering now|delivered/i).first()).toBeVisible()
 })
 
 test("bank transfer shows a one-time account for the exact amount", async ({ page, request }) => {

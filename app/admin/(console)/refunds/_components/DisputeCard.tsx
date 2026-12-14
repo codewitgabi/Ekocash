@@ -13,10 +13,14 @@ function size(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-/** One open dispute: the customer's claim, the payment and delivery records, and the decision. */
+/** One open dispute: what the customer says, the payment and delivery records, and the decision. */
 export function DisputeCard({ order }: { order: Order }) {
   const { dispute, delivery, payment, evidence } = order
   if (!dispute) return null
+  const deliveredAt = delivery?.deliveredAt ?? null
+  const resolution = delivery?.resolution ?? null
+  const txRef = delivery?.txRef ?? resolution?.txRef ?? null
+  const proofImageId = resolution?.proofImageId ?? null
 
   return (
     <article aria-labelledby={`dispute-${order.ref}`} className="flex flex-col gap-4 rounded-lg border bg-card p-4">
@@ -55,21 +59,22 @@ export function DisputeCard({ order }: { order: Order }) {
         </dl>
         <dl className="flex flex-col gap-1">
           <dt className="text-xs text-muted-foreground">Delivery</dt>
-          {delivery ? (
+          {deliveredAt !== null ? (
             <>
               <dd>
-                {formatDateTime(delivery.at)} by {delivery.staffName}
+                {formatDateTime(deliveredAt)}
+                {resolution?.result === "sent" ? ` by ${resolution.staffName}` : ", automatically"}
               </dd>
               <dd className="text-muted-foreground">
-                {delivery.proofRef && (
+                {txRef && (
                   <>
-                    Transaction <span className="data text-foreground">{delivery.proofRef}</span>
+                    Transaction <span className="data text-foreground">{txRef}</span>
                   </>
                 )}
-                {delivery.proofRef && delivery.proofImageId && " · "}
-                {delivery.proofImageId && (
+                {txRef && proofImageId && " · "}
+                {proofImageId && (
                   <a
-                    href={`/admin/proofs/${delivery.proofImageId}`}
+                    href={`/admin/proofs/${proofImageId}`}
                     target="_blank"
                     rel="noopener"
                     className="text-link underline-offset-4 hover:underline"
@@ -125,7 +130,7 @@ export function DisputeCard({ order }: { order: Order }) {
       </section>
 
       <div className="flex flex-wrap gap-2 border-t pt-3">
-        <ResolveDisputeDialog orderRef={order.ref} delivered={Boolean(delivery)} refundKobo={refundAmount(order)} />
+        <ResolveDisputeDialog orderRef={order.ref} delivered={deliveredAt !== null} refundKobo={refundAmount(order)} />
       </div>
     </article>
   )

@@ -15,7 +15,7 @@ import { METHOD_FILTERS, STATUS_FILTERS, filterQuery, hasFilters, parseOrderFilt
  * Filters live in the URL, so they can be shared and bookmarked. Works as a
  * plain GET form; with JavaScript, defaults are left out of the URL.
  */
-export function OrderFilterForm({ filters, operators }: { filters: OrderFilters; operators: { id: string; name: string }[] }) {
+export function OrderFilterForm({ filters }: { filters: OrderFilters }) {
   const router = useRouter()
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -72,19 +72,6 @@ export function OrderFilterForm({ filters, operators }: { filters: OrderFilters;
             ))}
           </NativeSelect>
         </FilterField>
-
-        {operators.length > 0 && (
-          <FilterField label="Operator" htmlFor="operator">
-            <NativeSelect id="operator" name="operator" defaultValue={filters.operator} className="[&_select]:h-9">
-              <NativeSelectOption value="">Anyone</NativeSelectOption>
-              {operators.map((o) => (
-                <NativeSelectOption key={o.id} value={o.id}>
-                  {o.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </FilterField>
-        )}
 
         <FilterField label="From" htmlFor="from">
           <Input id="from" name="from" type="date" defaultValue={filters.from} className="h-9 w-40" />

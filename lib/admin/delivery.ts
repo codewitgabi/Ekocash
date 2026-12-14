@@ -1,0 +1,66 @@
+import "server-only"
+
+import { updateTag } from "next/cache"
+
+import { refPath, staffAction, staffData } from "@/lib/admin/api"
+import type { DeliveryControl, DeliveryList, DeliveryRow, DeliveryTab } from "@/lib/admin/delivery-types"
+import { toMs } from "@/lib/backend"
+import { SHOP_STATUS_TAG } from "@/lib/shop-status"
+
+/**
+ * Automatic delivery, from the backend: its state and controls, the
+ * deliveries list, and decisions on sends the game didn't confirm. The
+ * backend sends every order itself; staff only watch and decide.
+ */
+
+type Iso = string
+const ms = (iso: Iso | null | undefined) => toMs(iso) ?? 0
+
+type ControlDto = Omit<DeliveryControl, "pause" | "health"> & {
+  pause: (Omit<NonNullable<DeliveryControl["pause"]>, "at"> & { at: Iso }) | null
+  health: Omit<DeliveryControl["health"], "checkedAt"> & { checkedAt: Iso }
+}
+
+export async function getDeliveryControl(): Promise<DeliveryControl> {
+  const d = await staffData<ControlDto>("/admin/delivery")
+  return {
+    ...d,
+    pause: d.pause ? { ...d.pause, at: ms(d.pause.at) } : null,
+    health: { ...d.health, checkedAt: ms(d.health.checkedAt) },
+  }
+}
+
+export type ControlResult = { ok: true } | { ok: false; reason: "invalid" | "already" | "unavailable" }
+
+async function control(path: string, reason: string | null): Promise<ControlResult> {
+  const res = await staffAction(path, { method: "POST", body: { reason } })
+  if (res.ok) {
+    updateTag(SHOP_STATUS_TAG)
+    return { ok: true }
+  }
+  if (res.error === "validation_failed") return { ok: false, reason: "invalid" }
+  if (res.error === "already_paused" || res.error === "already_running") return { ok: false, reason: "already" }
+  return { ok: false, reason: "unavailable" }
+}
+
+export const pauseDelivery = (reason: string | null) => control("/admin/delivery/pause", reason)
+export const resumeDelivery = (reason: string) => control("/admin/delivery/resume", reason)
+
+type RowDto = Omit<DeliveryRow, "at"> & { at: Iso }
+type ListDto = Omit<DeliveryList, "items" | "tab"> & { items: RowDto[] }
+
+export async function getDeliveries(tab: DeliveryTab, page: number): Promise<DeliveryList> {
+  const d = await staffData<ListDto>(`/admin/deliveries?tab=${tab}&page=${page}`)
+  return { ...d, tab, items: d.items.map((row) => ({ ...row, at: ms(row.at) })) }
+}
+
+export type ResolveInput = { result: "sent"; txRef: string } | { result: "not_sent"; note: string | null }
+export type ResolveResult = { ok: true } | { ok: false; reason: "invalid" | "not_unconfirmed" | "unavailable" }
+
+export async function resolveDelivery(ref: string, input: ResolveInput): Promise<ResolveResult> {
+  const res = await staffAction(`/admin/deliveries/${refPath(ref)}/resolve`, { method: "POST", body: input })
+  if (res.ok) return { ok: true }
+  if (res.error === "validation_failed") return { ok: false, reason: "invalid" }
+  if (res.error === "not_unconfirmed") return { ok: false, reason: "not_unconfirmed" }
+  return { ok: false, reason: "unavailable" }
+}

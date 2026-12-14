@@ -8,16 +8,11 @@ const PROMISES = [
   "Every payment verified with Flutterwave",
   "Your order page shows each step, live",
   "An email the moment it's delivered",
-  "Paid but not delivered? Full refund",
+  "Delivery can't go through? Automatic full refund",
 ]
 
-/**
- * Honest delivery promise. Shows the average delivery time only once real
- * data exists in settings; until then, only the hours.
- */
+/** The delivery promise, worded from the delivery time set in settings. */
 export function DeliveryPromise({ settings }: { settings: SiteSettings }) {
-  const { averageDeliveryMinutes: avg, hoursLabel, deliveryPromise } = settings
-
   return (
     <section aria-labelledby="promise-title" className="py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
@@ -32,17 +27,13 @@ export function DeliveryPromise({ settings }: { settings: SiteSettings }) {
 
         <div className="mt-14 grid overflow-hidden rounded-3xl border bg-card lg:grid-cols-2">
           <div className="flex flex-col items-start gap-5 p-8 sm:p-10">
-            {avg ? (
-              <p className="font-heading text-5xl leading-none tracking-tight sm:text-6xl">
-                <span className="data">{avg}</span> minutes
-                <span className="mt-3 block text-lg text-muted-foreground">average during {hoursLabel}</span>
-              </p>
-            ) : (
-              <p className="font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
-                We deliver during <span className="data">{hoursLabel}</span>
-              </p>
-            )}
-            <p className="max-w-md text-pretty text-muted-foreground">{deliveryPromise}</p>
+            <p className="font-heading text-4xl leading-tight tracking-tight text-pretty sm:text-5xl">
+              Delivered automatically, any time of day, {settings.deliveryTimeText}.
+            </p>
+            <p className="max-w-md text-pretty text-muted-foreground">
+              As soon as your payment is confirmed, the Game Naira is sent straight to your game account. Your order page updates as it
+              happens.
+            </p>
           </div>
 
           <ul className="flex flex-col justify-center gap-5 border-t p-8 sm:p-10 lg:border-t-0 lg:border-l">

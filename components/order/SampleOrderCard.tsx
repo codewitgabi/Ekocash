@@ -8,7 +8,7 @@ import { TIMELINE_STEPS } from "@/lib/order-status"
 import type { GamePackage } from "@/lib/packages"
 import { cn } from "@/lib/utils"
 
-const CURRENT_STEP = 3 // "Delivering"
+const CURRENT_STEP = TIMELINE_STEPS.indexOf("Delivering")
 
 /** Illustrative order on liquid glass, floating over warm shapes (home hero, sign-in panel). */
 export function SampleOrderCard({ samplePackage }: { samplePackage: GamePackage | undefined }) {
@@ -34,7 +34,7 @@ export function SampleOrderCard({ samplePackage }: { samplePackage: GamePackage 
 
         <Separator className="my-6 bg-foreground/10" />
 
-        <ol className="grid grid-cols-5 gap-1.5">
+        <ol className="grid grid-cols-4 gap-1.5">
           {TIMELINE_STEPS.map((step, i) => (
             <li key={step} className="flex flex-col gap-2">
               <span

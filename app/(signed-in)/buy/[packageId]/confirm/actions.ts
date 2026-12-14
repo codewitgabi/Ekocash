@@ -5,7 +5,6 @@ import { redirect } from "next/navigation"
 import { requireBuyer } from "@/lib/auth/customer"
 import { clearDraft, getDraft } from "@/lib/buy/draft"
 import { overLimitMessage } from "@/lib/buy/limits"
-import { requireOrderingOpen } from "@/lib/buy/ordering"
 import { placeOrder as createOrder } from "@/lib/customer-orders"
 import { getPackage } from "@/lib/packages"
 import { PHONE_ERROR } from "@/lib/phone"
@@ -18,7 +17,6 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
   if (!pkg) redirect("/packages")
 
   const { email, session } = await requireBuyer(`/buy/${pkg.id}`)
-  await requireOrderingOpen()
 
   const draft = await getDraft()
   if (!draft || draft.email !== email || draft.packageId !== pkg.id || !draft.idempotencyKey) redirect(`/buy/${pkg.id}`)
@@ -38,8 +36,6 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
       redirect(`/welcome?next=${encodeURIComponent(`/buy/${pkg.id}`)}`)
     case "package_unavailable":
       redirect(`/packages?unavailable=${pkg.id}`)
-    case "ordering_closed":
-      redirect("/closed")
     case "limit_exceeded":
       return { error: overLimitMessage(result.cap, result.maxKobo, result.remainingKobo) }
     case "invalid":

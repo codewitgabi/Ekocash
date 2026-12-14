@@ -7,7 +7,7 @@ export const AUDIT_AREAS = [
   { value: "order.", label: "Orders" },
   { value: "float.", label: "Float" },
   { value: "settings.", label: "Settings" },
-  { value: "shop.", label: "Shop open/closed" },
+  { value: "delivery.", label: "Delivery pause and resume" },
   { value: "blocklist.", label: "Blocklist" },
   { value: "staff.", label: "Staff sign-in and 2FA" },
   { value: "orders.", label: "Order exports" },

@@ -2,11 +2,13 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { getDeliveryControl } from "@/lib/admin/delivery"
 import { openReconciliationCount } from "@/lib/admin/reconciliation"
 import { disputeCount } from "@/lib/admin/refunds"
 import { reviewCount } from "@/lib/admin/review"
 import { getStaff } from "@/lib/admin/session"
 import { getSiteSettings } from "@/lib/settings"
+import { getShopStatus } from "@/lib/shop-status"
 
 import { AdminSidebar } from "./AdminSidebar"
 import { StaffAlerts } from "./StaffAlerts"
@@ -15,14 +17,7 @@ import { StaffAlerts } from "./StaffAlerts"
 export async function ConsoleShell({ children }: { children: React.ReactNode }) {
   const [staff, settings, cookieStore] = await Promise.all([getStaff(), getSiteSettings(), cookies()])
   if (!staff) redirect("/admin/login")
-  const counts: Record<string, number> =
-    staff.role === "admin"
-      ? await Promise.all([reviewCount(), disputeCount(), openReconciliationCount()]).then(([review, disputes, recon]) => ({
-          "/admin/review": review,
-          "/admin/refunds": disputes,
-          "/admin/reconciliation": recon,
-        }))
-      : {}
+  const { deliveryPaused, counts } = staff.role === "admin" ? await adminState() : await reportingState()
 
   return (
     <SidebarProvider defaultOpen={cookieStore.get("sidebar_state")?.value !== "false"}>
@@ -30,7 +25,7 @@ export async function ConsoleShell({ children }: { children: React.ReactNode }) 
       <AdminSidebar
         brandName={settings.brandName}
         staff={{ name: staff.name, email: staff.email, role: staff.role }}
-        shopClosed={settings.closure !== null}
+        deliveryPaused={deliveryPaused}
         counts={counts}
       />
       <SidebarInset>
@@ -44,4 +39,31 @@ export async function ConsoleShell({ children }: { children: React.ReactNode }) 
       </SidebarInset>
     </SidebarProvider>
   )
+}
+
+type ShellState = { deliveryPaused: boolean; counts: Record<string, number> }
+
+/** Admins see waiting items per page; the delivery state comes from the same fresh read. */
+async function adminState(): Promise<ShellState> {
+  const [control, review, disputes, recon] = await Promise.all([
+    getDeliveryControl(),
+    reviewCount(),
+    disputeCount(),
+    openReconciliationCount(),
+  ])
+  return {
+    deliveryPaused: control.state === "paused",
+    counts: {
+      "/admin/deliveries": control.unconfirmed,
+      "/admin/review": review,
+      "/admin/refunds": disputes,
+      "/admin/reconciliation": recon,
+    },
+  }
+}
+
+/** Reporting staff can't read delivery controls, so they get the public status. */
+async function reportingState(): Promise<ShellState> {
+  const status = await getShopStatus()
+  return { deliveryPaused: status.delivery === "paused", counts: {} }
 }

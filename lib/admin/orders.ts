@@ -7,10 +7,7 @@ import { toMs } from "@/lib/backend"
 import type { OrderStatus } from "@/lib/order-status"
 import type { PaymentMethod } from "@/lib/order-types"
 
-/**
- * Staff orders from the backend. The backend decides who sees what:
- * operators only get orders they handled, with the email masked and no phone.
- */
+/** Staff orders from the backend. */
 
 export type AdminOrderListItem = {
   ref: string
@@ -22,8 +19,8 @@ export type AdminOrderListItem = {
   totalKobo: number
   status: OrderStatus
   paymentMethod: PaymentMethod | null
-  /** Who delivered, failed or holds it. */
-  operator: string | null
+  /** Delivery sends so far; 0 before delivery starts. */
+  attempts: number
 }
 
 type ListDto = { orders: (Omit<AdminOrderListItem, "createdAt"> & { createdAt: string })[]; total: number; page: number; pageCount: number }

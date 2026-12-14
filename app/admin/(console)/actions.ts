@@ -3,9 +3,11 @@
 import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 
+import type { ConfirmActionState } from "@/components/admin/ConfirmActionDialog"
+import { pauseDelivery, resumeDelivery, type ControlResult } from "@/lib/admin/delivery"
+import { PAUSE_REASON_MAX, RESUME_REASON_MIN } from "@/lib/admin/delivery-types"
 import { sendTestPush } from "@/lib/admin/push"
 import { endStaffSession, requireStaff } from "@/lib/admin/session"
-import { closeShop as postClose, openShop } from "@/lib/admin/settings"
 
 /** Ends the staff session; the backend records the sign-out. */
 export async function signOut() {
@@ -13,48 +15,45 @@ export async function signOut() {
   redirect("/admin/login")
 }
 
-export type CloseShopState = { error: string | null; field?: "reopens"; reopens?: string; ordering?: "queue" | "block" }
-
-const REOPENS_MAX = 60
-
-/** Admin only. Closes the shop until reopened; ordering either queues or stops. The backend records it. */
-export async function closeShop(_prev: CloseShopState, formData: FormData): Promise<CloseShopState> {
-  await requireStaff(["admin"])
-  const reopensLabel = String(formData.get("reopens") ?? "")
+function reasonFrom(formData: FormData): string {
+  return String(formData.get("reason") ?? "")
     .trim()
     .replace(/\s+/g, " ")
-  const ordering = formData.get("ordering") === "block" ? "block" : "queue"
-
-  if (!reopensLabel) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens", ordering }
-  if (reopensLabel.length > REOPENS_MAX) {
-    return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
-  }
-
-  const result = await postClose({ reopensLabel, ordering })
-  if (!result.ok) {
-    const label = result.reason === "invalid" ? result.fields.reopensLabel : undefined
-    if (label === "too_long")
-      return { error: `Keep it under ${REOPENS_MAX} characters.`, field: "reopens", reopens: reopensLabel, ordering }
-    if (label) return { error: "Say when you'll reopen, like “Monday at 9am”.", field: "reopens", reopens: reopensLabel, ordering }
-    return { error: "The shop wasn't closed. Try again in a moment.", reopens: reopensLabel, ordering }
-  }
-  refresh()
-  return { error: null }
 }
 
-/** Admin only. The error to show, or null once the shop is open. */
-export async function reopenShop(): Promise<{ error: string | null }> {
-  await requireStaff(["admin"])
-  const result = await openShop()
+function controlDone(prev: ConfirmActionState, result: ControlResult, already: string): ConfirmActionState {
+  // Either way the page should show the state as it is now.
   refresh()
-  return { error: result.ok ? null : "The shop is still closed. Try again in a moment." }
+  if (result.ok) return { error: null, done: prev.done + 1 }
+  if (result.reason === "already") return { error: already, done: prev.done }
+  if (result.reason === "invalid") return { error: "Check the reason and try again.", done: prev.done }
+  return { error: "That didn't go through. Try again in a moment.", done: prev.done }
+}
+
+/** Admin only. Stops automatic sends; paid orders wait until delivery resumes. The reason is optional. */
+export async function pauseAutoDelivery(prev: ConfirmActionState, formData: FormData): Promise<ConfirmActionState> {
+  await requireStaff(["admin"])
+  const reason = reasonFrom(formData)
+  if (reason.length > PAUSE_REASON_MAX) return { error: `Keep the reason under ${PAUSE_REASON_MAX} characters.`, done: prev.done }
+  return controlDone(prev, await pauseDelivery(reason || null), "Delivery is already paused.")
+}
+
+/** Admin only. Starts automatic sends again; a written reason is required for the audit log. */
+export async function resumeAutoDelivery(prev: ConfirmActionState, formData: FormData): Promise<ConfirmActionState> {
+  await requireStaff(["admin"])
+  const reason = reasonFrom(formData)
+  if (reason.length < RESUME_REASON_MIN) {
+    return { error: `Say why it's safe to resume (at least ${RESUME_REASON_MIN} characters).`, done: prev.done }
+  }
+  if (reason.length > PAUSE_REASON_MAX) return { error: `Keep the reason under ${PAUSE_REASON_MAX} characters.`, done: prev.done }
+  return controlDone(prev, await resumeDelivery(reason), "Delivery is already running.")
 }
 
 export type TestAlertResult = { message: string; ok: boolean }
 
 /** Pushes a test alert to every device the signed-in staff member turned on. */
 export async function sendTestAlert(): Promise<TestAlertResult> {
-  await requireStaff(["admin", "operator"])
+  await requireStaff(["admin"])
   const result = await sendTestPush()
   if (result.ok) {
     return result.devices > 0

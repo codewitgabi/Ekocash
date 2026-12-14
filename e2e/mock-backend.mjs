@@ -7,7 +7,10 @@
 //
 // Test hooks, which the production API doesn't serve: GET /hooks/login-code?email=,
 // POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment),
-// POST /hooks/paid-order?flag= (a paid order from a new customer, queued or held)
+// POST /hooks/paid-order?flag=&outcome= (a paid order from a new customer, delivered automatically or held).
+//
+// Delivery runs by itself a moment after payment. A username containing "unconfirmed" ends unconfirmed;
+// one containing "notfound" is refunded with deliveryProblem username_not_found; anything else is delivered.
 
 import { createHmac, randomBytes, randomInt } from "node:crypto"
 import { createServer } from "node:http"
@@ -40,19 +43,23 @@ const settings = {
   cacNo: null,
   supportEmail: null,
   supportReplyTime: null,
-  opensAt: "09:00",
-  closesAt: "21:00",
-  hoursLabel: "9am – 9pm daily",
-  averageDeliveryMinutes: null,
   notice: null,
-  deliveryPromise: "Orders placed outside these hours are delivered as soon as we open.",
+  deliveryTimeText: "usually within 2 minutes of payment",
   limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
-  lowFloatUnits: null,
-  closure: null,
+  delivery: {
+    timeoutSeconds: 30,
+    maxAttempts: 3,
+    retryScheduleSeconds: [30, 120],
+    autoPauseAfterFailures: 5,
+    refundAfterMinutes: 60,
+    lowFloatUnits: 200000,
+    deliveryTimeText: "usually within 2 minutes of payment",
+  },
 }
+const deliveryState = { state: "running", pause: null }
 const publicSettings = () => ({
   ...settings,
-  lowFloatUnits: undefined,
+  delivery: undefined,
   limits: {
     firstOrderMaxKobo: settings.limits.firstOrderMaxKobo,
     perOrderMaxKobo: settings.limits.perOrderMaxKobo,
@@ -68,11 +75,8 @@ const pushDevices = new Map() // endpoint → staffId
 let alertSeq = 0
 // A real P-256 public key, so browsers accept it; the mock never sends pushes.
 const MOCK_VAPID_PUBLIC_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U"
-// Operators get orders to deliver and support messages; everything else is admin-only.
-const FOR_OPERATORS = new Set(["order.queued", "support.message"])
+// Every alert goes to admins; reporting staff get none.
 function alert(type, o, reason = null, extra = {}) {
-  const roles = FOR_OPERATORS.has(type) ? ["admin", "operator"] : ["admin"]
-  const waiting = [...orders.values()].filter((x) => x.status === "QUEUED" || x.status === "PAID").length
   const event = {
     id: `evt_${String(++alertSeq).padStart(12, "0")}`,
     type,
@@ -87,11 +91,49 @@ function alert(type, o, reason = null, extra = {}) {
           reviewReason: type === "order.flagged" ? (o.reviewReason ?? null) : null,
         }
       : null,
-    queue: { waiting },
     ...extra,
   }
-  for (const s of alertStreams) if (roles.includes(s.role)) s.res.write(`id: ${event.id}\ndata: ${JSON.stringify(event)}\n\n`)
+  for (const s of alertStreams) if (s.role === "admin") s.res.write(`id: ${event.id}\ndata: ${JSON.stringify(event)}\n\n`)
 }
+// Automatic delivery: sends a queued order shortly after it's paid, unless delivery is paused.
+function startDelivery(o) {
+  if (deliveryState.state !== "running" || o.status !== "QUEUED") return
+  setTimeout(() => {
+    if (o.status !== "QUEUED" || deliveryState.state !== "running") return
+    o.status = "DELIVERING"
+    o.events.push({ status: "DELIVERING", at: iso(Date.now()) })
+    setTimeout(() => finishDelivery(o), 700)
+  }, 300)
+}
+function finishDelivery(o) {
+  const now = iso(Date.now())
+  const attempt = (outcome, errorCode) => ({
+    n: o.sends.length + 1,
+    at: now,
+    outcome,
+    errorCode,
+    response: outcome === "sent" ? '{"status":"ok"}' : `{"status":"${errorCode}"}`,
+    floatAccount: "Main",
+    durationMs: 640,
+  })
+  if (/unconfirmed/i.test(o.username)) {
+    o.sends.push(attempt("unconfirmed", "timeout"))
+    o.status = "DELIVERY_UNCONFIRMED"
+    alert("delivery.unconfirmed", o, null, { delivery: { errorCode: "timeout", pauseReason: null, staffName: null } })
+  } else if (/notfound/i.test(o.username)) {
+    o.sends.push(attempt("failed", "username_not_found"))
+    o.status = "REFUND_PENDING"
+    o.deliveryProblem = { reason: "username_not_found" }
+  } else {
+    o.sends.push(attempt("sent", null))
+    o.status = "DELIVERED"
+    o.txRef = `LL-${randomInt(10000, 99999)}`
+    o.deliveredAt = now
+  }
+  o.events.push({ status: o.status, at: now })
+}
+const MOCK_ORDER_DEFAULTS = () => ({ sends: [], txRef: null, deliveredAt: null, resolution: null, deliveryProblem: null })
+
 function reconRun(at, extra = {}) {
   const day = new Date(at + 60 * MIN).toISOString().slice(0, 10)
   return {
@@ -250,6 +292,7 @@ const ORDER_FIELDS = [
   "reviewReason",
   "lastAttemptFailed",
   "transfer",
+  "deliveryProblem",
 ]
 const orderOut = (o) => Object.fromEntries(ORDER_FIELDS.map((k) => [k, o[k]]))
 function expire(o) {
@@ -274,6 +317,7 @@ async function route(req, res, url) {
   // Test hooks
   if (p === "/hooks/paid-order" && m === "POST") {
     const flag = url.searchParams.get("flag")
+    const outcome = url.searchParams.get("outcome")
     const pkg = PACKAGES[randomInt(PACKAGES.length)]
     const now = Date.now()
     const email = `customer${randomInt(100000)}@example.com`
@@ -287,7 +331,7 @@ async function route(req, res, url) {
       priceKobo: pkg.priceKobo,
       feeKobo: 0,
       totalKobo: pkg.priceKobo,
-      username: `player${randomInt(1000)}`,
+      username: `${outcome ?? "player"}${randomInt(1000)}`,
       status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED",
       createdAt: iso(now),
       expiresAt: iso(now + 30 * MIN),
@@ -303,14 +347,13 @@ async function route(req, res, url) {
       transfer: null,
       attempts: 1,
       linkTokens: [],
-      claim: null,
-      delivery: null,
-      failure: null,
       notes: [],
       paidAt: iso(now),
+      ...MOCK_ORDER_DEFAULTS(),
     }
     orders.set(o.ref, o)
-    alert(flag ? "order.flagged" : "order.queued", o, flag ? null : "paid")
+    if (flag) alert("order.flagged", o)
+    else startDelivery(o)
     return send(res, 200, { paid: [o.ref] })
   }
   if (p === "/hooks/pay" && m === "POST") {
@@ -326,7 +369,7 @@ async function route(req, res, url) {
       paidAt: iso(now),
     })
     o.events.push({ status: "PAID", at: iso(now) }, { status: "QUEUED", at: iso(now) })
-    alert("order.queued", o, "paid")
+    startDelivery(o)
     return send(res, 200, { paid: o.ref })
   }
   if (p === "/hooks/login-code" && m === "GET") {
@@ -334,7 +377,7 @@ async function route(req, res, url) {
     return code ? send(res, 200, { code }) : fail(res, 404, "not_found")
   }
   if (p === "/hooks/staff" && m === "POST") {
-    const role = url.searchParams.get("role") ?? "operator"
+    const role = url.searchParams.get("role") ?? "admin"
     const member = {
       id: id("st_"),
       name: `Test ${role}`,
@@ -545,6 +588,8 @@ async function route(req, res, url) {
 
   // Settings and support
   if (api === "/settings" && m === "GET") return ok(res, 200, publicSettings())
+  if (api === "/status" && m === "GET")
+    return ok(res, 200, { delivery: deliveryState.state, someSoldOut: PACKAGES.some((x) => x.active !== false && !x.available) })
   if (api === "/support/messages" && m === "POST") {
     if (String(body.message ?? "").trim().length < 10) return fail(res, 422, "validation_failed", { fields: { message: "too_short" } })
     const ticketId = `T-${randomInt(100000, 999999)}`
@@ -594,6 +639,7 @@ async function route(req, res, url) {
       transfer: null,
       attempts: 0,
       linkTokens: [],
+      ...MOCK_ORDER_DEFAULTS(),
     }
     orders.set(o.ref, o)
     if (key) idempotency.set(key, { body: bodyKey, ref: o.ref })
@@ -781,115 +827,37 @@ async function route(req, res, url) {
     }
     if (me.role === "reporting") return fail(res, 403, "forbidden")
     const opsOrder = (ref) => orders.get(decodeURIComponent(ref).toUpperCase())
-    const queueOut = (o) => ({
-      ref: o.ref,
-      username: o.username,
-      units: o.units,
-      packageName: o.packageName,
-      totalKobo: o.totalKobo,
-      status: o.status,
-      paidAt: o.paidAt ?? null,
-      firstOrder: true,
-      claimedBy: o.status === "DELIVERING" && o.claim ? { id: o.claim.staffId, name: o.claim.staffName } : null,
-      claimedAt: o.status === "DELIVERING" && o.claim ? o.claim.at : null,
-      flagReason: o.reviewReason ? "Paid less than the total" : null,
-      finishedAt: o.delivery?.at ?? o.failure?.at ?? null,
-      sendFrom: null,
-    })
-    const snapshot = () => {
-      const all = [...orders.values()]
-      const current = all.find((o) => o.status === "DELIVERING" && o.claim?.staffId === me.id) ?? null
-      return {
-        serverNow: iso(Date.now()),
-        queued: all.filter((o) => ["PAID", "QUEUED", "DELIVERING"].includes(o.status)).map(queueOut),
-        mine: all.filter((o) => o.delivery?.staffId === me.id || o.failure?.staffId === me.id).map(queueOut),
-        flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").map(queueOut),
-        current: current ? queueOut(current) : null,
-        currentLapsed: false,
-      }
-    }
-    const handled = (o) => [o.claim?.staffId, o.delivery?.staffId, o.failure?.staffId].includes(me.id)
     const adminOut = (o) => ({
       ...orderOut(o),
-      email: admin ? o.email : o.email.slice(0, 2) + "•••@" + o.email.split("@")[1],
-      phone: admin ? null : null,
+      email: o.email,
+      phone: null,
       customer: { paidOrders: 1, totalOrders: 1, firstOrder: true },
-      payment: o.paidKobo
-        ? { gatewayRef: "52056237", channel: "card", amountKobo: o.paidKobo, verifiedAt: o.paidAt, rawEvent: admin ? {} : null }
-        : null,
-      claim: o.status === "DELIVERING" ? o.claim : null,
-      delivery: o.delivery ? { ...o.delivery, staffId: undefined } : null,
-      failure: o.failure,
-      sendFrom: null,
+      payment: o.paidKobo ? { gatewayRef: "52056237", channel: "card", amountKobo: o.paidKobo, verifiedAt: o.paidAt, rawEvent: {} } : null,
+      delivery:
+        o.sends.length || o.resolution
+          ? { floatAccount: "Main", txRef: o.txRef, deliveredAt: o.deliveredAt, attempts: o.sends, resolution: o.resolution }
+          : null,
       refund: null,
       dispute: null,
       evidence: [],
       notes: o.notes ?? [],
       audit: [],
-      actions: { approve: admin && o.status === "FLAGGED_FOR_REVIEW", requeue: false, refund: false, dispute: false, note: true },
+      actions: { approve: o.status === "FLAGGED_FOR_REVIEW", refund: false, dispute: false, note: true },
     })
-    if (api === "/admin/queue" && m === "GET") return ok(res, 200, snapshot())
-    if (api === "/admin/queue/claim" && m === "POST") {
-      if ([...orders.values()].some((o) => o.status === "DELIVERING" && o.claim?.staffId === me.id)) return fail(res, 409, "busy")
-      const o = body.ref ? opsOrder(body.ref) : [...orders.values()].find((x) => x.status === "QUEUED")
-      if (!o) return fail(res, body.ref ? 404 : 409, body.ref ? "not_found" : "empty")
-      if (o.status !== "QUEUED") return fail(res, 409, "not_waiting", { claimedBy: null })
-      o.status = "DELIVERING"
-      o.claim = { staffId: me.id, staffName: me.name, at: iso(Date.now()) }
-      o.events.push({ status: "DELIVERING", at: iso(Date.now()) })
-      return ok(res, 200, snapshot())
-    }
-    let qm
-    if ((qm = api.match(/^\/admin\/queue\/([^/]+)\/(keep|release|deliver|fail)$/)) && m === "POST") {
-      const o = opsOrder(qm[1])
-      if (!o) return fail(res, 404, "not_found")
-      if (o.status !== "DELIVERING" || o.claim?.staffId !== me.id) return fail(res, 409, "not_yours", { claimedBy: null })
-      const now = iso(Date.now())
-      if (qm[2] === "keep") o.claim.at = now
-      if (qm[2] === "release") {
-        Object.assign(o, { status: "QUEUED", claim: null })
-        alert("order.queued", o, "released")
-      }
-      if (qm[2] === "deliver") {
-        if (!body.proofRef && !body.proofImageId) return fail(res, 409, "no_proof")
-        if (body.unitsSent !== o.units) return fail(res, 409, "amount_mismatch", { units: o.units })
-        Object.assign(o, {
-          status: "DELIVERED",
-          delivery: {
-            staffId: me.id,
-            staffName: me.name,
-            at: now,
-            unitsSent: body.unitsSent,
-            proofRef: body.proofRef,
-            proofImageId: body.proofImageId,
-          },
-        })
-      }
-      if (qm[2] === "fail") {
-        if (body.reason === "other" && !body.note) return fail(res, 409, "note_needed")
-        Object.assign(o, {
-          status: "DELIVERY_FAILED",
-          failure: { staffId: me.id, staffName: me.name, at: now, reason: body.reason, note: body.note ?? null },
-        })
-        alert("order.delivery_failed", o, body.reason)
-      }
-      if (qm[2] !== "keep") o.events.push({ status: o.status, at: now })
-      return ok(res, 200, snapshot())
-    }
     if (api.startsWith("/admin/orders") && m === "GET" && (api === "/admin/orders" || api === "/admin/orders/")) {
-      const list = [...orders.values()].filter((o) => admin || handled(o)).reverse()
+      const list = [...orders.values()].reverse()
       return ok(res, 200, {
         orders: list.map((o) => ({
           ref: o.ref,
           createdAt: o.createdAt,
-          email: adminOut(o).email,
+          email: o.email,
           username: o.username,
           packageName: o.packageName,
           units: o.units,
           totalKobo: o.totalKobo,
           status: o.status,
           paymentMethod: o.paymentMethod,
-          operator: o.delivery?.staffName ?? o.claim?.staffName ?? null,
+          attempts: o.sends.length,
         })),
         total: list.length,
         page: 1,
@@ -899,17 +867,91 @@ async function route(req, res, url) {
     let om2
     if ((om2 = api.match(/^\/admin\/orders\/([^/]+)(\/approve)?$/))) {
       const o = opsOrder(om2[1])
-      if (!o || (!admin && !handled(o))) return fail(res, 404, "not_found")
+      if (!o) return fail(res, 404, "not_found")
       if (!om2[2] && m === "GET") return ok(res, 200, adminOut(o))
       if (om2[2] === "/approve" && m === "POST") {
-        if (!admin) return fail(res, 403, "forbidden")
         if (o.status !== "FLAGGED_FOR_REVIEW") return fail(res, 409, "not_allowed")
         o.status = "QUEUED"
         o.reviewReason = null
         o.events.push({ status: "QUEUED", at: iso(Date.now()) })
-        alert("order.queued", o, "approved")
+        startDelivery(o)
         return ok(res, 200, adminOut(o))
       }
+    }
+    // Automatic delivery: state, controls, the deliveries list and decisions on unconfirmed sends.
+    if (api === "/admin/delivery" && m === "GET") {
+      const all = [...orders.values()]
+      return ok(res, 200, {
+        ...deliveryState,
+        dryRun: false,
+        health: { ok: true, checkedAt: iso(Date.now()), message: null },
+        lastHour: { attempts: all.reduce((n, o) => n + o.sends.length, 0), successRate: null, unconfirmedRate: null },
+        accounts: [{ id: "fa_main", label: "Main", sendsToday: all.filter((o) => o.status === "DELIVERED").length }],
+        unconfirmed: all.filter((o) => o.status === "DELIVERY_UNCONFIRMED").length,
+      })
+    }
+    if (api === "/admin/delivery/pause" && m === "POST") {
+      if (deliveryState.state === "paused") return fail(res, 409, "already_paused")
+      const reason = body.reason ? String(body.reason).trim().slice(0, 200) : null
+      Object.assign(deliveryState, { state: "paused", pause: { reason, by: "staff", staffName: me.name, at: iso(Date.now()) } })
+      return ok(res, 200, deliveryState)
+    }
+    if (api === "/admin/delivery/resume" && m === "POST") {
+      if (deliveryState.state === "running") return fail(res, 409, "already_running")
+      if (String(body.reason ?? "").trim().length < 10) return fail(res, 422, "validation_failed", { fields: { reason: "too_short" } })
+      Object.assign(deliveryState, { state: "running", pause: null })
+      for (const o of orders.values()) startDelivery(o)
+      return ok(res, 200, deliveryState)
+    }
+    if (api === "/admin/deliveries" && m === "GET") {
+      const tab = ["unconfirmed", "failed", "delivered"].includes(url.searchParams.get("tab")) ? url.searchParams.get("tab") : "unconfirmed"
+      const OUTCOMES = {
+        DELIVERY_UNCONFIRMED: "unconfirmed",
+        REFUND_PENDING: "refund_pending",
+        REFUNDED: "refunded",
+        DELIVERY_FAILED: "failed",
+        DELIVERED: "delivered",
+      }
+      const TAB_OF = { unconfirmed: "unconfirmed", refund_pending: "failed", refunded: "failed", failed: "failed", delivered: "delivered" }
+      const rows = [...orders.values()]
+        .filter((o) => o.sends.length && OUTCOMES[o.status])
+        .map((o) => {
+          const last = o.sends[o.sends.length - 1]
+          return {
+            ref: o.ref,
+            username: o.username,
+            units: o.units,
+            attempts: o.sends.length,
+            lastErrorCode: last.errorCode,
+            outcome: OUTCOMES[o.status],
+            at: o.deliveredAt ?? last.at,
+            floatAccount: "Main",
+            txRef: o.txRef,
+          }
+        })
+      const counts = { unconfirmed: 0, failed: 0, delivered: 0 }
+      for (const r of rows) counts[TAB_OF[r.outcome]] += 1
+      const items = rows.filter((r) => TAB_OF[r.outcome] === tab).reverse()
+      return ok(res, 200, { items, page: 1, pageSize: 50, total: items.length, counts })
+    }
+    let dm
+    if ((dm = api.match(/^\/admin\/deliveries\/([^/]+)\/resolve$/)) && m === "POST") {
+      const o = opsOrder(dm[1])
+      if (!o) return fail(res, 404, "not_found")
+      if (o.status !== "DELIVERY_UNCONFIRMED") return fail(res, 409, "not_unconfirmed")
+      const now = iso(Date.now())
+      if (body.result === "sent") {
+        const txRef = String(body.txRef ?? "").trim()
+        if (!txRef || txRef.length > 64) return fail(res, 422, "validation_failed", { fields: { txRef: txRef ? "too_long" : "required" } })
+        Object.assign(o, { status: "DELIVERED", txRef, deliveredAt: now })
+        o.resolution = { result: "sent", txRef, note: null, staffName: me.name, at: now, proofImageId: null }
+      } else if (body.result === "not_sent") {
+        const note = body.note ? String(body.note).trim().slice(0, 300) : null
+        Object.assign(o, { status: "REFUND_PENDING", deliveryProblem: { reason: "other" } })
+        o.resolution = { result: "not_sent", txRef: null, note, staffName: me.name, at: now, proofImageId: null }
+      } else return fail(res, 422, "validation_failed", { fields: { result: "invalid" } })
+      o.events.push({ status: o.status, at: now })
+      return ok(res, 200, adminOut(o))
     }
     if (!admin) return fail(res, 403, "forbidden")
     if (api === "/admin/review" && m === "GET") {
@@ -926,18 +968,13 @@ async function route(req, res, url) {
     }
     if (api === "/admin/settings" && m === "GET") return ok(res, 200, settings)
     let sm
-    if ((sm = api.match(/^\/admin\/settings\/(limits|operations|content)$/)) && m === "PUT") {
+    if ((sm = api.match(/^\/admin\/settings\/(limits|delivery|content)$/)) && m === "PUT") {
       if (sm[1] === "limits") settings.limits = body
-      else Object.assign(settings, body)
+      else if (sm[1] === "delivery") {
+        settings.delivery = body
+        settings.deliveryTimeText = body.deliveryTimeText
+      } else Object.assign(settings, body)
       return ok(res, 200, settings)
-    }
-    if (api === "/admin/shop/close" && m === "POST") {
-      settings.closure = { reopensLabel: body.reopensLabel, ordering: body.ordering }
-      return ok(res, 200, { closure: settings.closure })
-    }
-    if (api === "/admin/shop/open" && m === "POST") {
-      settings.closure = null
-      return ok(res, 200, { closure: null })
     }
     const packageOut = (x) => ({ id: x.id, name: x.name, units: x.units, priceKobo: x.priceKobo, tag: x.tag, active: x.active !== false })
     const checkPackage = (input, partial) => {
@@ -1012,7 +1049,7 @@ async function route(req, res, url) {
     }
     if (api === "/admin/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.map(packageOut) })
     if (api === "/admin/refunds" && m === "GET") return ok(res, 200, { orders: [], counts: { pending: 0, refunded: 0, disputed: 0 } })
-    if (api === "/admin/float" && m === "GET") return ok(res, 200, { accounts: [], lowFloatUnits: null })
+    if (api === "/admin/float" && m === "GET") return ok(res, 200, { accounts: [], lowFloatUnits: settings.delivery.lowFloatUnits })
     if (api.startsWith("/admin/reconciliation")) {
       if (!admin) return fail(res, 403, "forbidden")
       if (api === "/admin/reconciliation" && m === "GET") {
@@ -1050,10 +1087,15 @@ async function route(req, res, url) {
         today: {
           paidOrders: all.filter((o) => o.paidKobo).length,
           revenueKobo: all.reduce((n, o) => n + (o.paidKobo ?? 0), 0),
+          deliveredAuto: all.filter((o) => o.status === "DELIVERED" && !o.resolution).length,
+          successRate: null,
           medianDeliveryMinutes: null,
         },
-        inQueue: all.filter((o) => ["QUEUED", "DELIVERING"].includes(o.status)).length,
-        needAttention: { flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").length, failed: 0, disputed: 0 },
+        needAttention: {
+          unconfirmed: all.filter((o) => o.status === "DELIVERY_UNCONFIRMED").length,
+          flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").length,
+          disputed: 0,
+        },
         float: [],
         recentActivity: [],
       })

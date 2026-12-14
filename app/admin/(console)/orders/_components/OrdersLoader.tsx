@@ -7,7 +7,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { filterQuery, hasFilters, parseOrderFilters } from "@/lib/admin/order-filters"
 import { getOrderPage } from "@/lib/admin/orders"
 import { requireStaff } from "@/lib/admin/session"
-import { listStaff } from "@/lib/admin/staff-admin"
 
 import { OrderFilterForm } from "./OrderFilterForm"
 import { OrdersPager } from "./OrdersPager"
@@ -15,21 +14,18 @@ import { StaffOrdersTable } from "./StaffOrdersTable"
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
-/** Search, filters, the table and pages. Operators only see orders they handled. */
+/** Search, filters, the table and pages. */
 export async function OrdersLoader({ searchParams }: { searchParams: SearchParams }) {
-  const staff = await requireStaff(["admin", "operator"])
+  await requireStaff(["admin"])
   const filters = parseOrderFilters(await searchParams)
-  const admin = staff.role === "admin"
   const { orders, total, page, pageCount } = await getOrderPage(filters)
-  const operators = admin ? (await listStaff()).filter((s) => s.role !== "reporting").map((s) => ({ id: s.id, name: s.name })) : []
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
       <PageHeader
         title="Orders"
-        description={admin ? `${total} ${total === 1 ? "order" : "orders"}` : `${total} you've handled`}
+        description={`${total} ${total === 1 ? "order" : "orders"}`}
         actions={
-          admin &&
           total > 0 && (
             // A plain link: the browser downloads the file.
             <a
@@ -43,7 +39,7 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
         }
       />
 
-      <OrderFilterForm key={filterQuery({ ...filters, page: 1 })} filters={filters} operators={operators} />
+      <OrderFilterForm key={filterQuery({ ...filters, page: 1 })} filters={filters} />
 
       {orders.length > 0 ? (
         <>
@@ -60,10 +56,8 @@ export async function OrdersLoader({ searchParams }: { searchParams: SearchParam
             <EmptyDescription>
               {hasFilters(filters) ? (
                 <Link href="/admin/orders">Clear the search and filters</Link>
-              ) : admin ? (
-                "Orders appear here as customers place them."
               ) : (
-                "Orders you deliver from the queue appear here."
+                "Orders appear here as customers place them."
               )}
             </EmptyDescription>
           </EmptyHeader>

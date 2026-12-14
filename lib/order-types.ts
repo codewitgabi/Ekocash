@@ -12,6 +12,16 @@ export type ReviewReason = "underpaid" | "overpaid" | "late_payment" | "first_la
 
 export type OrderEvent = { status: OrderStatus; at: number }
 
+/** Why automatic delivery couldn't go through; the order is then refunded. */
+export type DeliveryProblemReason = "username_not_found" | "cannot_receive" | "other"
+
+/** Completes "We couldn't deliver this order because …". */
+export const DELIVERY_PROBLEM_TEXT: Record<DeliveryProblemReason, string> = {
+  username_not_found: "the username wasn't found in the game",
+  cannot_receive: "that game account can't receive Game Naira right now",
+  other: "the delivery couldn't go through",
+}
+
 export type TransferAccount = {
   accountNumber: string
   bankName: string
@@ -38,6 +48,8 @@ export type PublicOrder = {
   reviewReason: ReviewReason | null
   /** The last card/USSD attempt was declined; the order can still be paid. */
   lastAttemptFailed: boolean
+  /** Set when automatic delivery couldn't go through and the order is refunded. */
+  deliveryProblem: { reason: DeliveryProblemReason } | null
 }
 
 /** Statuses after which the order page stops checking for changes. */

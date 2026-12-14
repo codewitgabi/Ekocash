@@ -22,11 +22,10 @@ import { PaymentPanel } from "./PaymentPanel"
 
 /** Everything about one order, with the actions its status allows. */
 export async function OrderDetail({ params }: { params: Promise<{ ref: string }> }) {
-  const staff = await requireStaff(["admin", "operator"])
+  await requireStaff(["admin"])
   const order = await getAdminOrder(normaliseOrderRef((await params).ref))
 
   const now = await requestTime()
-  const admin = staff.role === "admin"
   const { actions, audit } = order
 
   return (
@@ -45,7 +44,7 @@ export async function OrderDetail({ params }: { params: Promise<{ ref: string }>
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <CustomerPanel order={order} showContact={admin} />
+        <CustomerPanel order={order} />
         <OrderInfoPanel order={order} />
         <PaymentPanel order={order} />
         <DeliveryInfoPanel order={order} />

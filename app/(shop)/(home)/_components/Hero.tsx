@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import Link from "next/link"
 
 import { WarmBackdrop } from "@/components/common/WarmBackdrop"
@@ -7,7 +8,7 @@ import type { GamePackage } from "@/lib/packages"
 import type { SiteSettings } from "@/lib/settings"
 import { cn } from "@/lib/utils"
 
-import { ClosedNote } from "./ClosedNote"
+import { HeroDeliveryStatus } from "./HeroDeliveryStatus"
 import { HeroStats } from "./HeroStats"
 
 /** Dark hero panel: headline, calls to action and a sample order card. */
@@ -28,8 +29,7 @@ export function Hero({ settings, samplePackage }: { settings: SiteSettings; samp
             Game cash, <em className="text-[#e5947a] italic">delivered</em> to your username.
           </h1>
           <p className="mt-6 max-w-lg text-lg text-pretty text-[#f5efea]/75 sm:text-xl">
-            Pick a package, pay by card, USSD or bank transfer, and a real person sends the Game Naira to your in-game username during{" "}
-            {settings.hoursLabel}.
+            Game Naira sent automatically to your username, {settings.deliveryTimeText}.
           </p>
           <div className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link href="/packages" className={buttonVariants({ variant: "hero", size: "lg" })}>
@@ -45,7 +45,9 @@ export function Hero({ settings, samplePackage }: { settings: SiteSettings; samp
               See packages
             </Link>
           </div>
-          <ClosedNote opensAt={settings.opensAt} closesAt={settings.closesAt} />
+          <Suspense fallback={<span aria-hidden="true" className="mt-5 block h-7" />}>
+            <HeroDeliveryStatus />
+          </Suspense>
         </div>
 
         <SampleOrderCard samplePackage={samplePackage} />

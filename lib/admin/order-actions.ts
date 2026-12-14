@@ -24,10 +24,8 @@ async function act(path: string, body?: unknown): Promise<ActionResult> {
 
 const order = (ref: string, rest: string) => `/admin/orders/${refPath(ref)}${rest}`
 
-/** Clears a reviewed order into the delivery queue. */
+/** Clears a reviewed order for automatic delivery. */
 export const approveOrder = (ref: string) => act(order(ref, "/approve"))
-/** Back to the queue, e.g. after fixing a wrong username with the customer. */
-export const requeueOrder = (ref: string) => act(order(ref, "/requeue"))
 /** Full refund of what was paid, through Flutterwave. */
 export const startRefund = (ref: string, reason: string) => act(order(ref, "/refund"), { reason })
 export const markDisputed = (ref: string, reason: string) => act(order(ref, "/dispute"), { reason })

@@ -40,6 +40,7 @@ import { disablePush } from "@/lib/admin/push-client"
 import { ROLE_LABELS, type StaffRole } from "@/lib/admin/roles"
 
 import { signOut } from "../actions"
+import { DeliveryChip } from "./DeliveryChip"
 import { NotificationSettings } from "./NotificationSettings"
 
 /** Stop this device's alerts before signing out, but never hold the sign-out up for long. */
@@ -47,16 +48,16 @@ const forgetThisDevice = () => Promise.race([disablePush().catch(() => undefined
 
 type SidebarStaff = { name: string; email: string; role: StaffRole }
 
-/** Console navigation for this role, shop status, and the staff menu. */
+/** Console navigation for this role, the delivery state, and the staff menu. */
 export function AdminSidebar({
   brandName,
   staff,
-  shopClosed,
+  deliveryPaused,
   counts,
 }: {
   brandName: string
   staff: SidebarStaff
-  shopClosed: boolean
+  deliveryPaused: boolean
   /** Waiting items per nav link, e.g. { "/admin/review": 2 }. Refreshed whenever the page is. */
   counts: Record<string, number>
 }) {
@@ -80,16 +81,7 @@ export function AdminSidebar({
           </Link>
           <SidebarTrigger className="ml-auto hidden md:inline-flex" />
         </div>
-        <div
-          className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
-          title={shopClosed ? "Shop closed" : "Shop open"}
-        >
-          <span
-            aria-hidden="true"
-            className={shopClosed ? "size-2 shrink-0 rounded-full bg-warning" : "size-2 shrink-0 rounded-full bg-success"}
-          />
-          <span className="group-data-[collapsible=icon]:sr-only">{shopClosed ? "Shop closed" : "Shop open"}</span>
-        </div>
+        <DeliveryChip paused={deliveryPaused} />
       </SidebarHeader>
 
       <SidebarContent>
@@ -132,12 +124,12 @@ function StaffMenu({ staff }: { staff: SidebarStaff }) {
   const [alertsOpen, setAlertsOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const getsAlerts = staff.role !== "reporting"
-  // Other parts of the console (the queue) can open the settings too.
+  // Other parts of the console (the Deliveries page) can open the settings too.
   useEffect(() => onOpenNotificationSettings(() => setAlertsOpen(true)), [])
 
   return (
     <SidebarMenu>
-      {getsAlerts && <NotificationSettings role={staff.role} open={alertsOpen} onOpenChange={setAlertsOpen} />}
+      {getsAlerts && <NotificationSettings open={alertsOpen} onOpenChange={setAlertsOpen} />}
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" aria-label={`${staff.name}, account menu`} />}>

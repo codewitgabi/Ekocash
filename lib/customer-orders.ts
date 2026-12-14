@@ -21,7 +21,8 @@ export type CustomerOrder = PublicOrder & {
 
 type TransferDto = Omit<TransferAccount, "expiresAt"> & { expiresAt: string }
 
-type OrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events"> & {
+type OrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem"> & {
+  deliveryProblem?: PublicOrder["deliveryProblem"]
   createdAt: string
   expiresAt: string
   events: { status: OrderStatus; at: string }[]
@@ -39,6 +40,7 @@ function toOrder(dto: OrderDto): CustomerOrder {
     expiresAt: toMs(dto.expiresAt)!,
     events: dto.events.map((e) => ({ status: e.status, at: toMs(e.at)! })),
     transfer: dto.transfer ? toTransfer(dto.transfer) : null,
+    deliveryProblem: dto.deliveryProblem ?? null,
   }
 }
 
@@ -98,7 +100,6 @@ export type LimitCap = "first_order" | "per_order" | "daily"
 export type PlaceResult =
   | { ok: true; order: CustomerOrder }
   | { ok: false; reason: "profile_incomplete" | "blocked" | "package_unavailable" | "idempotency_conflict" }
-  | { ok: false; reason: "ordering_closed"; reopensLabel: string | null }
   | { ok: false; reason: "limit_exceeded"; cap: LimitCap | string; maxKobo: number; remainingKobo: number | null }
   | { ok: false; reason: "invalid"; fields: { username?: string; phone?: string } }
 
@@ -121,8 +122,6 @@ export async function placeOrder(
     case "package_unavailable":
     case "idempotency_conflict":
       return { ok: false, reason: res.error }
-    case "ordering_closed":
-      return { ok: false, reason: "ordering_closed", reopensLabel: typeof res.reopensLabel === "string" ? res.reopensLabel : null }
     case "limit_exceeded":
       return {
         ok: false,
@@ -141,7 +140,6 @@ export async function placeOrder(
 export type AttemptResult =
   | { ok: true; txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }
   | { ok: false; reason: "not_payable" }
-  | { ok: false; reason: "ordering_closed"; reopensLabel: string | null }
   | { ok: false; reason: "unavailable" }
 
 /** A fresh Flutterwave tx_ref for one card/USSD attempt. */
@@ -156,8 +154,6 @@ export async function startPaymentAttempt(session: Session, ref: string): Promis
   )
   if (res.ok) return { ok: true, ...res.data }
   if (res.error === "not_payable" || res.error === "not_found") return { ok: false, reason: "not_payable" }
-  if (res.error === "ordering_closed")
-    return { ok: false, reason: "ordering_closed", reopensLabel: typeof res.reopensLabel === "string" ? res.reopensLabel : null }
   return { ok: false, reason: "unavailable" }
 }
 

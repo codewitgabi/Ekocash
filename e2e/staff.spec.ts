@@ -39,7 +39,7 @@ test("an admin pauses delivery and resumes it with a reason", async ({ page, req
   const shop = await page.context().newPage()
   await expect(async () => {
     await shop.goto("/")
-    await expect(shop.getByText("Delivery paused").first()).toBeVisible({ timeout: 2_000 })
+    await expect(shop.getByText("Delivery is paused for a moment").first()).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 30_000 })
   await shop.close()
 

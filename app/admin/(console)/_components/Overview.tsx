@@ -83,7 +83,7 @@ export async function Overview() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {float.map((account) => (
-              <FloatAccountCard key={account.id} account={account} lowUnits={settings.delivery.lowFloatUnits} />
+              <FloatAccountCard key={account.id} account={account} lowUnits={settings.delivery?.lowFloatUnits ?? 0} />
             ))}
           </div>
         </section>

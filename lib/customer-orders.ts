@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { getSession, type Session } from "@/lib/auth/session"
 import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs, type BackendError } from "@/lib/backend"
 import type { OrderStatus } from "@/lib/order-status"
-import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
+import { toDeliveryProblem, type PaymentMethod, type PublicOrder, type ReviewReason, type TransferAccount } from "@/lib/order-types"
 
 /**
  * A customer's orders, from the backend. The backend owns prices, payments
@@ -22,7 +22,7 @@ export type CustomerOrder = PublicOrder & {
 type TransferDto = Omit<TransferAccount, "expiresAt"> & { expiresAt: string }
 
 type OrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem"> & {
-  deliveryProblem?: PublicOrder["deliveryProblem"]
+  deliveryProblem?: { reason: string } | null
   createdAt: string
   expiresAt: string
   events: { status: OrderStatus; at: string }[]
@@ -40,7 +40,7 @@ function toOrder(dto: OrderDto): CustomerOrder {
     expiresAt: toMs(dto.expiresAt)!,
     events: dto.events.map((e) => ({ status: e.status, at: toMs(e.at)! })),
     transfer: dto.transfer ? toTransfer(dto.transfer) : null,
-    deliveryProblem: dto.deliveryProblem ?? null,
+    deliveryProblem: toDeliveryProblem(dto.deliveryProblem),
   }
 }
 

@@ -46,8 +46,11 @@ export function useDeliveryDetail(): DeliveryDetailState {
     setIsOpen(false)
   }, [])
 
+  // Clear what's shown first, so the drawer never offers Resolve again for a decision already made.
   const reload = useCallback(() => {
-    if (ref) void load(ref)
+    if (!ref) return
+    setDetail(null)
+    void load(ref)
   }, [load, ref])
 
   return { ref, isOpen, detail, failed, open, close, reload }

@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
-import { getDeliveryControl } from "@/lib/admin/delivery"
+import { deliverySummary } from "@/lib/admin/delivery"
 import { openReconciliationCount } from "@/lib/admin/reconciliation"
 import { disputeCount } from "@/lib/admin/refunds"
 import { reviewCount } from "@/lib/admin/review"
@@ -43,18 +43,22 @@ export async function ConsoleShell({ children }: { children: React.ReactNode }) 
 
 type ShellState = { deliveryPaused: boolean; counts: Record<string, number> }
 
-/** Admins see waiting items per page; the delivery state comes from the same fresh read. */
+/**
+ * Admins see waiting items per page, and the delivery state from the same read. If the delivery
+ * controls can't be read, the console still loads, with the public status and no count.
+ */
 async function adminState(): Promise<ShellState> {
-  const [control, review, disputes, recon] = await Promise.all([
-    getDeliveryControl(),
+  const [delivery, review, disputes, recon] = await Promise.all([
+    deliverySummary(),
     reviewCount(),
     disputeCount(),
     openReconciliationCount(),
   ])
+  const paused = delivery ? delivery.paused : (await getShopStatus()).delivery === "paused"
   return {
-    deliveryPaused: control.state === "paused",
+    deliveryPaused: paused,
     counts: {
-      "/admin/deliveries": control.unconfirmed,
+      "/admin/deliveries": delivery?.unconfirmed ?? 0,
       "/admin/review": review,
       "/admin/refunds": disputes,
       "/admin/reconciliation": recon,

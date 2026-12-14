@@ -1,8 +1,9 @@
 import "server-only"
 
+import { cache } from "react"
 import { updateTag } from "next/cache"
 
-import { refPath, staffAction, staffData } from "@/lib/admin/api"
+import { leaveIfNotAllowed, refPath, serviceDown, staffAction, staffApi, staffData } from "@/lib/admin/api"
 import type { DeliveryControl, DeliveryList, DeliveryRow, DeliveryTab } from "@/lib/admin/delivery-types"
 import { toMs } from "@/lib/backend"
 import { SHOP_STATUS_TAG } from "@/lib/shop-status"
@@ -21,13 +22,27 @@ type ControlDto = Omit<DeliveryControl, "pause" | "health"> & {
   health: Omit<DeliveryControl["health"], "checkedAt"> & { checkedAt: Iso }
 }
 
+// Read once per request: the console layout and the page both need it.
+const fetchControl = cache(() => staffApi<ControlDto>("/admin/delivery"))
+
 export async function getDeliveryControl(): Promise<DeliveryControl> {
-  const d = await staffData<ControlDto>("/admin/delivery")
+  const res = await fetchControl()
+  if (!res.ok) {
+    await leaveIfNotAllowed(res)
+    return serviceDown(res)
+  }
+  const d = res.data
   return {
     ...d,
     pause: d.pause ? { ...d.pause, at: ms(d.pause.at) } : null,
     health: { ...d.health, checkedAt: ms(d.health.checkedAt) },
   }
+}
+
+/** For the console's sidebar: paused or not, and how many sends wait for a decision. null when the backend can't say. */
+export async function deliverySummary(): Promise<{ paused: boolean; unconfirmed: number } | null> {
+  const res = await fetchControl()
+  return res.ok ? { paused: res.data.state === "paused", unconfirmed: res.data.unconfirmed } : null
 }
 
 export type ControlResult = { ok: true } | { ok: false; reason: "invalid" | "already" | "unavailable" }

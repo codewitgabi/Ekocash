@@ -12,17 +12,7 @@ import { MAIN_NAV } from "@/lib/site-nav"
 import { cn } from "@/lib/utils"
 
 /** Hamburger menu for small screens: a sheet that drops down from the top. */
-export function MobileNav({
-  brandName,
-  deliveryStatus,
-  account,
-  className,
-}: {
-  brandName: string
-  deliveryStatus: React.ReactNode
-  account: React.ReactNode
-  className?: string
-}) {
+export function MobileNav({ brandName, account, className }: { brandName: string; account: React.ReactNode; className?: string }) {
   const [open, setOpen] = React.useState(false)
   const close = () => setOpen(false)
 
@@ -49,7 +39,6 @@ export function MobileNav({
             </SheetClose>
           </div>
         </div>
-        <div className="px-6 pt-4">{deliveryStatus}</div>
         <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col">
             {MAIN_NAV.map(({ href, label }) => (

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { ROLE_HOME } from "@/lib/admin/roles"
+import { roleHome } from "@/lib/admin/roles"
 import { getStaff } from "@/lib/admin/session"
 
 import { AdminAuthHeading } from "../../_components/AdminAuthHeading"
@@ -9,9 +9,14 @@ import { StaffLoginForm } from "./StaffLoginForm"
 /** Signed in already: straight to the console. Otherwise the password step. */
 export async function StaffLoginPanel({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [staff, params] = await Promise.all([getStaff(), searchParams])
-  if (staff) redirect(ROLE_HOME[staff.role])
+  if (staff) redirect(roleHome(staff.role))
 
-  const notice = params.reason === "expired" ? "Your sign-in timed out. Enter your password again." : null
+  const notice =
+    params.reason === "expired"
+      ? "Your sign-in timed out. Enter your password again."
+      : params.reason === "no_access"
+        ? "Your account no longer has access to the console. Ask an admin to give you a role."
+        : null
   const invited = params.reason === "invited"
 
   return (

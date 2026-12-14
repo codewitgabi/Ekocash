@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/admin/PageHeader"
 import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ROLE_LABELS } from "@/lib/admin/roles"
+import { roleLabel } from "@/lib/admin/roles"
 import { requireStaff } from "@/lib/admin/session"
 import { listStaff, openInvites } from "@/lib/admin/staff-admin"
 import { formatDateTime } from "@/lib/dates"
@@ -50,7 +50,7 @@ export async function StaffLoader() {
                   </div>
                   <div className="text-xs text-muted-foreground">{s.email}</div>
                 </TableCell>
-                <TableCell>{ROLE_LABELS[s.role]}</TableCell>
+                <TableCell>{roleLabel(s.role)}</TableCell>
                 <TableCell>{s.twoFactorSetUp ? <span>Set up</span> : <span className="text-warning">At next sign-in</span>}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">
                   {s.lastLoginAt ? formatDateTime(s.lastLoginAt) : "Never"}
@@ -98,7 +98,7 @@ export async function StaffLoader() {
                       <div className="font-medium">{invite.name}</div>
                       <div className="text-xs text-muted-foreground">{invite.email}</div>
                     </TableCell>
-                    <TableCell>{ROLE_LABELS[invite.role]}</TableCell>
+                    <TableCell>{roleLabel(invite.role)}</TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
                       {formatDateTime(invite.createdAt)}
                       <span className="block text-xs">by {invite.invitedBy}</span>

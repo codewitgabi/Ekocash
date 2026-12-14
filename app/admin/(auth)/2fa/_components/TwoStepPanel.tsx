@@ -2,7 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import QRCode from "qrcode"
 
-import { ROLE_HOME } from "@/lib/admin/roles"
+import { roleHome } from "@/lib/admin/roles"
 import { getStaff } from "@/lib/admin/session"
 import { getPendingSignIn, startTotpSetup } from "@/lib/admin/sign-in"
 import { requestTime } from "@/lib/server-time"
@@ -16,7 +16,7 @@ import { SetupFlow } from "./SetupFlow"
 export async function TwoStepPanel() {
   const now = await requestTime()
   const staff = await getStaff()
-  if (staff) redirect(ROLE_HOME[staff.role])
+  if (staff) redirect(roleHome(staff.role))
 
   const pending = await getPendingSignIn(now)
   if (!pending) redirect("/admin/login?reason=expired")

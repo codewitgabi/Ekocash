@@ -25,7 +25,7 @@ export async function SettingsLoader({ searchParams }: { searchParams: SearchPar
         panels={{
           packages: <PackagesSection packages={packages} />,
           limits: <LimitsForm limits={settings.limits} />,
-          delivery: <DeliveryForm values={settings.delivery} />,
+          delivery: <DeliveryForm values={settings.delivery} siteDeliveryTimeText={settings.deliveryTimeText} />,
           content: (
             <ContentForm
               values={{

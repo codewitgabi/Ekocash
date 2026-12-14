@@ -22,6 +22,15 @@ export const DELIVERY_PROBLEM_TEXT: Record<DeliveryProblemReason, string> = {
   other: "the delivery couldn't go through",
 }
 
+/** The backend may add reasons; any the site has no wording for reads as "other". */
+export function toDeliveryProblem(value: { reason?: unknown } | null | undefined): { reason: DeliveryProblemReason } | null {
+  if (!value) return null
+  const reason = value.reason
+  return {
+    reason: typeof reason === "string" && Object.hasOwn(DELIVERY_PROBLEM_TEXT, reason) ? (reason as DeliveryProblemReason) : "other",
+  }
+}
+
 export type TransferAccount = {
   accountNumber: string
   bankName: string

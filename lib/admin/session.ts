@@ -3,7 +3,7 @@ import "server-only"
 import { cache } from "react"
 import { redirect } from "next/navigation"
 
-import { ROLE_HOME, type StaffRole } from "@/lib/admin/roles"
+import { isStaffRole, roleHome, type StaffRole } from "@/lib/admin/roles"
 import type { Staff } from "@/lib/admin/staff"
 import { backend, toMs } from "@/lib/backend"
 import { deleteCookie, readSignedCookie, writeSignedCookie, type CookieScope } from "@/lib/signed-cookie"
@@ -35,13 +35,14 @@ export async function staffToken(): Promise<string | null> {
 /**
  * The signed-in staff member, checked with the backend once per request.
  * null when signed out, expired, disabled, or ended by a role change or 2FA
- * reset (401). Throws when the backend can't be reached.
+ * reset (401), or holding a role the console no longer has. Throws when the
+ * backend can't be reached.
  */
 export const getStaff = cache(async (): Promise<Staff | null> => {
   const token = await staffToken()
   if (!token) return null
   const res = await backend<Staff>("/auth/staff/me", { token })
-  if (res.ok) return res.data
+  if (res.ok) return isStaffRole(res.data.role) ? res.data : null
   if (res.status === 401) return null
   throw new Error(`Couldn't check the staff session (${res.error}).`)
 })
@@ -53,7 +54,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 export async function requireStaff(roles?: StaffRole[]): Promise<Staff> {
   const staff = await getStaff()
   if (!staff) redirect("/admin/login")
-  if (roles && !roles.includes(staff.role)) redirect(ROLE_HOME[staff.role])
+  if (roles && !roles.includes(staff.role)) redirect(roleHome(staff.role))
   return staff
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
-import { ROLE_LABELS } from "@/lib/admin/roles"
+import { roleLabel } from "@/lib/admin/roles"
 import { findInvite, PASSWORD_MIN } from "@/lib/admin/staff-admin"
 
 import { AdminAuthHeading } from "../../../_components/AdminAuthHeading"
@@ -40,7 +40,7 @@ export async function AcceptInvitePanel({ params }: { params: Promise<{ token: s
     <>
       <AdminAuthHeading title={`Welcome, ${invite.name.split(" ")[0]}`}>
         <p>
-          You&apos;ve been invited to join as {ROLE_LABELS[invite.role]}, signing in as{" "}
+          You&apos;ve been invited to join as {roleLabel(invite.role)}, signing in as{" "}
           <span className="font-medium text-foreground">{invite.email}</span>. Choose a password, then sign in and set up your authenticator
           app.
         </p>

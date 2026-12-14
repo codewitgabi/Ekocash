@@ -45,7 +45,7 @@ export function Hero({ settings, samplePackage }: { settings: SiteSettings; samp
               See packages
             </Link>
           </div>
-          <Suspense fallback={<span aria-hidden="true" className="mt-5 block h-7" />}>
+          <Suspense fallback={null}>
             <HeroDeliveryStatus />
           </Suspense>
         </div>

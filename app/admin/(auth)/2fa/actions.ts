@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation"
 
-import { ROLE_HOME } from "@/lib/admin/roles"
+import { roleHome } from "@/lib/admin/roles"
 import { confirmTotpSetup, finishSetup, verifySecondStep } from "@/lib/admin/sign-in"
 
 export type CodeState = {
@@ -43,7 +43,7 @@ export async function confirmSetup(prev: SetupState, formData: FormData): Promis
 /** After the backup codes were saved: signs in. */
 export async function continueAfterSetup() {
   const staff = await finishSetup()
-  redirect(staff ? ROLE_HOME[staff.role] : "/admin/login?reason=expired")
+  redirect(staff ? roleHome(staff.role) : "/admin/login?reason=expired")
 }
 
 /** An authenticator or backup code; on success signs in. */
@@ -58,6 +58,6 @@ export async function verifyStaffCode(prev: CodeState, formData: FormData): Prom
   }
 
   const result = await verifySecondStep(kind, code)
-  if (result.ok) redirect(ROLE_HOME[result.staff.role])
+  if (result.ok) redirect(roleHome(result.staff.role))
   return { error: failureMessage(result), attempt: prev.attempt + 1, locked: result.reason === "locked" }
 }

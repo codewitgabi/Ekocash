@@ -2,7 +2,7 @@ import type { AuditEntry } from "@/lib/admin/audit"
 import type { AdminDelivery, DeliveryAttempt, DeliveryResolution } from "@/lib/admin/delivery-types"
 import { toMs } from "@/lib/backend-time"
 import type { OrderStatus } from "@/lib/order-status"
-import type { PaymentMethod, PublicOrder, ReviewReason, TransferAccount } from "@/lib/order-types"
+import { toDeliveryProblem, type PaymentMethod, type PublicOrder, type ReviewReason, type TransferAccount } from "@/lib/order-types"
 
 /**
  * Staff-side order shapes from the operations API, with timestamps as
@@ -70,7 +70,7 @@ type AdminDeliveryDto = Omit<AdminDelivery, "deliveredAt" | "attempts" | "resolu
 }
 
 export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem"> & {
-  deliveryProblem?: PublicOrder["deliveryProblem"]
+  deliveryProblem?: { reason: string } | null
   createdAt: Iso
   expiresAt: Iso
   events: { status: OrderStatus; at: Iso }[]
@@ -117,7 +117,7 @@ export function toAdminOrder(d: AdminOrderDto): AdminOrder {
     events: d.events.map((e) => ({ status: e.status, at: ms(e.at) })),
     transfer: d.transfer ? { ...d.transfer, expiresAt: ms(d.transfer.expiresAt) } : null,
     payment: d.payment ? { ...d.payment, verifiedAt: ms(d.payment.verifiedAt) } : null,
-    deliveryProblem: d.deliveryProblem ?? null,
+    deliveryProblem: toDeliveryProblem(d.deliveryProblem),
     delivery: d.delivery
       ? {
           ...d.delivery,

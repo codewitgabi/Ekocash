@@ -11,8 +11,6 @@ import { cn } from "@/lib/utils"
 
 type HeaderProps = {
   brandName: string
-  /** The delivery status chip (rendered on the server from GET /status). */
-  deliveryStatus: React.ReactNode
   /** "Log in" or the account menu (rendered on the server from the session). */
   account: React.ReactNode
   /** The same, laid out for the bottom of the mobile menu. */
@@ -24,7 +22,7 @@ type HeaderProps = {
  * through it. Once the page scrolls it gains a hairline border and a soft
  * shadow to separate it from the content passing underneath.
  */
-export function Header({ brandName, deliveryStatus, account, mobileAccount }: HeaderProps) {
+export function Header({ brandName, account, mobileAccount }: HeaderProps) {
   const barRef = React.useRef<HTMLElement>(null)
   useHeaderScrollState(barRef)
 
@@ -44,11 +42,9 @@ export function Header({ brandName, deliveryStatus, account, mobileAccount }: He
         <MainNav className="hidden md:block" />
 
         <div className="ml-auto flex items-center gap-1 justify-self-end">
-          {/* No room in the bar below lg; under md the menu sheet shows the chip instead. */}
-          <div className="mr-2 hidden lg:flex">{deliveryStatus}</div>
           <ThemeToggle className="hidden md:inline-flex" />
           {account}
-          <MobileNav brandName={brandName} deliveryStatus={deliveryStatus} account={mobileAccount} className="-mr-2 md:hidden" />
+          <MobileNav brandName={brandName} account={mobileAccount} className="-mr-2 md:hidden" />
         </div>
       </div>
     </header>

@@ -3,8 +3,8 @@ import Link from "next/link"
 import { AttemptHistory } from "@/components/admin/AttemptHistory"
 import { StatusChip } from "@/components/order/StatusChip"
 import { buttonVariants } from "@/components/ui/button"
-import { deliveryErrorLabel } from "@/lib/admin/delivery-types"
 import { formatDateTime } from "@/lib/dates"
+import { DELIVERY_PROBLEM_TEXT } from "@/lib/order-types"
 
 import type { DeliveryDetail } from "../actions"
 import { ResolveDialog } from "./ResolveDialog"
@@ -27,7 +27,7 @@ export function DeliveryDetailView({ detail, onResolved }: { detail: DeliveryDet
           </Item>
         )}
         {delivery?.deliveredAt && <Item label="Delivered">{formatDateTime(delivery.deliveredAt)}</Item>}
-        {deliveryProblem && <Item label="Couldn't deliver">{deliveryErrorLabel(deliveryProblem.reason) ?? deliveryProblem.reason}</Item>}
+        {deliveryProblem && <Item label="Couldn't deliver">{DELIVERY_PROBLEM_TEXT[deliveryProblem.reason]}</Item>}
       </dl>
 
       {resolution && (

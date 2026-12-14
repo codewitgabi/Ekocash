@@ -32,13 +32,15 @@ export type DeliverySettings = {
 
 export type AdminSettings = Omit<SiteSettings, "limits"> & {
   limits: OrderLimits
-  delivery: DeliverySettings
+  /** null until the delivery settings have been saved once. */
+  delivery: DeliverySettings | null
 }
 
-type AdminSettingsDto = Omit<SettingsDto, "limits"> & { limits: OrderLimits; delivery: DeliverySettings }
+type AdminSettingsDto = Omit<SettingsDto, "limits"> & { limits: OrderLimits; delivery?: DeliverySettings | null }
 
 export async function getAdminSettings(): Promise<AdminSettings> {
-  return withPlaceholders(await staffData<AdminSettingsDto>("/admin/settings"))
+  const dto = await staffData<AdminSettingsDto>("/admin/settings")
+  return { ...withPlaceholders(dto), delivery: dto.delivery ?? null }
 }
 
 /** A save's outcome. `fields` maps the backend's field names to its codes (required, invalid, too_long…). */

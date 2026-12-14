@@ -1,5 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
+
 import { OrderTimeline } from "@/components/order/OrderTimeline"
 import { useOrderStatus } from "@/hooks/useOrderStatus"
 import type { OrderStatus } from "@/lib/order-status"
@@ -24,19 +27,27 @@ export function OrderStatusView({
 }: {
   initial: PublicOrder
   deliveryTimeText: string
-  /** Read when the page loads; the banner above the header shows it too. */
+  /** From the server render; re-read every 20s while paused, so the page notices delivery resuming. */
   deliveryPaused: boolean
   supportEmail: string
   /** Opened from an emailed order link (read-only, no session). */
   linkToken?: string | null
 }) {
   const { order } = useOrderStatus(initial, { intervalMs: 5000, linkToken })
+  const router = useRouter()
+  const waiting = IN_PROGRESS.includes(order.status)
+
+  useEffect(() => {
+    if (!deliveryPaused || !waiting) return
+    const id = window.setInterval(() => router.refresh(), 20_000)
+    return () => window.clearInterval(id)
+  }, [deliveryPaused, waiting, router])
 
   return (
     <div className="flex flex-col gap-8">
       <StatusHero status={order.status} />
       <StatusNotice order={order} />
-      {IN_PROGRESS.includes(order.status) && <DeliveryEstimate deliveryTimeText={deliveryTimeText} paused={deliveryPaused} />}
+      {waiting && <DeliveryEstimate deliveryTimeText={deliveryTimeText} paused={deliveryPaused} />}
       {order.status === "DELIVERED" && <DeliveredExtras order={order} />}
 
       <section aria-labelledby="timeline-title" className="rounded-3xl border px-6 py-5">

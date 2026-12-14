@@ -139,7 +139,7 @@ function RoleForm({ person }: { person: Person }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {ROLE_HINTS[role]} Saving signs them out, so their console reloads with the right pages.
+        {ROLE_HINTS[role] ?? "Pick a role for them."} Saving signs them out, so their console reloads with the right pages.
       </p>
       <FormMessage>{state.error}</FormMessage>
     </form>

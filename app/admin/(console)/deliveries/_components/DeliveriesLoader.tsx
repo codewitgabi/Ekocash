@@ -1,9 +1,12 @@
+import { redirect } from "next/navigation"
+
 import { PageHeader } from "@/components/admin/PageHeader"
 import { getDeliveries, getDeliveryControl } from "@/lib/admin/delivery"
 import { parseDeliveryTab } from "@/lib/admin/delivery-types"
 import { requireStaff } from "@/lib/admin/session"
 
 import { AutoRefresh } from "./AutoRefresh"
+import { deliveriesHref } from "./deliveries-href"
 import { DeliveriesEmpty } from "./DeliveriesEmpty"
 import { DeliveriesPager } from "./DeliveriesPager"
 import { DeliveryList } from "./DeliveryList"
@@ -25,6 +28,8 @@ export async function DeliveriesLoader({ searchParams }: { searchParams: SearchP
   const tab = parseDeliveryTab(params.tab)
   const [control, list] = await Promise.all([getDeliveryControl(), getDeliveries(tab, parsePage(params.page))])
   const pageCount = Math.max(1, Math.ceil(list.total / list.pageSize))
+  // Deciding on rows, or a refresh, can shrink the list under an admin on a later page: go to the last page that has rows.
+  if (list.items.length === 0 && list.page > pageCount) redirect(deliveriesHref(tab, pageCount))
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">

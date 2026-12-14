@@ -2,7 +2,7 @@ import "server-only"
 
 import { notFound, redirect } from "next/navigation"
 
-import { ROLE_HOME } from "@/lib/admin/roles"
+import { roleHome } from "@/lib/admin/roles"
 import { getStaff, staffToken } from "@/lib/admin/session"
 import { backend, backendRaw, type BackendError, type BackendResult } from "@/lib/backend"
 
@@ -35,7 +35,7 @@ export async function leaveIfNotAllowed(res: BackendError): Promise<void> {
   if (res.status === 401) redirect("/admin/login")
   if (res.status === 403 && res.error === "forbidden") {
     const staff = await getStaff().catch(() => null)
-    redirect(staff ? ROLE_HOME[staff.role] : "/admin/login")
+    redirect(staff ? roleHome(staff.role) : "/admin/login")
   }
 }
 

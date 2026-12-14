@@ -15,7 +15,6 @@ export type CalculatorOption = {
   name: string
   units: number
   priceKobo: number
-  perThousandKobo: number
 }
 
 /** "You pay / you get" box. Read-only: picking a package only switches between server prices. */
@@ -63,8 +62,7 @@ export function PriceCalculatorBox({ options, defaultId }: { options: Calculator
       </div>
 
       <p className="mt-4 text-sm text-muted-foreground">
-        That&apos;s <Price kobo={selected.perThousandKobo} /> per 1,000 Game Naira. You see the final total, including any
-        payment fee, before you pay.
+        You see the final total, including any payment fee, before you pay.
       </p>
 
       <Link href={`/buy/${selected.id}`} className={cn(buttonVariants({ size: "lg" }), "mt-6 w-full rounded-full")}>

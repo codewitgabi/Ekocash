@@ -3,6 +3,7 @@ import { deliveryErrorLabel, type DeliveryRow, type DeliveryTab } from "@/lib/ad
 import { formatDateTime } from "@/lib/dates"
 import { formatUnits } from "@/lib/money"
 
+import { RetryDeliveryButton } from "../../_components/RetryDeliveryButton"
 import { OutcomeBadge } from "./OutcomeBadge"
 import { ResolveDialog } from "./ResolveDialog"
 
@@ -21,7 +22,7 @@ export function DeliveryTable({ tab, rows, onOpen }: { tab: DeliveryTab; rows: D
             <TableHead>Outcome</TableHead>
             <TableHead>Time</TableHead>
             {tab === "delivered" && <TableHead>Tx ref</TableHead>}
-            {tab === "unconfirmed" && (
+            {(tab === "unconfirmed" || tab === "on_hold") && (
               <TableHead>
                 <span className="sr-only">Decision</span>
               </TableHead>
@@ -51,6 +52,13 @@ export function DeliveryTable({ tab, rows, onOpen }: { tab: DeliveryTab; rows: D
               {tab === "delivered" && <TableCell className="data">{row.txRef ?? "—"}</TableCell>}
               {tab === "unconfirmed" && (
                 <TableCell className="text-right">{row.outcome === "unconfirmed" && <ResolveDialog delivery={row} />}</TableCell>
+              )}
+              {tab === "on_hold" && (
+                <TableCell className="text-right">
+                  {row.outcome === "on_hold" && (
+                    <RetryDeliveryButton orderRef={row.ref} username={row.username} trigger="Retry" triggerVariant="outline" />
+                  )}
+                </TableCell>
               )}
             </TableRow>
           ))}

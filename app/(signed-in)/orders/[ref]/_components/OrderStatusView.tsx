@@ -15,7 +15,7 @@ import { OrderDetails } from "./OrderDetails"
 import { StatusHero } from "./StatusHero"
 import { StatusNotice } from "./StatusNotice"
 
-const IN_PROGRESS: OrderStatus[] = ["PAID", "QUEUED", "DELIVERING", "DELIVERY_UNCONFIRMED"]
+const IN_PROGRESS: OrderStatus[] = ["PAID", "QUEUED", "DELIVERING", "DELIVERY_UNCONFIRMED", "DELIVERY_ON_HOLD"]
 
 /** The page customers keep open. Checks every 5s until the order is final. */
 export function OrderStatusView({

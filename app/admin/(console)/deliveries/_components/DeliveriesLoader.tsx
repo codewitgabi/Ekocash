@@ -1,12 +1,16 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { PageHeader } from "@/components/admin/PageHeader"
+import { buttonVariants } from "@/components/ui/button"
 import { getDeliveries, getDeliveryControl } from "@/lib/admin/delivery"
 import { parseDeliveryTab } from "@/lib/admin/delivery-types"
 import { requireStaff } from "@/lib/admin/session"
+import { cn } from "@/lib/utils"
 
+import { GameSignInBanner } from "../../_components/GameSignInBanner"
 import { AutoRefresh } from "./AutoRefresh"
-import { deliveriesHref } from "./deliveries-href"
+import { deliveriesHref, parsePage } from "./deliveries-href"
 import { DeliveriesEmpty } from "./DeliveriesEmpty"
 import { DeliveriesPager } from "./DeliveriesPager"
 import { DeliveryList } from "./DeliveryList"
@@ -15,11 +19,6 @@ import { DeliveryTabs } from "./DeliveryTabs"
 import { NotificationsButton } from "./NotificationsButton"
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
-
-function parsePage(value: string | string[] | undefined): number {
-  const n = Number(Array.isArray(value) ? value[0] : value)
-  return Number.isInteger(n) && n >= 1 ? Math.min(n, 100_000) : 1
-}
 
 /** The delivery system's state and controls, then one tab of deliveries. Admins only. */
 export async function DeliveriesLoader({ searchParams }: { searchParams: SearchParams }) {
@@ -36,15 +35,23 @@ export async function DeliveriesLoader({ searchParams }: { searchParams: SearchP
       <AutoRefresh />
       <PageHeader
         title="Deliveries"
-        description="Every paid order is sent automatically. Decide on the ones the game didn't confirm."
-        actions={<NotificationsButton />}
+        description="Every paid order is sent automatically. Decide on the ones the game didn't confirm, and on the ones that couldn't be sent."
+        actions={
+          <>
+            <Link href="/admin/deliveries/popups" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Pop-ups
+            </Link>
+            <NotificationsButton />
+          </>
+        }
       />
+      <GameSignInBanner session={control.gameSession} />
       <DeliveryStatusHeader control={control} />
       <DeliveryTabs current={tab} counts={list.counts} />
       {list.items.length > 0 ? (
         <>
           <DeliveryList key={tab} tab={tab} rows={list.items} />
-          <DeliveriesPager tab={tab} page={list.page} pageCount={pageCount} />
+          <DeliveriesPager page={list.page} pageCount={pageCount} href={(page) => deliveriesHref(tab, page)} />
         </>
       ) : (
         <DeliveriesEmpty tab={tab} />

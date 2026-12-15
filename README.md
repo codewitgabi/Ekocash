@@ -2,7 +2,7 @@
 
 **The web storefront and staff console for buying Game Naira, delivered automatically to a player's in-game username.**
 
-Customers choose a package, pay with card or bank transfer through Flutterwave, and receive their Game Naira in a couple of minutes, at any hour. The delivery system on the backend sends every paid order itself. Staff watch it, pause it when needed, and decide on the rare sends the game doesn't confirm.
+Customers choose a package, pay with card or bank transfer through Flutterwave, and receive their Game Naira in a couple of minutes, at any hour. The delivery system on the backend sends every paid order itself. Staff watch it, pause it when needed, and decide on the rare sends that fail or that the game doesn't confirm.
 
 This repository is the **frontend**: a Next.js application that serves both the public shop and the staff console. The backend, which owns orders, payments, delivery, float and every business rule, is a separate service.
 
@@ -35,7 +35,7 @@ This repository is the **frontend**: a Next.js application that serves both the 
 | **Sign-in** | A one-time code sent by email, or Google. New customers complete a short profile. |
 | **Buying** | The in-game username entered twice to catch typos, a confirmation step, then checkout. |
 | **Checkout** | Card payment through Flutterwave, or a one-time bank account for the exact amount by transfer. |
-| **Order status** | A live page that checks every few seconds: Created → Paid → Delivering → Delivered. If delivery can't go through, it explains why and shows the automatic refund. |
+| **Order status** | A live page that checks every few seconds: Created → Paid → Delivering → Delivered. If delivery can't go through, it explains why and shows the refund. |
 | **Tracking** | Orders can be found from an emailed link without signing in. |
 | **Account** | Order history, saved usernames, data export and account deletion. |
 | **Help** | How it works, FAQ, support form, and legal pages. |
@@ -54,7 +54,8 @@ Staff sign in with a password plus an authenticator app (TOTP), with backup code
 | Page | Purpose |
 | --- | --- |
 | **Overview** | Today's figures, delivery status with Pause and Resume, float, and items needing attention |
-| **Deliveries** | Live delivery state and health, unconfirmed, failed or refunded, and delivered sends, attempt history, and decisions on unconfirmed sends |
+| **Deliveries** | Live delivery state, health and game sign-in. Unconfirmed, on-hold, failed or refunded, and delivered orders, with each attempt and its screenshot. Decisions on unconfirmed sends, and Retry or Refund for orders on hold |
+| **Pop-ups** (in Deliveries) | What the game showed while sending, and the rules that tell the delivery system how to close it |
 | **Risk review** | Orders held by fraud and limit checks, to approve or reject and refund |
 | **Orders** | Search, filter and export (CSV) every order. Full detail with payment, attempts, refunds, disputes, notes and audit trail |
 | **Refunds** | Refunds in progress and chargeback disputes, with evidence upload |
@@ -208,7 +209,7 @@ The end-to-end suite drives the real app in Chrome. It covers:
 - public pages;
 - customer sign-in, buying and payment;
 - staff sign-in with two-step setup;
-- deliveries (deciding on unconfirmed sends, pausing and resuming);
+- deliveries (deciding on unconfirmed sends, retrying and refunding held orders, pop-up rules, pausing and resuming);
 - risk review;
 - reconciliation;
 - role access;
@@ -282,6 +283,12 @@ Set `MAINTENANCE_MODE=on` and redeploy, or restart, to show a maintenance page o
 ### Pausing delivery
 
 Admins pause and resume automatic delivery from the **Overview** or **Deliveries** page. Resuming requires a written reason. The pause shows on the shop within about 15 seconds. Ordering stays open while delivery is paused, and both actions are audited.
+
+Delivery also pauses itself after repeated failures, or when the game account needs attention. If the game asks for a CAPTCHA, the console shows a banner: a developer signs in with the backend's sign-in command, then an admin resumes delivery.
+
+### Orders on hold
+
+When every retry fails, the order goes on hold instead of being refunded, and admins are emailed. An admin opens **Deliveries → On hold** and retries or refunds it. Customers keep seeing the order as being delivered. The number of retries is set on the backend.
 
 ### Monitoring
 

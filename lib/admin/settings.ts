@@ -16,16 +16,16 @@ import { SETTINGS_TAG, withPlaceholders, type OrderLimits, type SettingsDto, typ
 export type DeliverySettings = {
   /** How long one send may take before it counts as unconfirmed. */
   timeoutSeconds: number
-  /** Sends per order before it is refunded. */
-  maxAttempts: number
-  /** Wait before each retry, in seconds; one entry per retry. */
+  /** Retries after the first send before an order is put on hold. Set on the server; never sent back. */
+  maxRetries: number
+  /** Wait before each retry, in seconds; the last one repeats for any retry after it. */
   retryScheduleSeconds: number[]
   /** Delivery pauses itself after this many failures in a row. */
   autoPauseAfterFailures: number
-  /** A paid order still undelivered after this long is refunded. */
+  /** An order still waiting to be sent after this long (delivery was paused) is refunded. */
   refundAfterMinutes: number
-  /** A float account under this many units shows as low and alerts admins. */
-  lowFloatUnits: number
+  /** A float account under this many units shows as low and alerts admins; null for no warning. */
+  lowFloatUnits: number | null
   /** Shown on the site; mirrors SiteSettings.deliveryTimeText. */
   deliveryTimeText: string
 }
@@ -62,7 +62,8 @@ async function save(path: string, method: "PUT" | "POST" | "PATCH", body: unknow
 
 export const saveLimits = (limits: OrderLimits) => save("/admin/settings/limits", "PUT", limits, SETTINGS_TAG)
 
-export const saveDeliverySettings = (input: DeliverySettings) => save("/admin/settings/delivery", "PUT", input, SETTINGS_TAG)
+export const saveDeliverySettings = (input: Omit<DeliverySettings, "maxRetries">) =>
+  save("/admin/settings/delivery", "PUT", input, SETTINGS_TAG)
 
 export const saveContent = (input: {
   registeredName: string

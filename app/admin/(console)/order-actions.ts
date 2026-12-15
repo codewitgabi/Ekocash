@@ -2,7 +2,16 @@
 
 import { refresh } from "next/cache"
 
-import { REASON_MAX, NOTE_MAX, addNote, approveOrder, markDisputed, startRefund, type ActionResult } from "@/lib/admin/order-actions"
+import {
+  REASON_MAX,
+  NOTE_MAX,
+  addNote,
+  approveOrder,
+  markDisputed,
+  retryHeldOrder,
+  startRefund,
+  type ActionResult,
+} from "@/lib/admin/order-actions"
 import { requireStaff } from "@/lib/admin/session"
 import { normaliseOrderRef } from "@/lib/order-ref"
 
@@ -29,11 +38,22 @@ function finish(prev: OrderActionState, result: ActionResult): OrderActionState 
   return { error: null, done: prev.done + 1 }
 }
 
-/** Order actions shared by the order page and the review page. The backend checks roles and statuses. */
+/** Order actions shared by the order, review and deliveries pages. The backend checks roles and statuses. */
 
 export async function approve(ref: string, prev: OrderActionState): Promise<OrderActionState> {
   await requireStaff(["admin"])
   return finish(prev, await approveOrder(normaliseOrderRef(ref)))
+}
+
+export async function retryDelivery(ref: string, prev: OrderActionState): Promise<OrderActionState> {
+  await requireStaff(["admin"])
+  const result = await retryHeldOrder(normaliseOrderRef(ref))
+  if (!result.ok && result.reason === "not_allowed") {
+    // The order has moved on: show where it is now behind the message.
+    refresh()
+    return { error: "This order isn't on hold any more. Someone may have already dealt with it.", done: prev.done }
+  }
+  return finish(prev, result)
 }
 
 export async function refund(ref: string, prev: OrderActionState, formData: FormData): Promise<OrderActionState> {

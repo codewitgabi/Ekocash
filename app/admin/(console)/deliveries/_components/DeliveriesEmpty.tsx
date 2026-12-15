@@ -5,7 +5,8 @@ import type { DeliveryTab } from "@/lib/admin/delivery-types"
 
 const TEXT: Record<DeliveryTab, { title: string; description: string }> = {
   unconfirmed: { title: "Nothing to decide", description: "Sends the game didn't confirm show up here for you to check." },
-  failed: { title: "No failed deliveries", description: "Orders that couldn't be delivered and were refunded show up here." },
+  on_hold: { title: "Nothing on hold", description: "Orders whose every send failed wait here for you to retry or refund them." },
+  failed: { title: "No failed deliveries", description: "Orders that were refunded because they couldn't be delivered show up here." },
   delivered: { title: "Nothing delivered yet", description: "Orders show up here once the game confirms the send." },
 }
 

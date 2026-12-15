@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils"
 const STEPS: { label: string; statuses: OrderStatus[] }[] = [
   { label: "Created", statuses: ["CREATED"] },
   { label: "Paid", statuses: ["PAID", "QUEUED"] },
-  // Customers see a send the game hasn't confirmed yet as still delivering.
-  { label: "Delivering", statuses: ["DELIVERING", "DELIVERY_UNCONFIRMED"] },
+  // Customers see a send that's unconfirmed or on hold as still delivering.
+  { label: "Delivering", statuses: ["DELIVERING", "DELIVERY_UNCONFIRMED", "DELIVERY_ON_HOLD"] },
   { label: "Delivered", statuses: ["DELIVERED"] },
 ]
 

@@ -78,7 +78,6 @@ const FIELDS: Record<string, { form: string; label: string; max?: number }> = {
   reviewOverKobo: { form: "reviewOver", label: "review threshold" },
   velocity: { form: "velocityOrders", label: "velocity rule" },
   timeoutSeconds: { form: "timeoutSeconds", label: "send timeout" },
-  maxAttempts: { form: "maxAttempts", label: "number of attempts" },
   retryScheduleSeconds: { form: "retrySchedule", label: "retry schedule" },
   autoPauseAfterFailures: { form: "autoPauseAfterFailures", label: "auto-pause level" },
   refundAfterMinutes: { form: "refundAfterMinutes", label: "refund time" },
@@ -198,42 +197,38 @@ export async function saveLimits(prev: SettingsState, formData: FormData) {
   })
 }
 
-const MAX_RETRY_WAIT = 86_400 // a day, in seconds
+/** Like whole(), for a value the backend only takes within a range. */
+function between(formData: FormData, name: string, label: string, min: number, max: number): number {
+  const value = whole(formData, name, label, Number.MAX_SAFE_INTEGER)!
+  if (value < min || value > max) throw new Invalid(`The ${label} must be between ${formatUnits(min)} and ${formatUnits(max)}.`, name)
+  return value
+}
 
-/** "30, 120, 600" → [30, 120, 600]: one wait per retry, so at most `maxAttempts - 1` of them. */
-function retrySchedule(formData: FormData, maxAttempts: number): number[] {
+const MAX_RETRY_WAIT = 3_600 // an hour, in seconds
+
+/** "30, 120, 600" → [30, 120, 600] */
+function retrySchedule(formData: FormData): number[] {
   const raw = str(formData, "retrySchedule")
-  const parts = raw ? raw.split(",").map((part) => part.trim()) : []
+  if (!raw) throw new Invalid("Enter at least one wait, in seconds.", "retrySchedule")
+  const parts = raw.split(",").map((part) => part.trim())
   if (parts.some((part) => !/^\d+$/.test(part) || Number(part) <= 0)) {
     throw new Invalid("List the waits as whole numbers of seconds above 0, separated by commas, like 30, 120, 600.", "retrySchedule")
   }
   const waits = parts.map(Number)
   if (waits.some((wait) => wait > MAX_RETRY_WAIT))
-    throw new Invalid(`Each wait can't be more than ${formatUnits(MAX_RETRY_WAIT)} seconds (a day).`, "retrySchedule")
-  if (waits.length > maxAttempts - 1) {
-    throw new Invalid(
-      maxAttempts === 1
-        ? "With 1 attempt there are no retries. Leave the schedule blank."
-        : `Give at most ${maxAttempts - 1} waits: one per retry after the first attempt.`,
-      "retrySchedule"
-    )
-  }
+    throw new Invalid(`Each wait can't be more than ${formatUnits(MAX_RETRY_WAIT)} seconds (an hour).`, "retrySchedule")
   return waits
 }
 
 export async function saveDelivery(prev: SettingsState, formData: FormData) {
   return save(prev, async () => {
-    const timeoutSeconds = whole(formData, "timeoutSeconds", "send timeout", 600)!
-    const maxAttempts = whole(formData, "maxAttempts", "number of attempts", 10)!
-    const retryScheduleSeconds = retrySchedule(formData, maxAttempts)
     await sent(
       putDelivery({
-        timeoutSeconds,
-        maxAttempts,
-        retryScheduleSeconds,
+        timeoutSeconds: between(formData, "timeoutSeconds", "send timeout", 60, 600),
+        retryScheduleSeconds: retrySchedule(formData),
         autoPauseAfterFailures: whole(formData, "autoPauseAfterFailures", "auto-pause level", 100)!,
-        refundAfterMinutes: whole(formData, "refundAfterMinutes", "refund time", 10_080)!,
-        lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS * 10)!,
+        refundAfterMinutes: between(formData, "refundAfterMinutes", "refund time", 5, 1_440),
+        lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS * 10, true),
         deliveryTimeText: text(formData, "deliveryTimeText", "delivery time text", 80),
       })
     )

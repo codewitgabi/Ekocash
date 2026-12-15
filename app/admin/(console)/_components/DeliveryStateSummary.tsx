@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui/badge"
-import type { DeliveryControl } from "@/lib/admin/delivery-types"
+import type { DeliveryControl, GameSession } from "@/lib/admin/delivery-types"
 import { formatDateTime, formatTime } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 
-/** Running or paused (with who, when and why), the dry-run flag, and the latest health check. */
+/** Running or paused (with who, when and why), the dry-run flag, the latest health check, and the sign-in to the game. */
 export function DeliveryStateSummary({ control }: { control: DeliveryControl }) {
-  const { state, pause, dryRun, health } = control
+  const { state, pause, dryRun, health, gameSession } = control
   const pausedBy = pause ? (pause.by === "system" ? "the system" : (pause.staffName ?? "a former staff member")) : null
 
   return (
@@ -32,6 +32,21 @@ export function DeliveryStateSummary({ control }: { control: DeliveryControl }) 
         {health.ok ? "Health check OK" : `Health check failed: ${health.message ?? "no details"}`}
         <span className="text-muted-foreground"> · checked {formatTime(health.checkedAt)}</span>
       </p>
+      <GameSignIn session={gameSession} />
+    </div>
+  )
+}
+
+function GameSignIn({ session }: { session: GameSession | null }) {
+  if (!session) return <p className="text-sm text-muted-foreground">The delivery worker hasn&apos;t signed in to the game yet.</p>
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <p className="text-muted-foreground">
+        Sends from <span className="data text-foreground">{session.account}</span>
+        {session.lastOkAt !== null && <> · last reached the game {formatDateTime(session.lastOkAt)}</>}
+        {session.savedAt !== null && <> · signed in {formatDateTime(session.savedAt)}</>}
+      </p>
+      {session.lastError && <p className="text-destructive">Last sign-in problem: {session.lastError}</p>}
     </div>
   )
 }

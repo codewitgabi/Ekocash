@@ -3,15 +3,16 @@
 import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog"
 import { actingOn } from "@/lib/admin/console-events"
 import type { OrderActions } from "@/lib/admin/ops-types"
-import { formatKobo } from "@/lib/money"
 
-import { approve, dispute, refund } from "../../../order-actions"
+import { RefundButton } from "../../../_components/RefundButton"
+import { RetryDeliveryButton } from "../../../_components/RetryDeliveryButton"
+import { approve, dispute } from "../../../order-actions"
 
 type Props = { orderRef: string; username: string; actions: OrderActions; refundKobo: number }
 
-/** Approve, Refund and Mark disputed, when the order's status allows them. */
+/** Approve, Retry delivery, Mark disputed and Refund, when the order's status allows them. */
 export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Props) {
-  if (!actions.approve && !actions.refund && !actions.dispute) return null
+  if (!actions.approve && !actions.refund && !actions.dispute && !actions.retryDelivery) return null
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -30,6 +31,7 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
           action={actingOn(orderRef, approve.bind(null, orderRef))}
         />
       )}
+      {actions.retryDelivery && <RetryDeliveryButton orderRef={orderRef} username={username} />}
       {actions.dispute && (
         <ConfirmActionDialog
           trigger="Mark disputed"
@@ -41,18 +43,7 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
           action={dispute.bind(null, orderRef)}
         />
       )}
-      {actions.refund && (
-        <ConfirmActionDialog
-          trigger="Refund"
-          title={`Refund ${formatKobo(refundKobo)}?`}
-          description={`The full ${formatKobo(refundKobo)} goes back to the customer's original payment method through Flutterwave. This can't be undone.`}
-          confirm={`Refund ${formatKobo(refundKobo)}`}
-          success="Refund started"
-          destructive
-          reason={{ label: "Why are you refunding?" }}
-          action={refund.bind(null, orderRef)}
-        />
-      )}
+      {actions.refund && <RefundButton orderRef={orderRef} refundKobo={refundKobo} />}
     </div>
   )
 }

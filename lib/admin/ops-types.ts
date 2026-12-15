@@ -13,7 +13,14 @@ export type DisputeOutcome = "delivered" | "refunded" | "chargeback_lost"
 
 export type EvidenceRef = { id: string; name: string; type: string; size: number; note: string | null; staffName: string; at: number }
 export type OrderNote = { id: string; staffName: string; text: string; at: number }
-export type OrderActions = { approve: boolean; refund: boolean; dispute: boolean; note: boolean }
+export type OrderActions = {
+  approve: boolean
+  refund: boolean
+  dispute: boolean
+  note: boolean
+  /** Only while the order is on hold. */
+  retryDelivery: boolean
+}
 
 export type AdminOrder = PublicOrder & {
   transfer: TransferAccount | null
@@ -63,7 +70,7 @@ export type AuditDto = {
 
 type AdminDeliveryDto = Omit<AdminDelivery, "deliveredAt" | "attempts" | "resolution"> & {
   deliveredAt: Iso | null
-  attempts: (Omit<DeliveryAttempt, "at"> & { at: Iso })[]
+  attempts: (Omit<DeliveryAttempt, "at" | "hasScreenshot"> & { at: Iso; hasScreenshot?: boolean })[]
   resolution:
     | (Omit<DeliveryResolution, "at" | "staffName" | "proofImageId"> & { at: Iso; staffName: string | null; proofImageId?: string | null })
     | null
@@ -98,7 +105,7 @@ export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "event
   evidence: (Omit<EvidenceRef, "at"> & { at: Iso })[]
   notes: (Omit<OrderNote, "at"> & { at: Iso })[]
   audit?: AuditDto[]
-  actions: OrderActions
+  actions: Omit<OrderActions, "retryDelivery"> & { retryDelivery?: boolean }
 }
 
 const ms = (iso: Iso) => toMs(iso) ?? 0
@@ -122,7 +129,7 @@ export function toAdminOrder(d: AdminOrderDto): AdminOrder {
       ? {
           ...d.delivery,
           deliveredAt: toMs(d.delivery.deliveredAt),
-          attempts: d.delivery.attempts.map((a) => ({ ...a, at: ms(a.at) })),
+          attempts: d.delivery.attempts.map((a) => ({ ...a, at: ms(a.at), hasScreenshot: a.hasScreenshot ?? false })),
           resolution: d.delivery.resolution
             ? {
                 ...d.delivery.resolution,
@@ -148,6 +155,7 @@ export function toAdminOrder(d: AdminOrderDto): AdminOrder {
     evidence: d.evidence.map((e) => ({ ...e, at: ms(e.at) })),
     notes: d.notes.map((n) => ({ ...n, at: ms(n.at) })),
     audit: (d.audit ?? []).map(toAudit),
+    actions: { ...d.actions, retryDelivery: d.actions.retryDelivery ?? false },
   }
 }
 

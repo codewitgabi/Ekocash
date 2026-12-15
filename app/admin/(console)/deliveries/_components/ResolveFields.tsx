@@ -11,7 +11,7 @@ export type ResolveDraft = { result: "sent" | "not_sent"; txRef: string; note: s
 
 const CHOICES = [
   { value: "sent", title: "It was sent", hint: "You found it in the game. It's marked delivered." },
-  { value: "not_sent", title: "It wasn't sent", hint: "Nothing arrived. The system retries or refunds it." },
+  { value: "not_sent", title: "It wasn't sent", hint: "Nothing arrived. The system sends it again, or puts it on hold." },
 ] as const
 
 /** The two answers, and the reference or note that goes with the chosen one. */

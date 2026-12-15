@@ -34,6 +34,8 @@ function guidance(item: ReconItem): string {
     return "Flutterwave doesn't show this payment and the system is sending the order now. Follow it on the Deliveries page and check the payment in Flutterwave; if the money never came, open a dispute on the order."
   if (item.orderStatus === "DELIVERY_UNCONFIRMED")
     return "Flutterwave doesn't show this payment and the game didn't confirm the delivery. Check the payment in Flutterwave before you decide the delivery on the Deliveries page."
+  if (item.orderStatus === "DELIVERY_ON_HOLD")
+    return "Flutterwave doesn't show this payment and the order is on hold because its sends failed. Check the payment in Flutterwave before you retry or refund it."
   return "Flutterwave doesn't show this payment and the order had already moved on. Check it in Flutterwave; if the money never came, open a dispute on the order."
 }
 
@@ -83,7 +85,7 @@ export function ReconItemCard({ item }: { item: ReconItem }) {
             {formatDateTime(item.foundAt)}
           </p>
         </div>
-        {item.orderStatus && <StatusChip status={item.orderStatus} />}
+        {item.orderStatus && <StatusChip status={item.orderStatus} forStaff />}
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">

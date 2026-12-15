@@ -1,3 +1,6 @@
+import Link from "next/link"
+
+import { Screenshot } from "@/components/admin/Screenshot"
 import { deliveryErrorLabel, type AttemptOutcome, type DeliveryAttempt } from "@/lib/admin/delivery-types"
 import { formatDateTime } from "@/lib/dates"
 import { cn } from "@/lib/utils"
@@ -10,8 +13,8 @@ const OUTCOMES: Record<AttemptOutcome, { label: string; className: string }> = {
 
 const seconds = (ms: number) => `${(ms / 1000).toLocaleString("en-NG", { maximumFractionDigits: 1 })} s`
 
-/** Each automatic send for one order, oldest first, with the game's (redacted) reply on demand. */
-export function AttemptHistory({ attempts }: { attempts: DeliveryAttempt[] }) {
+/** Each automatic send for one order, oldest first, with the game's (redacted) reply and a screenshot on demand. */
+export function AttemptHistory({ orderRef, attempts }: { orderRef: string; attempts: DeliveryAttempt[] }) {
   return (
     <ol className="flex flex-col gap-2 text-sm">
       {attempts.map((attempt) => {
@@ -33,6 +36,19 @@ export function AttemptHistory({ attempts }: { attempts: DeliveryAttempt[] }) {
               {attempt.durationMs !== null && <span className="text-xs data text-muted-foreground">{seconds(attempt.durationMs)}</span>}
               {attempt.floatAccount && <span className="text-xs text-muted-foreground">from {attempt.floatAccount}</span>}
             </div>
+            {attempt.errorCode === "popup_blocked" && (
+              <p>
+                <Link href="/admin/deliveries/popups" className="text-link underline-offset-4 hover:underline">
+                  See the pop-ups it met
+                </Link>
+              </p>
+            )}
+            {attempt.hasScreenshot && (
+              <Screenshot
+                src={`/admin/screenshots/attempts/${encodeURIComponent(orderRef)}/${attempt.n}`}
+                alt={`The game when send ${attempt.n} failed`}
+              />
+            )}
             {attempt.response && (
               <details className="text-xs">
                 <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Game&apos;s reply</summary>

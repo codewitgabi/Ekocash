@@ -49,6 +49,14 @@ const ERROR_LABELS = {
   timeout: "No reply in time",
   rate_limited: "Game rate limit",
   session_expired: "Float account signed out",
+  wrong_pin: "The game said the PIN is wrong",
+  sending_locked: "The game locked sending",
+  captcha_required: "The game asked for a CAPTCHA",
+  login_failed: "Couldn't sign in to the game",
+  popup_blocked: "An unknown pop-up blocked it",
+  form_mismatch: "The send form didn't show what was typed",
+  agent_not_configured: "The worker's game login isn't set up",
+  unexpected_response: "The game's answer didn't add up",
   unknown: "Unknown error",
 }
 

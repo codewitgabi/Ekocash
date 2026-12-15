@@ -25,6 +25,63 @@ test("an admin decides on a delivery the game didn't confirm", async ({ page, re
   await expect(page.getByText("LL-E2E-1").first()).toBeVisible()
 })
 
+test("an admin retries one order that's on hold and refunds another", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  const retried = await createPaidOrder(request, { outcome: "onhold" })
+  const refunded = await createPaidOrder(request, { outcome: "onhold" })
+
+  await page.goto("/admin/deliveries?tab=on_hold")
+  const row = page.getByRole("row").filter({ hasText: retried })
+  await expect(row).toBeVisible({ timeout: 20_000 })
+  await row.getByRole("button", { name: retried }).click()
+
+  // The drawer shows what the game looked like, then sends it again.
+  const drawer = page.getByRole("dialog").filter({ hasText: retried })
+  await drawer.getByRole("button", { name: "Show screenshot" }).first().click()
+  const screenshot = drawer.getByRole("img", { name: "The game when send 1 failed" })
+  await expect.poll(() => screenshot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await drawer.getByRole("button", { name: "Retry delivery" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Retry delivery" }).click()
+  await expect(page.locator("[data-slot=toast]").filter({ hasText: "Retrying delivery" })).toBeVisible()
+  await page.goto("/admin/deliveries?tab=delivered")
+  await expect(page.getByRole("row").filter({ hasText: retried })).toBeVisible()
+
+  await page.goto(`/admin/orders/${refunded}`)
+  await expect(page.getByText("Delivery on hold").first()).toBeVisible()
+  await page.getByRole("button", { name: "Refund" }).click()
+  const refund = page.getByRole("alertdialog")
+  await refund.getByLabel("Why are you refunding?").fill("The game is down tonight")
+  await refund.getByRole("button", { name: /^Refund/ }).click()
+  await expect(page.getByText("Refund started")).toBeVisible()
+  await expect(page.getByText("Refund in progress").first()).toBeVisible()
+})
+
+test("an admin makes a rule from a pop-up, fixes a refused step, and turns it off", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  await page.goto("/admin/deliveries/popups")
+  const card = page.getByRole("article").filter({ hasText: "Weekend tournament" })
+  await card.getByRole("button", { name: "Make a rule" }).click()
+
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByLabel("Name")).toHaveValue("weekend_tournament")
+  await expect(dialog.getByLabel("It says any of these")).toHaveValue("Weekend tournament")
+  const steps = dialog.getByLabel("Steps, in order")
+  await expect(steps).toHaveValue("button:Not now")
+  await steps.fill("button:Send money")
+  await dialog.getByRole("button", { name: "Save rule" }).click()
+  await expect(dialog.getByText("The bot never presses 'Send money'.")).toBeVisible()
+  await steps.fill("button:Not now")
+  await dialog.getByRole("button", { name: "Save rule" }).click()
+  await expect(page.getByText("Rule saved")).toBeVisible()
+
+  await page.getByRole("link", { name: /Rules/ }).click()
+  const rule = page.getByRole("article").filter({ hasText: "weekend_tournament" })
+  await expect(rule.getByText("Press “Not now”")).toBeVisible()
+  await rule.getByRole("switch").click()
+  await expect(page.getByText("Rule turned off")).toBeVisible()
+  await expect(rule.getByRole("switch")).not.toBeChecked()
+})
+
 test("an admin pauses delivery and resumes it with a reason", async ({ page, request }) => {
   await signInNewStaff(page, await createStaff(request, "admin"))
   await page.goto("/admin/deliveries")

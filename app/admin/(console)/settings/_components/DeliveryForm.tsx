@@ -18,7 +18,7 @@ import { SettingsField, formLevelError, useSettingsForm } from "./form-helpers"
 export function DeliveryForm({ values, siteDeliveryTimeText }: { values: DeliverySettings | null; siteDeliveryTimeText: string }) {
   const { state, pending, onSubmit, inputProps } = useSettingsForm(saveDelivery, "Delivery settings saved")
 
-  const number = (name: string, value: number | undefined, unit: string, label: string, hint: string) => (
+  const number = (name: string, value: number | null | undefined, unit: string, label: string, hint: string) => (
     <SettingsField name={name} label={label} hint={hint} state={state}>
       <div className="flex items-center gap-2">
         <Input
@@ -46,20 +46,23 @@ export function DeliveryForm({ values, siteDeliveryTimeText }: { values: Deliver
               values?.timeoutSeconds,
               "seconds",
               "Send timeout",
-              "A send with no reply by then is marked unconfirmed."
+              "60 to 600. A send takes 2 to 3 minutes; one with no reply by then is marked unconfirmed."
             )}
-            {number(
-              "maxAttempts",
-              values?.maxAttempts,
-              "attempts",
-              "Most attempts per order",
-              "After the last one, the order is refunded."
+            {values && (
+              <div className="flex flex-col gap-2 text-sm">
+                <p className="font-medium">Retries before holding</p>
+                <p className="flex h-8 items-center gap-2">
+                  <span className="data">{values.maxRetries}</span>
+                  <span className="text-muted-foreground">(set on the server)</span>
+                </p>
+                <p className="text-muted-foreground">When they&apos;re used up, the order goes on hold for an admin to retry or refund.</p>
+              </div>
             )}
           </div>
           <SettingsField
             name="retrySchedule"
             label="Retry waits"
-            hint="Seconds to wait before each retry, separated by commas, like 30, 120, 600. One per retry, so at most one fewer than the attempts."
+            hint="Seconds to wait before each retry, separated by commas, like 30, 120, 600. The last one repeats for any retry after it."
             state={state}
           >
             <Input
@@ -81,13 +84,19 @@ export function DeliveryForm({ values, siteDeliveryTimeText }: { values: Deliver
               "Pause delivery after",
               "Orders still go through and wait until an admin resumes delivery."
             )}
-            {number("refundAfterMinutes", values?.refundAfterMinutes, "minutes", "Refund if not delivered within", "Counted from payment.")}
+            {number(
+              "refundAfterMinutes",
+              values?.refundAfterMinutes,
+              "minutes",
+              "Refund if not sent within",
+              "For orders waiting while delivery is paused. Orders on hold or unconfirmed are never refunded this way."
+            )}
             {number(
               "lowFloatUnits",
               values?.lowFloatUnits,
               "Game Naira",
               "Low-float warning below",
-              "Available in one account. Its card is marked low and admins get an alert."
+              "Available in one account. Its card is marked low and admins get an alert. Leave blank for no warning."
             )}
           </div>
         </FieldSet>

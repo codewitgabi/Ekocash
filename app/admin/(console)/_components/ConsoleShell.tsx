@@ -58,7 +58,7 @@ async function adminState(): Promise<ShellState> {
   return {
     deliveryPaused: paused,
     counts: {
-      "/admin/deliveries": delivery?.unconfirmed ?? 0,
+      "/admin/deliveries": delivery?.waiting ?? 0,
       "/admin/review": review,
       "/admin/refunds": disputes,
       "/admin/reconciliation": recon,

@@ -6,7 +6,7 @@ import { formatUnits } from "@/lib/money"
 
 import { OutcomeBadge } from "./OutcomeBadge"
 
-/** Deliveries as tappable cards for phones. Each opens the drawer, where Resolve lives. */
+/** Deliveries as tappable cards for phones. Each opens the drawer, where Resolve and Retry live. */
 export function DeliveryCards({ rows, onOpen }: { rows: DeliveryRow[]; onOpen: (ref: string) => void }) {
   return (
     <ul className="flex flex-col gap-2">

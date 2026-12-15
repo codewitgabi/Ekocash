@@ -49,7 +49,7 @@ export function ResolveDialog({ delivery, onResolved }: Props) {
           return
         }
         setOpen(false)
-        toast.add({ title: sent ? "Marked delivered" : "The system will retry or refund it" })
+        toast.add({ title: sent ? "Marked delivered" : "The system will send it again, or put it on hold" })
         onResolved?.()
       } catch {
         setError("That didn't go through. Check your connection and try again.")
@@ -88,7 +88,7 @@ export function ResolveDialog({ delivery, onResolved }: Props) {
                   The order is marked delivered with transaction reference <span className="data">{draft.txRef.trim()}</span>.
                 </>
               ) : (
-                "The system sends it again, or refunds the customer if it can't."
+                "The system sends it again. If its retries are used up, it goes on hold for you to retry or refund."
               )}{" "}
               Your decision is written to the audit log.
             </p>

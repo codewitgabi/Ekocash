@@ -15,9 +15,16 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
 
   return (
     <DetailPanel title="Delivery">
+      {order.status === "DELIVERY_ON_HOLD" && (
+        <p className="text-sm text-pretty text-warning">
+          Every send failed, so this order is on hold. Retry it once the cause is fixed, or refund it. The customer still sees it as being
+          delivered.
+        </p>
+      )}
+
       {deliveryProblem && (
         <p className="text-sm text-destructive">
-          Couldn&apos;t be delivered: {DELIVERY_PROBLEM_TEXT[deliveryProblem.reason]}. The payment is refunded automatically.
+          Couldn&apos;t be delivered: {DELIVERY_PROBLEM_TEXT[deliveryProblem.reason]}. The payment is refunded.
         </p>
       )}
 
@@ -34,7 +41,7 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
       {attempts.length > 0 ? (
         <div className="border-t pt-3">
           <h3 className="mb-2 text-sm font-medium">Attempts</h3>
-          <AttemptHistory attempts={attempts} />
+          <AttemptHistory orderRef={order.ref} attempts={attempts} />
         </div>
       ) : (
         !delivery?.resolution && <p className="text-sm text-muted-foreground">Not sent yet.</p>

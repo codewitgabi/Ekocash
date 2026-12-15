@@ -11,6 +11,7 @@ export const STATUS_FILTERS = [
   { value: "queued", label: "Starting delivery", statuses: ["PAID", "QUEUED"] },
   { value: "delivering", label: "Delivering", statuses: ["DELIVERING"] },
   { value: "unconfirmed", label: "Unconfirmed", statuses: ["DELIVERY_UNCONFIRMED"] },
+  { value: "on_hold", label: "On hold", statuses: ["DELIVERY_ON_HOLD"] },
   { value: "delivered", label: "Delivered", statuses: ["DELIVERED"] },
   { value: "flagged", label: "Flagged", statuses: ["FLAGGED_FOR_REVIEW"] },
   { value: "failed", label: "Delivery failed (older orders)", statuses: ["DELIVERY_FAILED"] },

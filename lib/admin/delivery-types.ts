@@ -10,6 +10,17 @@ export type DeliveryPause = {
   at: number
 }
 
+/** The delivery worker's own sign-in to the game. */
+export type GameSession = {
+  account: string
+  savedAt: number | null
+  /** When the agent last reached the game. */
+  lastOkAt: number | null
+  /** The game asked for a CAPTCHA: nothing is sent until someone signs in by hand. */
+  needsHuman: boolean
+  lastError: string | null
+}
+
 export type DeliveryControl = {
   state: DeliveryState
   /** Set while paused. */
@@ -24,10 +35,15 @@ export type DeliveryControl = {
   accounts: { id: string; label: string; sendsToday: number }[]
   /** Deliveries waiting for an admin to decide whether they arrived. */
   unconfirmed: number
+  /** Orders whose every send failed, waiting for an admin to retry or refund them. */
+  onHold: number
+  /** null until the worker has signed in once. */
+  gameSession: GameSession | null
 }
 
 export const DELIVERY_TABS = [
   { value: "unconfirmed", label: "Unconfirmed" },
+  { value: "on_hold", label: "On hold" },
   { value: "failed", label: "Failed / refunded" },
   { value: "delivered", label: "Delivered" },
 ] as const
@@ -39,7 +55,7 @@ export function parseDeliveryTab(value: string | string[] | undefined): Delivery
   return DELIVERY_TABS.some((t) => t.value === v) ? (v as DeliveryTab) : "unconfirmed"
 }
 
-export type DeliveryOutcome = "unconfirmed" | "refund_pending" | "refunded" | "failed" | "delivered"
+export type DeliveryOutcome = "unconfirmed" | "on_hold" | "refund_pending" | "refunded" | "failed" | "delivered"
 
 export type DeliveryRow = {
   ref: string
@@ -74,6 +90,8 @@ export type DeliveryAttempt = {
   response: string | null
   floatAccount: string | null
   durationMs: number | null
+  /** The agent saved what the game showed when this send failed. */
+  hasScreenshot: boolean
 }
 
 /** An admin's decision on an unconfirmed delivery. Older hand deliveries also appear as "sent". */
@@ -108,6 +126,14 @@ const ERROR_LABELS: Record<string, string> = {
   timeout: "No reply in time",
   rate_limited: "Game rate limit",
   session_expired: "Float account signed out",
+  wrong_pin: "The game said the PIN is wrong",
+  sending_locked: "The game locked sending",
+  captcha_required: "The game asked for a CAPTCHA",
+  login_failed: "Couldn't sign in to the game",
+  popup_blocked: "An unknown pop-up blocked it",
+  form_mismatch: "The send form didn't show what was typed",
+  agent_not_configured: "The worker's game login isn't set up",
+  unexpected_response: "The game's answer didn't add up",
   unknown: "Unknown error",
 }
 
@@ -118,6 +144,7 @@ export function deliveryErrorLabel(code: string | null): string | null {
 
 export const OUTCOME_LABELS: Record<DeliveryOutcome, string> = {
   unconfirmed: "Unconfirmed",
+  on_hold: "On hold",
   refund_pending: "Refund pending",
   refunded: "Refunded",
   failed: "Failed",

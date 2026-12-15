@@ -31,10 +31,23 @@ type Props = {
   /** Ask for a written reason, sent as `reason`. With `min`, it is required. */
   reason?: { label: string; max?: number; min?: number }
   action: (prev: ConfirmActionState, formData: FormData) => Promise<ConfirmActionState>
+  /** Called after it succeeds. */
+  onDone?: () => void
 }
 
 /** A button that opens a confirm dialog, runs a server action, then toasts. */
-export function ConfirmActionDialog({ trigger, triggerVariant, title, description, confirm, success, destructive, reason, action }: Props) {
+export function ConfirmActionDialog({
+  trigger,
+  triggerVariant,
+  title,
+  description,
+  confirm,
+  success,
+  destructive,
+  reason,
+  action,
+  onDone,
+}: Props) {
   const reasonId = useId()
   const [open, setOpen] = useState(false)
   const [state, formAction, pending] = useActionState(
@@ -43,6 +56,7 @@ export function ConfirmActionDialog({ trigger, triggerVariant, title, descriptio
       if (!result.error) {
         setOpen(false)
         toast.add({ title: success })
+        onDone?.()
       }
       return result
     },

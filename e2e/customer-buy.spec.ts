@@ -30,6 +30,25 @@ test("a new customer logs in, buys a package and sees it paid", async ({ page, r
   await expect(page.getByText(/starting delivery|delivering now|delivered/i).first()).toBeVisible()
 })
 
+test("a customer whose delivery is on hold still sees it being delivered", async ({ page, request }) => {
+  test.skip(Boolean(SKIP_PAYMENT), String(SKIP_PAYMENT))
+  await signInCustomer(page, request, testEmail("onhold"), "/buy/starter")
+  await page.getByLabel("Your in-game username").fill("e2e_onhold")
+  await page.getByLabel("Type it again").fill("e2e_onhold")
+  await page.getByRole("button", { name: /continue/i }).click()
+  await page.getByRole("checkbox", { name: /exactly my .* username/ }).check()
+  await page.getByRole("button", { name: "Continue to payment" }).click()
+  await expect(page).toHaveURL(/\/checkout\/EK-[A-Z0-9]{6}/)
+  const ref = page.url().match(/EK-[A-Z0-9]{6}/)![0]
+
+  await payOrder(request, ref)
+  await page.goto(`/account/orders`)
+  await expect(page.locator("[data-status=DELIVERY_ON_HOLD]").first()).toHaveText("Delivering now")
+  await page.goto(`/orders/${ref}`)
+  await expect(page.getByRole("heading", { name: "Delivering now" })).toBeVisible()
+  await expect(page.getByText(/on hold/i)).toHaveCount(0)
+})
+
 test("bank transfer shows a one-time account for the exact amount", async ({ page, request }) => {
   await signInCustomer(page, request, testEmail("transfer"), "/buy/regular")
   await page.getByLabel("Your in-game username").fill("e2e_transfer")

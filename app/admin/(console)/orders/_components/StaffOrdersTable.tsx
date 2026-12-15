@@ -37,7 +37,7 @@ export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
               <TableCell className="text-right data">{formatUnits(order.units)}</TableCell>
               <TableCell className="text-right data">{formatKobo(order.totalKobo)}</TableCell>
               <TableCell>
-                <StatusChip status={order.status} className="h-6" />
+                <StatusChip status={order.status} forStaff className="h-6" />
               </TableCell>
               <TableCell className="text-right data text-muted-foreground">{order.attempts > 0 ? order.attempts : "—"}</TableCell>
             </TableRow>

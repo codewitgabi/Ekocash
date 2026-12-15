@@ -16,6 +16,7 @@ import { requestTime } from "@/lib/server-time"
 
 import { formatRate } from "./delivery-format"
 import { DeliveryStatusCard } from "./DeliveryStatusCard"
+import { GameSignInBanner } from "./GameSignInBanner"
 
 const link = "text-link underline-offset-4 hover:underline"
 
@@ -25,11 +26,12 @@ export async function Overview() {
   const now = await requestTime()
   const [settings, overview, control] = await Promise.all([getAdminSettings(), getOverview(), getDeliveryControl()])
   const { today, needAttention, float, recentActivity: activity } = overview
-  const attention = needAttention.unconfirmed + needAttention.flagged
+  const attention = needAttention.unconfirmed + needAttention.onHold + needAttention.flagged
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6">
       <PageHeader title="Overview" description={`Today, ${formatDate(now)} (Lagos time)`} />
+      <GameSignInBanner session={control.gameSession} />
 
       <section aria-label="Today's numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <KpiTile label="Orders today" value={today.paidOrders} hint="Paid" icon={ReceiptTextIcon} />
@@ -53,12 +55,16 @@ export async function Overview() {
           icon={TimerIcon}
         />
         <KpiTile
-          label="Unconfirmed / flagged"
+          label="Needs attention"
           value={attention}
           hint={
             <>
               <Link href="/admin/deliveries" className={link}>
                 {needAttention.unconfirmed} unconfirmed
+              </Link>
+              {" · "}
+              <Link href="/admin/deliveries?tab=on_hold" className={link}>
+                {needAttention.onHold} on hold
               </Link>
               {" · "}
               <Link href="/admin/review" className={link}>

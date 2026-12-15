@@ -61,7 +61,7 @@ export function StatusNotice({ order }: { order: PublicOrder }) {
         />
       )
     case "DELIVERY_FAILED":
-      // Only older orders end here; newer ones are refunded automatically instead.
+      // Only older orders end here; newer ones are refunded instead.
       return (
         <Notice text="We couldn't deliver this order. If you haven't had a refund yet, contact support with your order ref.">
           {action(`/support?ref=${encodeURIComponent(order.ref)}`, "Contact support")}

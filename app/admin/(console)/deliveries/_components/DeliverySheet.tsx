@@ -27,7 +27,7 @@ export function DeliverySheet({ detail: state }: { detail: DeliveryDetailState }
         </SheetHeader>
         <div className="px-4 pb-6">
           {detail ? (
-            <DeliveryDetailView detail={detail} onResolved={reload} />
+            <DeliveryDetailView detail={detail} onChanged={reload} />
           ) : failed ? (
             <p role="alert" className="text-sm text-destructive">
               This order couldn&apos;t be loaded. Close the drawer and try again in a moment.

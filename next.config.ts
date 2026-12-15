@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    // The backend's "delivery paused" email links here.
+    return [{ source: "/admin/delivery", destination: "/admin/deliveries", permanent: false }]
+  },
   async headers() {
     return [
       {

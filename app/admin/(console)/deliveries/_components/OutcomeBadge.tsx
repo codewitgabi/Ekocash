@@ -3,6 +3,7 @@ import { OUTCOME_LABELS, type AttemptOutcome, type DeliveryOutcome } from "@/lib
 
 const TONES: Record<DeliveryOutcome | AttemptOutcome, string> = {
   unconfirmed: "bg-warning-soft text-warning",
+  on_hold: "bg-warning-soft text-warning",
   refund_pending: "border-border text-foreground",
   refunded: "bg-secondary text-secondary-foreground",
   failed: "bg-destructive/10 text-destructive dark:bg-destructive/20",

@@ -24,13 +24,14 @@ export type Overview = {
     successRate: number | null
     medianDeliveryMinutes: number | null
   }
-  needAttention: { unconfirmed: number; flagged: number; disputed: number }
+  needAttention: { unconfirmed: number; onHold: number; flagged: number; disputed: number }
   float: FloatAccountView[]
   /** The latest 10 audit entries. */
   recentActivity: AuditEntry[]
 }
 
-type OverviewDto = Omit<Overview, "float" | "recentActivity"> & {
+type OverviewDto = Omit<Overview, "needAttention" | "float" | "recentActivity"> & {
+  needAttention: Omit<Overview["needAttention"], "onHold"> & { onHold?: number }
   float: (Omit<FloatAccountView, "lastReconciled"> & { lastReconciled: { at: string; staffName: string | null } | null })[]
   recentActivity: AuditDto[]
 }
@@ -40,6 +41,7 @@ export async function getOverview(): Promise<Overview> {
   const d = await staffData<OverviewDto>("/admin/overview")
   return {
     ...d,
+    needAttention: { ...d.needAttention, onHold: d.needAttention.onHold ?? 0 },
     float: d.float.map((a) => ({
       ...a,
       lastReconciled: a.lastReconciled

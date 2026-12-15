@@ -7,10 +7,12 @@
 //
 // Test hooks, which the production API doesn't serve: GET /hooks/login-code?email=,
 // POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment),
-// POST /hooks/paid-order?flag=&outcome= (a paid order from a new customer, delivered automatically or held).
+// POST /hooks/paid-order?flag=&outcome= (a paid order from a new customer, delivered automatically or held),
+// POST /hooks/game-session?needsHuman= (true: the game asks for a CAPTCHA, which also pauses delivery).
 //
 // Delivery runs by itself a moment after payment. A username containing "unconfirmed" ends unconfirmed;
-// one containing "notfound" is refunded with deliveryProblem username_not_found; anything else is delivered.
+// one containing "notfound" is refunded with deliveryProblem username_not_found; one containing "onhold" fails
+// every send and goes on hold (a retry delivers it); anything else is delivered.
 
 import { createHmac, randomBytes, randomInt } from "node:crypto"
 import { createServer } from "node:http"
@@ -47,8 +49,8 @@ const settings = {
   deliveryTimeText: "usually within 2 minutes of payment",
   limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
   delivery: {
-    timeoutSeconds: 30,
-    maxAttempts: 3,
+    timeoutSeconds: 240,
+    maxRetries: 3,
     retryScheduleSeconds: [30, 120],
     autoPauseAfterFailures: 5,
     refundAfterMinutes: 60,
@@ -57,6 +59,13 @@ const settings = {
   },
 }
 const deliveryState = { state: "running", pause: null }
+const gameSession = {
+  account: "eko_cash_official",
+  savedAt: iso(Date.now() - 5 * 60 * MIN),
+  lastOkAt: iso(Date.now() - 2 * MIN),
+  needsHuman: false,
+  lastError: null,
+}
 const publicSettings = () => ({
   ...settings,
   delivery: undefined,
@@ -66,6 +75,83 @@ const publicSettings = () => ({
     dailyMaxKobo: settings.limits.dailyMaxKobo,
   },
 })
+const SCREENSHOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
+const popup = (n, extra) => ({
+  id: `popup_${n}`,
+  signature: `a91f03c2${n}`,
+  classification: "REQUIRES_USER_ATTENTION",
+  origin: "dom",
+  kind: "dialog",
+  rule: null,
+  reason: "unrecognised and blocking",
+  text: null,
+  buttons: [],
+  role: "dialog",
+  ariaLabel: null,
+  dataSlot: null,
+  blocking: true,
+  outerHtml: '<div role="dialog">…</div>',
+  hasScreenshot: false,
+  firstSeen: iso(Date.now() - 26 * 60 * MIN),
+  lastSeen: iso(Date.now() - n * 60 * MIN),
+  seenCount: 1,
+  ...extra,
+})
+const popups = [
+  popup(1, {
+    text: "Weekend tournament! Join now and win ₦***",
+    buttons: ["Join", "Not now"],
+    dataSlot: "dialog-content",
+    outerHtml:
+      '<div role="dialog" data-slot="dialog-content"><h2>Weekend tournament!</h2><button>Join</button><button>Not now</button></div>',
+    hasScreenshot: true,
+    seenCount: 7,
+  }),
+  popup(2, {
+    classification: "SECURITY_RELATED",
+    reason: "keyword 'verify your'",
+    text: "Verify your phone number to keep playing",
+    buttons: ["Verify", "Later"],
+  }),
+  popup(3, {
+    classification: "SAFE_TO_DISMISS",
+    rule: "cookie_banner",
+    reason: "rule cookie_banner",
+    text: "We use cookies",
+    buttons: ["Accept all", "Essential only"],
+    blocking: false,
+    seenCount: 3,
+  }),
+]
+const popupRules = new Map() // id → { id, name, rule, active, updatedByName, updatedAt }
+const RULE_KEYS = [
+  "name",
+  "classification",
+  "description",
+  "text_all",
+  "text_any",
+  "buttons_any",
+  "roles",
+  "data_slot",
+  "origins",
+  "allow_sensitive",
+  "plan",
+  "requires_setting",
+]
+/** [field, code or explanation] for the first thing wrong with a rule, or null. */
+function ruleProblem(rule, id) {
+  const unknown = Object.keys(rule).find((key) => !RULE_KEYS.includes(key))
+  if (unknown) return [unknown, "unknown field"]
+  for (const step of rule.plan ?? []) {
+    if (!/^(close_button|neutral|backdrop|escape|wait:|button:|accept|dismiss|close_page)/.test(step))
+      return ["plan", `unknown step '${step}'`]
+    if (/^button:.*(send|pay|transfer|confirm)/i.test(step)) return ["plan", `the bot never presses '${step.slice(7)}'`]
+  }
+  if (!["text_all", "text_any", "buttons_any", "roles", "data_slot"].some((key) => rule[key]?.length))
+    return ["text_any", "a rule needs something to match on"]
+  if ([...popupRules.values()].some((r) => r.id !== id && r.name === rule.name)) return ["name", null]
+  return null
+}
 const customerSessions = new Map() // token → { email, expiresAt }
 const staff = new Map() // id → { id, name, email, role, password, totp, pendingTotp, backup[], active, lastStep, codeFails, codeLockedUntil, pwFails, pwLockedUntil }
 const signIns = new Map() // signInId → { staffId, expiresAt, setupConfirmed, done }
@@ -115,6 +201,7 @@ function finishDelivery(o) {
     response: outcome === "sent" ? '{"status":"ok"}' : `{"status":"${errorCode}"}`,
     floatAccount: "Main",
     durationMs: 640,
+    hasScreenshot: outcome === "failed",
   })
   if (/unconfirmed/i.test(o.username)) {
     o.sends.push(attempt("unconfirmed", "timeout"))
@@ -124,6 +211,9 @@ function finishDelivery(o) {
     o.sends.push(attempt("failed", "username_not_found"))
     o.status = "REFUND_PENDING"
     o.deliveryProblem = { reason: "username_not_found" }
+  } else if (/onhold/i.test(o.username) && !o.retried) {
+    o.sends.push(attempt("failed", "game_unavailable"), { ...attempt("failed", "popup_blocked"), n: o.sends.length + 2 })
+    o.status = "DELIVERY_ON_HOLD"
   } else {
     o.sends.push(attempt("sent", null))
     o.status = "DELIVERED"
@@ -132,7 +222,15 @@ function finishDelivery(o) {
   }
   o.events.push({ status: o.status, at: now })
 }
-const MOCK_ORDER_DEFAULTS = () => ({ sends: [], txRef: null, deliveredAt: null, resolution: null, deliveryProblem: null })
+const MOCK_ORDER_DEFAULTS = () => ({
+  sends: [],
+  txRef: null,
+  deliveredAt: null,
+  resolution: null,
+  deliveryProblem: null,
+  retried: false,
+  refund: null,
+})
 
 function reconRun(at, extra = {}) {
   const day = new Date(at + 60 * MIN).toISOString().slice(0, 10)
@@ -371,6 +469,13 @@ async function route(req, res, url) {
     o.events.push({ status: "PAID", at: iso(now) }, { status: "QUEUED", at: iso(now) })
     startDelivery(o)
     return send(res, 200, { paid: o.ref })
+  }
+  if (p === "/hooks/game-session" && m === "POST") {
+    const needsHuman = url.searchParams.get("needsHuman") === "true"
+    Object.assign(gameSession, { needsHuman, lastError: needsHuman ? "The game asked for a CAPTCHA" : null })
+    const pause = { reason: "The game asked for a CAPTCHA at sign-in", by: "system", staffName: null, at: iso(Date.now()) }
+    Object.assign(deliveryState, needsHuman ? { state: "paused", pause } : { state: "running", pause: null })
+    return send(res, 200, gameSession)
   }
   if (p === "/hooks/login-code" && m === "GET") {
     const code = emailState.get(String(url.searchParams.get("email")).toLowerCase())?.lastCode
@@ -837,12 +942,18 @@ async function route(req, res, url) {
         o.sends.length || o.resolution
           ? { floatAccount: "Main", txRef: o.txRef, deliveredAt: o.deliveredAt, attempts: o.sends, resolution: o.resolution }
           : null,
-      refund: null,
+      refund: o.refund,
       dispute: null,
       evidence: [],
       notes: o.notes ?? [],
       audit: [],
-      actions: { approve: o.status === "FLAGGED_FOR_REVIEW", refund: false, dispute: false, note: true },
+      actions: {
+        approve: o.status === "FLAGGED_FOR_REVIEW",
+        refund: o.status === "DELIVERY_ON_HOLD",
+        dispute: false,
+        note: true,
+        retryDelivery: o.status === "DELIVERY_ON_HOLD",
+      },
     })
     if (api.startsWith("/admin/orders") && m === "GET" && (api === "/admin/orders" || api === "/admin/orders/")) {
       const list = [...orders.values()].reverse()
@@ -865,7 +976,7 @@ async function route(req, res, url) {
       })
     }
     let om2
-    if ((om2 = api.match(/^\/admin\/orders\/([^/]+)(\/approve)?$/))) {
+    if ((om2 = api.match(/^\/admin\/orders\/([^/]+)(\/approve|\/refund)?$/))) {
       const o = opsOrder(om2[1])
       if (!o) return fail(res, 404, "not_found")
       if (!om2[2] && m === "GET") return ok(res, 200, adminOut(o))
@@ -875,6 +986,24 @@ async function route(req, res, url) {
         o.reviewReason = null
         o.events.push({ status: "QUEUED", at: iso(Date.now()) })
         startDelivery(o)
+        return ok(res, 200, adminOut(o))
+      }
+      if (om2[2] === "/refund" && m === "POST") {
+        if (o.status !== "DELIVERY_ON_HOLD") return fail(res, 409, "not_allowed")
+        const now = iso(Date.now())
+        const reason = String(body.reason ?? "").trim()
+        if (!reason) return fail(res, 422, "validation_failed", { fields: { reason: "required" } })
+        Object.assign(o, { status: "REFUND_PENDING", deliveryProblem: { reason: "other" } })
+        o.refund = {
+          amountKobo: o.paidKobo,
+          reason,
+          staffName: me.name,
+          requestedAt: now,
+          gatewayRef: null,
+          completedAt: null,
+          error: null,
+        }
+        o.events.push({ status: "REFUND_PENDING", at: now })
         return ok(res, 200, adminOut(o))
       }
     }
@@ -888,7 +1017,51 @@ async function route(req, res, url) {
         lastHour: { attempts: all.reduce((n, o) => n + o.sends.length, 0), successRate: null, unconfirmedRate: null },
         accounts: [{ id: "fa_main", label: "Main", sendsToday: all.filter((o) => o.status === "DELIVERED").length }],
         unconfirmed: all.filter((o) => o.status === "DELIVERY_UNCONFIRMED").length,
+        onHold: all.filter((o) => o.status === "DELIVERY_ON_HOLD").length,
+        gameSession,
       })
+    }
+    const png = () => res.writeHead(200, { "content-type": "image/png", "cache-control": "private, no-store" }).end(SCREENSHOT)
+    if (api === "/admin/delivery/popups" && m === "GET") {
+      const page = Number(url.searchParams.get("page") ?? 1)
+      return ok(res, 200, { items: page === 1 ? popups : [], page, pageSize: 25, total: popups.length })
+    }
+    let popupMatch
+    if ((popupMatch = api.match(/^\/admin\/delivery\/popups\/([^/]+)\/screenshot$/)) && m === "GET")
+      return popups.some((x) => x.id === popupMatch[1] && x.hasScreenshot) ? png() : fail(res, 404, "not_found")
+    if (api === "/admin/delivery/popup-rules" && m === "GET")
+      return ok(
+        res,
+        200,
+        [...popupRules.values()].sort((a, b) => a.name.localeCompare(b.name))
+      )
+    if ((popupMatch = api.match(/^\/admin\/delivery\/popup-rules(?:\/([^/]+))?$/))) {
+      const saved = popupMatch[1] && popupRules.get(popupMatch[1])
+      if (popupMatch[1] && !saved) return fail(res, 404, "not_found")
+      if (m === "DELETE" && saved) {
+        popupRules.delete(saved.id)
+        return ok(res, 200, null)
+      }
+      if (m === (saved ? "PUT" : "POST")) {
+        const rule = body.rule ?? {}
+        const problem = ruleProblem(rule, saved?.id)
+        if (problem) {
+          const [field, why] = problem
+          return why
+            ? fail(res, 422, "validation_failed", { fields: { [field]: "invalid" }, reason: `${field}: ${why}` })
+            : fail(res, 422, "validation_failed", { fields: { [field]: "taken" } })
+        }
+        const row = {
+          id: saved?.id ?? id("rule_"),
+          name: rule.name,
+          rule,
+          active: body.active ?? true,
+          updatedByName: me.name,
+          updatedAt: iso(Date.now()),
+        }
+        popupRules.set(row.id, row)
+        return ok(res, saved ? 200 : 201, row)
+      }
     }
     if (api === "/admin/delivery/pause" && m === "POST") {
       if (deliveryState.state === "paused") return fail(res, 409, "already_paused")
@@ -904,15 +1077,25 @@ async function route(req, res, url) {
       return ok(res, 200, deliveryState)
     }
     if (api === "/admin/deliveries" && m === "GET") {
-      const tab = ["unconfirmed", "failed", "delivered"].includes(url.searchParams.get("tab")) ? url.searchParams.get("tab") : "unconfirmed"
+      const tab = ["unconfirmed", "on_hold", "failed", "delivered"].includes(url.searchParams.get("tab"))
+        ? url.searchParams.get("tab")
+        : "unconfirmed"
       const OUTCOMES = {
         DELIVERY_UNCONFIRMED: "unconfirmed",
+        DELIVERY_ON_HOLD: "on_hold",
         REFUND_PENDING: "refund_pending",
         REFUNDED: "refunded",
         DELIVERY_FAILED: "failed",
         DELIVERED: "delivered",
       }
-      const TAB_OF = { unconfirmed: "unconfirmed", refund_pending: "failed", refunded: "failed", failed: "failed", delivered: "delivered" }
+      const TAB_OF = {
+        unconfirmed: "unconfirmed",
+        on_hold: "on_hold",
+        refund_pending: "failed",
+        refunded: "failed",
+        failed: "failed",
+        delivered: "delivered",
+      }
       const rows = [...orders.values()]
         .filter((o) => o.sends.length && OUTCOMES[o.status])
         .map((o) => {
@@ -929,12 +1112,25 @@ async function route(req, res, url) {
             txRef: o.txRef,
           }
         })
-      const counts = { unconfirmed: 0, failed: 0, delivered: 0 }
-      for (const r of rows) counts[TAB_OF[r.outcome]] += 1
+      const inTab = (name) => rows.filter((r) => TAB_OF[r.outcome] === name).length
+      const counts = { unconfirmed: inTab("unconfirmed"), onHold: inTab("on_hold"), failed: inTab("failed"), delivered: inTab("delivered") }
       const items = rows.filter((r) => TAB_OF[r.outcome] === tab).reverse()
       return ok(res, 200, { items, page: 1, pageSize: 50, total: items.length, counts })
     }
     let dm
+    if ((dm = api.match(/^\/admin\/deliveries\/([^/]+)\/retry$/)) && m === "POST") {
+      const o = opsOrder(dm[1])
+      if (!o) return fail(res, 404, "not_found")
+      if (o.status !== "DELIVERY_ON_HOLD") return fail(res, 409, "not_on_hold")
+      Object.assign(o, { status: "DELIVERING", retried: true })
+      o.events.push({ status: "DELIVERING", at: iso(Date.now()) })
+      setTimeout(() => finishDelivery(o), 700)
+      return ok(res, 200, adminOut(o))
+    }
+    if ((dm = api.match(/^\/admin\/deliveries\/([^/]+)\/attempts\/(\d+)\/screenshot$/)) && m === "GET") {
+      const attempt = opsOrder(dm[1])?.sends.find((x) => x.n === Number(dm[2]))
+      return attempt?.hasScreenshot ? png() : fail(res, 404, "not_found")
+    }
     if ((dm = api.match(/^\/admin\/deliveries\/([^/]+)\/resolve$/)) && m === "POST") {
       const o = opsOrder(dm[1])
       if (!o) return fail(res, 404, "not_found")
@@ -947,7 +1143,7 @@ async function route(req, res, url) {
         o.resolution = { result: "sent", txRef, note: null, staffName: me.name, at: now, proofImageId: null }
       } else if (body.result === "not_sent") {
         const note = body.note ? String(body.note).trim().slice(0, 300) : null
-        Object.assign(o, { status: "REFUND_PENDING", deliveryProblem: { reason: "other" } })
+        o.status = "DELIVERY_ON_HOLD"
         o.resolution = { result: "not_sent", txRef: null, note, staffName: me.name, at: now, proofImageId: null }
       } else return fail(res, 422, "validation_failed", { fields: { result: "invalid" } })
       o.events.push({ status: o.status, at: now })
@@ -971,7 +1167,8 @@ async function route(req, res, url) {
     if ((sm = api.match(/^\/admin\/settings\/(limits|delivery|content)$/)) && m === "PUT") {
       if (sm[1] === "limits") settings.limits = body
       else if (sm[1] === "delivery") {
-        settings.delivery = body
+        if (!body.retryScheduleSeconds?.length) return fail(res, 422, "validation_failed", { fields: { retryScheduleSeconds: "required" } })
+        settings.delivery = { ...body, maxRetries: settings.delivery.maxRetries }
         settings.deliveryTimeText = body.deliveryTimeText
       } else Object.assign(settings, body)
       return ok(res, 200, settings)
@@ -1093,6 +1290,7 @@ async function route(req, res, url) {
         },
         needAttention: {
           unconfirmed: all.filter((o) => o.status === "DELIVERY_UNCONFIRMED").length,
+          onHold: all.filter((o) => o.status === "DELIVERY_ON_HOLD").length,
           flagged: all.filter((o) => o.status === "FLAGGED_FOR_REVIEW").length,
           disputed: 0,
         },

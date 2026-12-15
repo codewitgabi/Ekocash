@@ -10,7 +10,7 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test"
  *   E2E_CREATE_STAFF_URL POST, returns { email, password } for ?role=
  *   E2E_PAY_ORDER_URL    POST, marks ?ref= paid as Flutterwave's webhook would
  *   E2E_PAID_ORDER_URL   POST, returns { paid: [ref] }: a new customer's paid order (?flag=underpaid holds it;
- *                        ?outcome=unconfirmed or notfound sets how its automatic delivery ends)
+ *                        ?outcome=unconfirmed, notfound or onhold sets how its automatic delivery ends)
  * Tests whose hooks are unset are skipped; public-page tests always run.
  */
 export const backendHooks = {
@@ -108,7 +108,7 @@ export async function signInNewStaff(page: Page, login: StaffLogin) {
 
 /**
  * A paid order from a new customer (a test hook on the backend). With a flag it's held for review;
- * otherwise it's delivered automatically, ending as the outcome says ("unconfirmed", "notfound") or delivered.
+ * otherwise it's delivered automatically, ending as the outcome says ("unconfirmed", "notfound", "onhold") or delivered.
  */
 export async function createPaidOrder(request: APIRequestContext, options: { flag?: string; outcome?: string } = {}): Promise<string> {
   const query = new URLSearchParams(Object.entries(options).filter(([, v]) => v) as [string, string][]).toString()

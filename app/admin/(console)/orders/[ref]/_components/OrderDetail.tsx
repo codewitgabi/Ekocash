@@ -7,7 +7,7 @@ import { refundAmount } from "@/lib/admin/ops-types"
 import { getAdminOrder } from "@/lib/admin/orders"
 import { startOfLagosDay } from "@/lib/admin/overview"
 import { requireStaff } from "@/lib/admin/session"
-import { STATUS_META } from "@/lib/order-status"
+import { staffStatusMeta } from "@/lib/order-status"
 import { formatDateTime } from "@/lib/dates"
 import { normaliseOrderRef } from "@/lib/order-ref"
 import { requestTime } from "@/lib/server-time"
@@ -38,7 +38,7 @@ export async function OrderDetail({ params }: { params: Promise<{ ref: string }>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl data font-semibold tracking-tight">{order.ref}</h1>
-          <StatusChip status={order.status} />
+          <StatusChip status={order.status} forStaff />
         </div>
         <OrderActionsBar orderRef={order.ref} username={order.username} actions={actions} refundKobo={refundAmount(order)} />
       </div>
@@ -59,7 +59,7 @@ export async function OrderDetail({ params }: { params: Promise<{ ref: string }>
                   {formatDateTime(event.at)}
                 </time>
                 <span>
-                  {STATUS_META[event.status].label} <span className="text-xs data text-muted-foreground">{event.status}</span>
+                  {staffStatusMeta(event.status).label} <span className="text-xs data text-muted-foreground">{event.status}</span>
                 </span>
               </li>
             ))}

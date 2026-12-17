@@ -1,6 +1,9 @@
-/** Times are shown in Lagos time everywhere, so server and browser agree. */
+/**
+ * Times are shown in Lagos time everywhere, so server and browser agree.
+ * `hour12` is explicit because the en-NG locale defaults to a 24-hour clock.
+ */
 
-const time = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit" })
+const time = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true })
 const date = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" })
 const dateTime = new Intl.DateTimeFormat("en-NG", {
   timeZone: "Africa/Lagos",
@@ -9,6 +12,7 @@ const dateTime = new Intl.DateTimeFormat("en-NG", {
   year: "numeric",
   hour: "numeric",
   minute: "2-digit",
+  hour12: true,
 })
 
 /** 1733740920000 → "9:42 am" */

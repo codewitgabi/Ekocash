@@ -70,6 +70,7 @@ Staff sign in with a password plus an authenticator app (TOTP), with backup code
 Staff get **real-time alerts** in the console (server-sent events) and, on devices they turn them on for, **Web Push notifications**, even when the console is closed. Alerts cover:
 - unconfirmed deliveries;
 - delivery pausing;
+- delivery stalling without a pause (the worker has gone quiet, or orders were refunded after waiting too long);
 - orders held for review;
 - payments to check;
 - support messages;

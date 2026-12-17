@@ -28,6 +28,16 @@ function shortDay(day) {
   return Number.isNaN(date.getTime()) ? day : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 }
 
+const dateTime = new Intl.DateTimeFormat("en-NG", {
+  timeZone: "Africa/Lagos",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+})
+
 const plural = (n, one, many) => `${units.format(n)} ${n === 1 ? one : many}`
 const orderUrl = (ref) => `/admin/orders/${encodeURIComponent(ref)}`
 
@@ -81,7 +91,7 @@ async function consoleInFront() {
   return windows.some((w) => w.focused && w.visibilityState === "visible" && new URL(w.url).pathname.startsWith("/admin"))
 }
 
-/** { tag, title, body, url } for an alert. Unknown or incomplete alerts still show, as a generic one. */
+/** { tag, title, body, url, urgent } for an alert. Unknown or incomplete alerts still show, as a generic one. */
 function describe(alert) {
   const order = alert.order
   switch (alert.type) {
@@ -103,6 +113,28 @@ function describe(alert) {
         url: "/admin/deliveries",
         title: alert.reason === "system" ? "Delivery paused automatically" : `Delivery paused${d.staffName ? ` by ${d.staffName}` : ""}`,
         body: d.pauseReason || "Orders still go through and are sent once delivery resumes",
+        urgent: alert.reason === "system",
+      }
+    }
+    case "delivery.stalled": {
+      const d = alert.delivery || {}
+      if (alert.reason === "orders_refunded") {
+        const n = d.refundedOrders
+        return {
+          tag: "delivery-stalled",
+          url: "/admin/deliveries?tab=failed",
+          title: `${n ? plural(n, "order", "orders") : "Orders"} refunded without being delivered`,
+          body: `${n === 1 ? "It" : "They"} waited too long to be sent · check why delivery is held up`,
+          urgent: true,
+        }
+      }
+      const lastSeen = Date.parse(d.lastSeenAt || "")
+      return {
+        tag: "delivery-stalled",
+        url: "/admin/deliveries",
+        title: "Delivery has gone quiet",
+        body: `${lastSeen ? `Last reached the game ${dateTime.format(lastSeen)}` : "It hasn't reached the game for a while"} · paid orders may not be going out`,
+        urgent: true,
       }
     }
     case "order.flagged": {
@@ -194,7 +226,7 @@ function describe(alert) {
 
 /** One notification per kind; a second alert of the same kind counts up instead of stacking. */
 async function show(alert) {
-  const { tag, ...text } = describe(alert)
+  const { tag, urgent, ...text } = describe(alert)
   let { title, body, url } = text
   const open = await self.registration.getNotifications({ tag })
   const count = open.reduce((n, item) => Math.max(n, (item.data && item.data.count) || 1), 0) + 1
@@ -209,6 +241,8 @@ async function show(alert) {
     body,
     tag,
     renotify: tag !== "test",
+    // Stays on screen until someone deals with it, where the browser allows.
+    requireInteraction: Boolean(urgent),
     icon: ICON,
     badge: ICON,
     timestamp: Date.parse(alert.at) || Date.now(),
@@ -251,7 +285,7 @@ self.addEventListener("notificationclick", (event) => {
         await existing.focus().catch(() => undefined)
         // navigate() only works on pages this worker controls; otherwise the console moves itself.
         const moved = "navigate" in existing ? await existing.navigate(target.href).catch(() => null) : null
-        if (!moved) existing.postMessage({ type: "open", url: target.pathname })
+        if (!moved) existing.postMessage({ type: "open", url: target.pathname + target.search })
         return
       }
       await self.clients.openWindow(target.href)

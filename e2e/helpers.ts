@@ -11,6 +11,8 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test"
  *   E2E_PAY_ORDER_URL    POST, marks ?ref= paid as Flutterwave's webhook would
  *   E2E_PAID_ORDER_URL   POST, returns { paid: [ref] }: a new customer's paid order (?flag=underpaid holds it;
  *                        ?outcome=unconfirmed, notfound or onhold sets how its automatic delivery ends)
+ *   E2E_DELIVERY_STALLED_URL POST, alerts admins that delivery stalled (?reason=worker_silent, or
+ *                        orders_refunded with ?refunded=)
  * Tests whose hooks are unset are skipped; public-page tests always run.
  */
 export const backendHooks = {
@@ -18,9 +20,11 @@ export const backendHooks = {
   createStaff: process.env.E2E_CREATE_STAFF_URL,
   payOrder: process.env.E2E_PAY_ORDER_URL,
   paidOrder: process.env.E2E_PAID_ORDER_URL,
+  deliveryStalled: process.env.E2E_DELIVERY_STALLED_URL,
 }
 export const SKIP_CUSTOMER = !backendHooks.loginCode && "Needs the backend running and E2E_LOGIN_CODE_URL (see e2e/helpers.ts)"
 export const SKIP_PAYMENT = !backendHooks.payOrder && "Needs E2E_PAY_ORDER_URL on the backend (see e2e/helpers.ts)"
+export const SKIP_STALLED = !backendHooks.deliveryStalled && "Needs E2E_DELIVERY_STALLED_URL on the backend (see e2e/helpers.ts)"
 export const SKIP_STAFF =
   !(backendHooks.createStaff && backendHooks.paidOrder) &&
   "Needs the backend running, E2E_CREATE_STAFF_URL and E2E_PAID_ORDER_URL (see e2e/helpers.ts)"
@@ -115,6 +119,12 @@ export async function createPaidOrder(request: APIRequestContext, options: { fla
   const res = await request.post(`${backendHooks.paidOrder}${query ? `?${query}` : ""}`)
   expect(res.ok()).toBeTruthy()
   return ((await res.json()) as { paid: string[] }).paid[0]
+}
+
+/** The backend tells admins that delivery stopped without being paused. */
+export async function stallDelivery(request: APIRequestContext, reason: "worker_silent" | "orders_refunded", refunded = 1) {
+  const res = await request.post(`${backendHooks.deliveryStalled}?reason=${reason}&refunded=${refunded}`)
+  expect(res.ok()).toBeTruthy()
 }
 
 /** The backend's payment check marks this order paid (test hook standing in for Flutterwave). */

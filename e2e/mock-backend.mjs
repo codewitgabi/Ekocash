@@ -8,7 +8,8 @@
 // Test hooks, which the production API doesn't serve: GET /hooks/login-code?email=,
 // POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment),
 // POST /hooks/paid-order?flag=&outcome= (a paid order from a new customer, delivered automatically or held),
-// POST /hooks/game-session?needsHuman= (true: the game asks for a CAPTCHA, which also pauses delivery).
+// POST /hooks/game-session?needsHuman= (true: the game asks for a CAPTCHA, which also pauses delivery),
+// POST /hooks/delivery-stalled?reason=&refunded= (worker_silent or orders_refunded: alerts admins).
 //
 // Delivery runs by itself a moment after payment. A username containing "unconfirmed" ends unconfirmed;
 // one containing "notfound" is refunded with deliveryProblem username_not_found; one containing "onhold" fails
@@ -476,6 +477,14 @@ async function route(req, res, url) {
     const pause = { reason: "The game asked for a CAPTCHA at sign-in", by: "system", staffName: null, at: iso(Date.now()) }
     Object.assign(deliveryState, needsHuman ? { state: "paused", pause } : { state: "running", pause: null })
     return send(res, 200, gameSession)
+  }
+  if (p === "/hooks/delivery-stalled" && m === "POST") {
+    const reason = url.searchParams.get("reason")
+    const silent = reason === "worker_silent"
+    const lastSeenAt = silent ? iso(Date.now() - 45 * MIN) : null
+    const refundedOrders = silent ? null : Number(url.searchParams.get("refunded") ?? 1)
+    alert("delivery.stalled", null, reason, { delivery: { lastSeenAt, refundedOrders } })
+    return send(res, 200, { reason })
   }
   if (p === "/hooks/login-code" && m === "GET") {
     const code = emailState.get(String(url.searchParams.get("email")).toLowerCase())?.lastCode

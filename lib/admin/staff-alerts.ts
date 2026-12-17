@@ -1,17 +1,18 @@
 /**
  * Staff alerts: what the backend sends when something needs a person, and
- * how it reads to staff. Shared by the server
- * and the console. public/admin/sw.js words push notifications the same way;
+ * how it reads to staff. Shared by the server and the console. public/admin/sw.js words push notifications the same way;
  * change both together.
  */
 
 import { deliveryErrorLabel } from "@/lib/admin/delivery-types"
 import { reviewLabel } from "@/lib/admin/review-reasons"
+import { formatDateTime } from "@/lib/dates"
 import { formatKobo, formatUnits } from "@/lib/money"
 
 export type StaffAlertType =
   | "delivery.unconfirmed"
   | "delivery.paused"
+  | "delivery.stalled"
   | "order.flagged"
   | "payment.needs_check"
   | "support.message"
@@ -27,8 +28,15 @@ export type StaffAlert = {
   at: string
   reason: string | null
   order: { ref: string; packageName: string; units: number; totalKobo: number; reviewReason: string | null } | null
-  /** On delivery events: the last send's error code, or why delivery was paused. */
-  delivery: { errorCode: string | null; pauseReason: string | null; staffName: string | null } | null
+  /** On delivery events. Each type sends only the fields it needs. */
+  delivery: {
+    errorCode?: string | null
+    pauseReason?: string | null
+    staffName?: string | null
+    /** When the delivery worker last reached the game. */
+    lastSeenAt?: string | null
+    refundedOrders?: number | null
+  } | null
   payment: { amountKobo: number; currency: string } | null
   support: { ticketId: string; topic: string; orderRef: string | null } | null
   float: { accountLabel: string | null; available: number; lowFloatUnits: number } | null
@@ -37,7 +45,14 @@ export type StaffAlert = {
 }
 
 export type AlertTone = "info" | "warning"
-export type AlertText = { title: string; body: string; href: string; tone: AlertTone }
+export type AlertText = {
+  title: string
+  body: string
+  href: string
+  tone: AlertTone
+  /** Orders aren't going out: the alert stays up until someone deals with it. */
+  urgent?: boolean
+}
 
 const orderHref = (ref: string) => `/admin/orders/${encodeURIComponent(ref)}`
 const plural = (n: number, one: string, many: string) => `${formatUnits(n)} ${n === 1 ? one : many}`
@@ -82,6 +97,27 @@ export function describeAlert(alert: StaffAlert): AlertText | null {
         body: d?.pauseReason ?? "Orders still go through and are sent once delivery resumes",
         href: "/admin/deliveries",
         tone: "warning",
+        urgent: alert.reason === "system",
+      }
+    }
+    case "delivery.stalled": {
+      if (alert.reason === "orders_refunded") {
+        const n = alert.delivery?.refundedOrders
+        return {
+          title: `${n ? plural(n, "order", "orders") : "Orders"} refunded without being delivered`,
+          body: `${n === 1 ? "It" : "They"} waited too long to be sent · check why delivery is held up`,
+          href: "/admin/deliveries?tab=failed",
+          tone: "warning",
+          urgent: true,
+        }
+      }
+      const lastSeen = Date.parse(alert.delivery?.lastSeenAt ?? "")
+      return {
+        title: "Delivery has gone quiet",
+        body: `${lastSeen ? `Last reached the game ${formatDateTime(lastSeen)}` : "It hasn't reached the game for a while"} · paid orders may not be going out`,
+        href: "/admin/deliveries",
+        tone: "warning",
+        urgent: true,
       }
     }
     case "order.flagged": {

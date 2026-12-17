@@ -99,13 +99,22 @@ export function StaffAlerts() {
       if (alert.order && isOwnAction(alert.order.ref)) return
       const text = describeAlert(alert)
       if (!text) return
-      toast.add({
+      const id = toast.add({
+        // A repeat of an urgent alert updates the one still showing instead of stacking.
+        id: text.urgent ? `${alert.type}:${alert.reason}` : undefined,
         title: text.title,
         description: text.body,
         type: text.tone,
         priority: "high",
-        timeout: 15_000,
-        actionProps: { children: "Open", onClick: () => go(text.href) },
+        // 0 keeps it up until it's opened or closed.
+        timeout: text.urgent ? 0 : 15_000,
+        actionProps: {
+          children: "Open",
+          onClick: () => {
+            toast.close(id)
+            go(text.href)
+          },
+        },
       })
       if (document.visibilityState === "visible") {
         playChime()

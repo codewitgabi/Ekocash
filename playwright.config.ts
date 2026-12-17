@@ -26,6 +26,7 @@ if (useMock) {
   process.env.E2E_CREATE_STAFF_URL ??= `${backendUrl}/hooks/staff`
   process.env.E2E_PAY_ORDER_URL ??= `${backendUrl}/hooks/pay`
   process.env.E2E_PAID_ORDER_URL ??= `${backendUrl}/hooks/paid-order`
+  process.env.E2E_DELIVERY_STALLED_URL ??= `${backendUrl}/hooks/delivery-stalled`
 }
 
 // https://developers.cloudflare.com/turnstile/troubleshooting/testing/

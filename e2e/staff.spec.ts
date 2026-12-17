@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { SKIP_STAFF, createPaidOrder, createStaff, signInNewStaff } from "./helpers"
+import { SKIP_STAFF, SKIP_STALLED, createPaidOrder, createStaff, signInNewStaff, stallDelivery } from "./helpers"
 
 test.skip(Boolean(SKIP_STAFF), String(SKIP_STAFF))
 
@@ -180,4 +180,29 @@ test("an admin with the console open is told about an unconfirmed delivery, and 
   const settings = page.getByRole("dialog").filter({ hasText: "On this device" })
   await expect(settings.getByRole("heading", { name: "On this device" })).toBeVisible()
   await expect(settings.getByRole("button", { name: "Turn on" })).toBeVisible()
+})
+
+test("alerts that delivery stalled stay up, don't stack, and open the orders affected", async ({ page, request }) => {
+  test.skip(Boolean(SKIP_STALLED), String(SKIP_STALLED))
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  const connected = page.waitForResponse((res) => res.url().includes("/admin/events") && res.status() === 200)
+  await page.goto("/admin")
+  await connected
+
+  await stallDelivery(request, "worker_silent")
+  const quiet = page.locator("[data-slot=toast]").filter({ hasText: "Delivery has gone quiet" })
+  await expect(quiet).toContainText(/Last reached the game .+ [ap]m/)
+  await stallDelivery(request, "orders_refunded", 1)
+  const refunded = page.locator("[data-slot=toast]").filter({ hasText: "refunded without being delivered" })
+  await expect(refunded).toContainText("1 order refunded")
+  await stallDelivery(request, "orders_refunded", 3)
+  await expect(refunded).toContainText("3 orders refunded")
+  await expect(refunded).toHaveCount(1)
+
+  // Other alerts close after 15 seconds; these wait for someone.
+  await page.waitForTimeout(17_000)
+  await expect(quiet).toBeVisible()
+  await refunded.locator("[data-slot=toast-action]").click()
+  await expect(page).toHaveURL(/\/admin\/deliveries\?tab=failed/)
+  await expect(refunded).toHaveCount(0)
 })

@@ -5,7 +5,8 @@ import { StatusChip } from "@/components/order/StatusChip"
 import { Badge } from "@/components/ui/badge"
 import type { ReconItem, ReconKind } from "@/lib/admin/reconciliation"
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo } from "@/lib/money"
+import { formatMoney } from "@/lib/money"
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/order-types"
 
 import { resolveItemAction } from "../actions"
 
@@ -14,8 +15,6 @@ export const KIND_LABELS: Record<ReconKind, string> = {
   amount_mismatch: "Amounts differ",
   missing_at_flutterwave: "Recorded here, not at Flutterwave",
 }
-
-const CHANNELS: Record<string, string> = { card: "Card", ussd: "USSD", bank_transfer: "Bank transfer" }
 
 /** What the check did, and what's left for staff. */
 function guidance(item: ReconItem): string {
@@ -39,9 +38,8 @@ function guidance(item: ReconItem): string {
   return "Flutterwave doesn't show this payment and the order had already moved on. Check it in Flutterwave; if the money never came, open a dispute on the order."
 }
 
-function money(kobo: number | null, currency: string): string {
-  if (kobo === null) return "—"
-  return currency === "NGN" ? formatKobo(kobo) : `${currency} ${(kobo / 100).toFixed(2)}`
+function money(minor: number | null, currency: string | null): string {
+  return minor === null ? "—" : formatMoney(minor, currency)
 }
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -94,7 +92,7 @@ export function ReconItemCard({ item }: { item: ReconItem }) {
           {item.ourKobo === null ? (
             <span className="text-muted-foreground">Nothing</span>
           ) : (
-            <span className="data">{formatKobo(item.ourKobo)}</span>
+            <span className="data">{money(item.ourKobo, item.currency)}</span>
           )}
         </Fact>
         <Fact label="Transaction ref">
@@ -105,7 +103,9 @@ export function ReconItemCard({ item }: { item: ReconItem }) {
         </Fact>
         <Fact label="Paid">
           {item.paidAt ? formatDateTime(item.paidAt) : "—"}
-          {item.channel && <span className="text-muted-foreground"> · {CHANNELS[item.channel] ?? item.channel}</span>}
+          {item.channel && (
+            <span className="text-muted-foreground"> · {PAYMENT_METHOD_LABELS[item.channel as PaymentMethod] ?? item.channel}</span>
+          )}
         </Fact>
         <Fact label="Customer">{item.email ?? "—"}</Fact>
       </dl>

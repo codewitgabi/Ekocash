@@ -35,7 +35,7 @@ export function OrdersTable({ orders, className }: { orders: PublicOrder[]; clas
             </TableCell>
             <TableCell className="max-w-40 truncate data">{order.username}</TableCell>
             <TableCell className="text-right">
-              <Price kobo={order.paidKobo ?? order.totalKobo} />
+              <Price amount={order.paidKobo ?? order.totalKobo} currency={order.currency} />
             </TableCell>
             <TableCell>
               <StatusChip status={order.status} />

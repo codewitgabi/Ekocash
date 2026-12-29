@@ -1,7 +1,7 @@
+import { formatMoney, type Currency } from "@/lib/money"
 import { cn } from "@/lib/utils"
-import { formatKobo } from "@/lib/money"
 
-/** A server-priced amount in kobo, shown as naira in the data style. */
-export function Price({ kobo, className }: { kobo: number; className?: string }) {
-  return <span className={cn("data", className)}>{formatKobo(kobo)}</span>
+/** A server-priced amount in minor units (kobo or pesewas), shown in its currency in the data style. */
+export function Price({ amount, currency, className }: { amount: number; currency: Currency; className?: string }) {
+  return <span className={cn("data", className)}>{formatMoney(amount, currency)}</span>
 }

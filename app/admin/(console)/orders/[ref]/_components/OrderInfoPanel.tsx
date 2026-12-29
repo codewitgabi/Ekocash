@@ -1,10 +1,11 @@
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatMoney, formatRate, formatUnits } from "@/lib/money"
 import type { AdminOrder as Order } from "@/lib/admin/ops-types"
 
 import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
 
 export function OrderInfoPanel({ order }: { order: Order }) {
+  const money = (minor: number) => formatMoney(minor, order.currency)
   return (
     <DetailPanel title="Order">
       <DetailRows>
@@ -16,12 +17,18 @@ export function OrderInfoPanel({ order }: { order: Order }) {
           <span className="text-base data font-medium">{order.username}</span>
         </DetailRow>
         <DetailRow label="Price">
-          <span className="data">{formatKobo(order.priceKobo)}</span>
-          {order.feeKobo > 0 && <span className="text-muted-foreground"> + {formatKobo(order.feeKobo)} fee</span>}
+          <span className="data">{money(order.priceKobo)}</span>
+          {order.feeKobo > 0 && <span className="text-muted-foreground"> + {money(order.feeKobo)} fee</span>}
         </DetailRow>
         <DetailRow label="Total">
-          <span className="data font-medium">{formatKobo(order.totalKobo)}</span>
+          <span className="data font-medium">{money(order.totalKobo)}</span>
         </DetailRow>
+        {order.exchangeRate && (
+          <DetailRow label="Exchange rate">
+            <span className="data">{formatRate(order.exchangeRate)}</span>
+            <span className="text-muted-foreground"> per GH₵1</span>
+          </DetailRow>
+        )}
         <DetailRow label="Created">{formatDateTime(order.createdAt)}</DetailRow>
       </DetailRows>
     </DetailPanel>

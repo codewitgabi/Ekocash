@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
-import { formatKobo } from "@/lib/money"
+import { formatMoney } from "@/lib/money"
 import { DELIVERY_PROBLEM_TEXT, type PublicOrder, type ReviewReason } from "@/lib/order-types"
 import { cn } from "@/lib/utils"
 
@@ -9,9 +9,9 @@ const QUICK_CHECK = "We're doing a quick check on this order before delivering i
 
 const REVIEW_TEXT = {
   underpaid: (o: PublicOrder) =>
-    `We received ${formatKobo(o.paidKobo ?? 0)}, which is less than the ${formatKobo(o.totalKobo)} total. Our team will contact you to sort it out.`,
+    `We received ${formatMoney(o.paidKobo ?? 0, o.currency)}, which is less than the ${formatMoney(o.totalKobo, o.currency)} total. Our team will contact you to sort it out.`,
   overpaid: (o: PublicOrder) =>
-    `We received ${formatKobo(o.paidKobo ?? 0)}, which is more than the ${formatKobo(o.totalKobo)} total. Our team will contact you about the difference.`,
+    `We received ${formatMoney(o.paidKobo ?? 0, o.currency)}, which is more than the ${formatMoney(o.totalKobo, o.currency)} total. Our team will contact you about the difference.`,
   late_payment: () => "We received your payment after the order expired. Our team will review it and contact you.",
   // Risk checks: never say which one, so they can't be worked around.
   first_large: () => QUICK_CHECK,
@@ -20,11 +20,11 @@ const REVIEW_TEXT = {
   payment_not_found: () => QUICK_CHECK,
 } satisfies Record<ReviewReason, (o: PublicOrder) => string>
 
-const BANK_TIME = "Your bank may take up to 10 working days to show it."
+const BANK_TIME = "Your bank or mobile money provider may take up to 10 working days to show it."
 
 /** Refund wording, led by the reason when automatic delivery couldn't go through. */
 function refundText(order: PublicOrder, refunded: boolean): string {
-  const amount = formatKobo(order.paidKobo ?? order.totalKobo)
+  const amount = formatMoney(order.paidKobo ?? order.totalKobo, order.currency)
   const problem = order.deliveryProblem
     ? `We couldn't deliver this order because ${DELIVERY_PROBLEM_TEXT[order.deliveryProblem.reason]}. `
     : ""

@@ -1,11 +1,12 @@
 import { notFound, redirect } from "next/navigation"
 import { TriangleAlertIcon } from "lucide-react"
 
-import { Price } from "@/components/order/Price"
 import { Units } from "@/components/order/Units"
 import { requireBuyer } from "@/lib/auth/customer"
 import { getDraft } from "@/lib/buy/draft"
-import { getPackage } from "@/lib/packages"
+import { checkBuyLimits } from "@/lib/buy/limits"
+import { CURRENCY_NAMES, type Currency } from "@/lib/money"
+import { getPackage, packagePrice } from "@/lib/packages"
 import { getSiteSettings } from "@/lib/settings"
 
 import { ConfirmForm } from "./ConfirmForm"
@@ -16,11 +17,17 @@ export async function ConfirmPanel({ params }: { params: Promise<{ packageId: st
   const pkg = await getPackage(packageId)
   if (!pkg) notFound()
 
-  const { email } = await requireBuyer(`/buy/${pkg.id}`)
+  const { email, profile, session } = await requireBuyer(`/buy/${pkg.id}`)
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
-  const [draft, { gameName }] = await Promise.all([getDraft(), getSiteSettings()])
+  const [draft, { gameName }, limits] = await Promise.all([getDraft(), getSiteSettings(), checkBuyLimits(session, pkg, profile.country)])
   if (!draft || draft.email !== email || draft.packageId !== pkg.id) redirect(`/buy/${pkg.id}`)
+
+  // Naira always; cedis while they're on sale. Checkout starts on the account's own currency unless it's over a cap.
+  const prices = (["NGN", "GHS"] as const satisfies Currency[]).flatMap((currency) => {
+    const amount = packagePrice(pkg, currency)
+    return amount === null ? [] : [{ currency, label: CURRENCY_NAMES[currency], amount }]
+  })
 
   return (
     <div className="flex flex-col gap-8">
@@ -30,9 +37,6 @@ export async function ConfirmPanel({ params }: { params: Promise<{ packageId: st
           {draft.username}
         </span>
       </h1>
-      <p className="-mt-4 text-muted-foreground">
-        You&apos;ll pay <Price kobo={pkg.priceKobo} className="text-foreground" /> on the next step.
-      </p>
 
       <div role="note" className="flex gap-3 rounded-2xl bg-warning-soft px-5 py-4 text-warning">
         <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
@@ -46,7 +50,13 @@ export async function ConfirmPanel({ params }: { params: Promise<{ packageId: st
         If {gameName} lets you block incoming transfers, make sure they&apos;re switched on in your game settings.
       </p>
 
-      <ConfirmForm packageId={pkg.id} gameName={gameName} />
+      <ConfirmForm
+        packageId={pkg.id}
+        gameName={gameName}
+        prices={prices}
+        preferred={limits.currency}
+        cediUnavailable={profile.country === "GH" && pkg.pricePesewas === null}
+      />
     </div>
   )
 }

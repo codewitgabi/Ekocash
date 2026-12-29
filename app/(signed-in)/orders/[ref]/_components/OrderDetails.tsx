@@ -2,9 +2,7 @@ import { CopyField } from "@/components/common/CopyField"
 import { Price } from "@/components/order/Price"
 import { Units } from "@/components/order/Units"
 import { formatDateTime } from "@/lib/dates"
-import type { PaymentMethod, PublicOrder } from "@/lib/order-types"
-
-const METHOD_LABEL: Record<PaymentMethod, string> = { card: "Card", ussd: "USSD", bank_transfer: "Bank transfer" }
+import { PAYMENT_METHOD_LABELS, type PublicOrder } from "@/lib/order-types"
 
 /** Ref (copyable), username, units, amount paid, payment method and date. */
 export function OrderDetails({ order }: { order: PublicOrder }) {
@@ -23,12 +21,12 @@ export function OrderDetails({ order }: { order: PublicOrder }) {
         </dd>
         <dt className="text-muted-foreground">{order.paidKobo !== null ? "Amount paid" : "Total"}</dt>
         <dd className="text-right">
-          <Price kobo={order.paidKobo ?? order.totalKobo} />
+          <Price amount={order.paidKobo ?? order.totalKobo} currency={order.currency} />
         </dd>
         {order.paymentMethod && (
           <>
             <dt className="text-muted-foreground">Paid by</dt>
-            <dd className="text-right">{METHOD_LABEL[order.paymentMethod]}</dd>
+            <dd className="text-right">{PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}</dd>
           </>
         )}
         <dt className="text-muted-foreground">Ordered</dt>

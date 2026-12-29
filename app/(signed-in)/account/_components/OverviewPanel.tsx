@@ -19,7 +19,7 @@ export async function OverviewPanel() {
         Signed in as <span className="text-foreground">{email}</span>
       </AccountHeading>
       <ActiveOrders orders={active.orders} total={active.total} />
-      {lastPackage?.available && <BuyAgain pkg={lastPackage} />}
+      {lastPackage?.available && <BuyAgain pkg={lastPackage} country={profile.country} />}
       <AccountLinks orderCount={latest.total} usernameCount={profile.usernames.length} />
     </div>
   )

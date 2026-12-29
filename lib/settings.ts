@@ -8,17 +8,21 @@ import { backend } from "@/lib/backend"
  * staff part (getAdminSettings in lib/admin/settings.ts).
  */
 
-/** The caps customers see, in kobo. null = no cap. */
+/** The caps customers see: for naira orders in kobo, for cedi orders in pesewas. null = no cap. */
 export type PublicLimits = {
   firstOrderMaxKobo: number | null
   perOrderMaxKobo: number | null
   dailyMaxKobo: number | null
+  firstOrderMaxPesewas: number | null
+  perOrderMaxPesewas: number | null
+  dailyMaxPesewas: number | null
 }
 
 /** Every limit, as admins edit them. */
 export type OrderLimits = PublicLimits & {
   /** Paid orders above this are held for review. */
   reviewOverKobo: number | null
+  reviewOverPesewas: number | null
   /** More than `maxOrders` paid orders within `perHours` are held for review. */
   velocity: { maxOrders: number; perHours: number } | null
 }
@@ -37,6 +41,8 @@ export type SiteSettings = {
   notice: string | null
   /** Completes "Delivered automatically, …", e.g. "usually within 2 minutes of payment". */
   deliveryTimeText: string
+  /** Naira per cedi, as a decimal string ("110.5"). null: cedi orders are off. */
+  ghsRate: string | null
   limits: PublicLimits
 }
 
@@ -48,6 +54,15 @@ export const CONTENT_PLACEHOLDERS = {
   supportReplyTime: "[REPLY_TIME]",
 } as const
 
+const NO_LIMITS: PublicLimits = {
+  firstOrderMaxKobo: null,
+  perOrderMaxKobo: null,
+  dailyMaxKobo: null,
+  firstOrderMaxPesewas: null,
+  perOrderMaxPesewas: null,
+  dailyMaxPesewas: null,
+}
+
 /** What the backend uses until an admin saves; also the fallback if it can't be reached. */
 const DEFAULTS: SiteSettings = {
   brandName: "Ekocash",
@@ -55,7 +70,8 @@ const DEFAULTS: SiteSettings = {
   ...CONTENT_PLACEHOLDERS,
   notice: null,
   deliveryTimeText: "usually within 2 minutes of payment",
-  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null },
+  ghsRate: null,
+  limits: NO_LIMITS,
 }
 
 /** The backend's JSON: the four content fields are null until set. */
@@ -68,6 +84,9 @@ export function withPlaceholders<T extends SettingsDto>(
 ): Omit<T, keyof typeof CONTENT_PLACEHOLDERS> & Pick<SiteSettings, keyof typeof CONTENT_PLACEHOLDERS> {
   return {
     ...d,
+    // An older backend sends neither: cedi orders are then off.
+    ghsRate: d.ghsRate ?? null,
+    limits: { ...NO_LIMITS, ...d.limits },
     registeredName: d.registeredName ?? CONTENT_PLACEHOLDERS.registeredName,
     cacNo: d.cacNo ?? CONTENT_PLACEHOLDERS.cacNo,
     supportEmail: d.supportEmail ?? CONTENT_PLACEHOLDERS.supportEmail,

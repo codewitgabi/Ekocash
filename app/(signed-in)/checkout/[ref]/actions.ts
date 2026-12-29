@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation"
 
 import { getSession } from "@/lib/auth/session"
-import { cancelMyOrder, openBankTransfer, startPaymentAttempt } from "@/lib/customer-orders"
+import { cancelMyOrder, findOwnOrder, openBankTransfer, startPaymentAttempt, type PaymentAttempt } from "@/lib/customer-orders"
 
 async function signedIn(ref: string) {
   const session = await getSession()
@@ -26,18 +26,32 @@ export async function startBankTransfer(ref: string): Promise<TransferState> {
   }
 }
 
-export type CardPayment =
-  { ok: true; txRef: string; amountKobo: number; customerEmail: string } | { ok: false; error: string; reload?: boolean }
+export type CardPayment = ({ ok: true } & PaymentAttempt) | { ok: false; error: string; reload?: boolean }
 
-/** A fresh Flutterwave reference for one card or USSD attempt. */
+/**
+ * A fresh Flutterwave reference for one attempt in its window: card or USSD
+ * for a naira order, mobile money or card for a cedi one.
+ */
 export async function startCardPayment(ref: string): Promise<CardPayment> {
-  const result = await startPaymentAttempt(await signedIn(ref), ref)
-  if (result.ok) return { ok: true, txRef: result.txRef, amountKobo: result.amountKobo, customerEmail: result.customerEmail }
+  const session = await signedIn(ref)
+  const notPayable: CardPayment = { ok: false, error: "This order can't be paid any more.", reload: true }
+  const retry = "We couldn't start the payment just now. Try again in a minute."
+
+  // The method follows the order's own currency, read here rather than taken from the browser.
+  const order = await findOwnOrder(session, ref).catch(() => undefined)
+  if (order === null) return notPayable
+  if (!order) return { ok: false, error: retry }
+
+  const result = await startPaymentAttempt(session, ref, order.currency)
+  if (result.ok) return result
   switch (result.reason) {
     case "not_payable":
-      return { ok: false, error: "This order can't be paid any more.", reload: true }
+      return notPayable
     case "unavailable":
-      return { ok: false, error: "We couldn't start the payment just now. Try again in a minute, or pay by bank transfer." }
+      return {
+        ok: false,
+        error: order.currency === "NGN" ? "We couldn't start the payment just now. Try again in a minute, or pay by bank transfer." : retry,
+      }
   }
 }
 

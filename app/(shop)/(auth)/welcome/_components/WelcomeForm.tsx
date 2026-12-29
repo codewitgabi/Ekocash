@@ -3,23 +3,29 @@
 import * as React from "react"
 import Link from "next/link"
 
+import { ChoiceGroup } from "@/components/common/ChoiceGroup"
 import { UsernameInput } from "@/components/common/UsernameInput"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
+import { COUNTRIES, type Country } from "@/lib/money"
+import { phonePlaceholder } from "@/lib/phone"
+
 import { completeWelcome, type WelcomeField } from "../actions"
 
 const inputClass = "h-12 rounded-xl px-4 text-base md:text-base"
 
 /**
- * 18+ and terms (required), then optional phone and game username.
+ * 18+ and terms (required), the country (it sets the currency checkout
+ * starts on), then optional phone and game username.
  * Submitted with onSubmit so a failed try keeps every answer in place.
  */
 export function WelcomeForm({ next }: { next: string | null }) {
   const [state, action, pending] = React.useActionState(completeWelcome, { errors: {} })
   const { errors } = state
+  const [country, setCountry] = React.useState<Country>("NG")
   const err = (field: WelcomeField) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {})
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -61,6 +67,15 @@ export function WelcomeForm({ next }: { next: string | null }) {
         </Field>
       </FieldGroup>
 
+      <ChoiceGroup
+        name="country"
+        legend="Where are you?"
+        description="Checkout starts in your country's currency."
+        choices={COUNTRIES}
+        value={country}
+        onChange={setCountry}
+      />
+
       <FieldGroup className="gap-6">
         <Field data-invalid={!!errors.phone || undefined}>
           <FieldLabel htmlFor="phone">
@@ -72,7 +87,7 @@ export function WelcomeForm({ next }: { next: string | null }) {
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="0803 123 4567"
+            placeholder={phonePlaceholder(country)}
             className={inputClass}
             {...err("phone")}
           />

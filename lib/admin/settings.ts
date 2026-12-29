@@ -40,8 +40,16 @@ type AdminSettingsDto = Omit<SettingsDto, "limits"> & { limits: OrderLimits; del
 
 export async function getAdminSettings(): Promise<AdminSettings> {
   const dto = await staffData<AdminSettingsDto>("/admin/settings")
-  return { ...withPlaceholders(dto), delivery: dto.delivery ?? null }
+  const settings = withPlaceholders(dto)
+  return {
+    ...settings,
+    limits: { ...dto.limits, ...settings.limits, reviewOverPesewas: dto.limits.reviewOverPesewas ?? null },
+    delivery: dto.delivery ?? null,
+  }
 }
+
+/** What the Limits form saves: every cap and review rule, and the cedi rate (null turns cedi orders off). */
+export type LimitsInput = OrderLimits & { ghsRate: string | null }
 
 /** A save's outcome. `fields` maps the backend's field names to its codes (required, invalid, too_long…). */
 export type SaveResult =
@@ -49,10 +57,10 @@ export type SaveResult =
   | { ok: false; reason: "invalid"; fields: Record<string, string> }
   | { ok: false; reason: "duplicate_name" | "not_found" | "cannot_move" | "unavailable" }
 
-async function save(path: string, method: "PUT" | "POST" | "PATCH", body: unknown, tag: string): Promise<SaveResult> {
+async function save(path: string, method: "PUT" | "POST" | "PATCH", body: unknown, ...tags: string[]): Promise<SaveResult> {
   const res = await staffAction(path, { method, body })
   if (res.ok) {
-    updateTag(tag)
+    for (const tag of tags) updateTag(tag)
     return { ok: true }
   }
   if (res.error === "validation_failed") return { ok: false, reason: "invalid", fields: (res.fields ?? {}) as Record<string, string> }
@@ -60,7 +68,8 @@ async function save(path: string, method: "PUT" | "POST" | "PATCH", body: unknow
   return { ok: false, reason: "unavailable" }
 }
 
-export const saveLimits = (limits: OrderLimits) => save("/admin/settings/limits", "PUT", limits, SETTINGS_TAG)
+// The cedi rate sets every package's cedi price, so the shop's package list goes stale too.
+export const saveLimits = (limits: LimitsInput) => save("/admin/settings/limits", "PUT", limits, SETTINGS_TAG, PACKAGES_TAG)
 
 export const saveDeliverySettings = (input: Omit<DeliverySettings, "maxRetries">) =>
   save("/admin/settings/delivery", "PUT", input, SETTINGS_TAG)

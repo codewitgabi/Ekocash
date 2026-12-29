@@ -3,28 +3,37 @@
 import { useActionState, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Script from "next/script"
-import { CreditCardIcon, LandmarkIcon } from "lucide-react"
+import { CreditCardIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { formatKobo } from "@/lib/money"
+import { formatMoney } from "@/lib/money"
 import type { PublicOrder } from "@/lib/order-types"
 
-import { startBankTransfer, startCardPayment, type TransferState } from "../actions"
+import { startBankTransfer, startCardPayment, type CardPayment, type TransferState } from "../actions"
 import { FLUTTERWAVE_INLINE_SRC } from "./flutterwave-inline"
 
 type Method = "card" | "transfer"
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_FLUTTERWAVE_PUBLIC_KEY
 
-/** Card / USSD (Flutterwave's pop-up) or bank transfer, then one Pay button. */
+/**
+ * Flutterwave's pop-up (card or USSD for naira, mobile money or card for
+ * cedis) or, for naira orders only, bank transfer; then one Pay button.
+ */
 export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder; brandName: string; failed: boolean }) {
   const router = useRouter()
   const [cardPending, startCard] = useTransition()
-  const [method, setMethod] = useState<Method>(PUBLIC_KEY ? "card" : "transfer")
+  // Flutterwave's one-time bank accounts take naira only.
+  const transferOffered = order.currency === "NGN"
+  const [method, setMethod] = useState<Method>(PUBLIC_KEY || !transferOffered ? "card" : "transfer")
   const [scriptReady, setScriptReady] = useState(false)
   const [message, setMessage] = useState<string | null>(
-    failed ? "Your payment didn't go through. Try again, or pick another way to pay." : null
+    failed
+      ? transferOffered
+        ? "Your payment didn't go through. Try again, or pick another way to pay."
+        : "Your payment didn't go through. Try again: you can pick mobile money or card in the payment window."
+      : null
   )
   const [transfer, transferAction, transferPending] = useActionState<TransferState>(startBankTransfer.bind(null, order.ref), {
     error: null,
@@ -32,7 +41,11 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
 
   function payByCard() {
     if (!PUBLIC_KEY || !window.FlutterwaveCheckout) {
-      setMessage("Card and USSD payments aren't available right now. Pay by bank transfer instead.")
+      setMessage(
+        transferOffered
+          ? "Card and USSD payments aren't available right now. Pay by bank transfer instead."
+          : "Payments aren't available right now. Please try again in a little while."
+      )
       return
     }
     setMessage(null)
@@ -44,19 +57,20 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
         if (attempt.reload) router.refresh()
         return
       }
-      openInline(attempt.txRef, attempt.amountKobo, attempt.customerEmail)
+      openInline(attempt)
     })
   }
 
-  function openInline(txRef: string, amountKobo: number, email: string) {
+  function openInline(attempt: Extract<CardPayment, { ok: true }>) {
     window.FlutterwaveCheckout?.({
       public_key: PUBLIC_KEY!,
-      tx_ref: txRef,
-      amount: amountKobo / 100,
-      currency: "NGN",
-      payment_options: "card, ussd",
+      tx_ref: attempt.txRef,
+      // Flutterwave takes whole naira or cedis; both have 100 subunits.
+      amount: attempt.amountKobo / 100,
+      currency: attempt.currency,
+      payment_options: attempt.paymentOptions,
       redirect_url: `${window.location.origin}/checkout/${order.ref}/return`,
-      customer: { email },
+      customer: { email: attempt.customerEmail },
       customizations: { title: brandName, description: `${order.packageName} package · ${order.ref}` },
       onclose: (incomplete) => {
         if (incomplete) setMessage("Payment not completed. You can try again whenever you're ready.")
@@ -80,19 +94,31 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-medium">How would you like to pay?</legend>
         <RadioGroup value={method} onValueChange={(value) => setMethod(value as Method)} className="gap-3">
-          <MethodCard
-            value="card"
-            icon={CreditCardIcon}
-            title="Card or USSD"
-            hint="Pay in a secure Flutterwave window."
-            disabled={!PUBLIC_KEY}
-          />
-          <MethodCard
-            value="transfer"
-            icon={LandmarkIcon}
-            title="Bank transfer"
-            hint="Send the exact amount to a one-time account number."
-          />
+          {transferOffered ? (
+            <MethodCard
+              value="card"
+              icon={CreditCardIcon}
+              title="Card or USSD"
+              hint="Pay in a secure Flutterwave window."
+              disabled={!PUBLIC_KEY}
+            />
+          ) : (
+            <MethodCard
+              value="card"
+              icon={SmartphoneIcon}
+              title="Mobile money or card"
+              hint="Pay in a secure Flutterwave window."
+              disabled={!PUBLIC_KEY}
+            />
+          )}
+          {transferOffered && (
+            <MethodCard
+              value="transfer"
+              icon={LandmarkIcon}
+              title="Bank transfer"
+              hint="Send the exact amount to a one-time account number."
+            />
+          )}
         </RadioGroup>
       </fieldset>
 
@@ -106,7 +132,7 @@ export function PaymentChoice({ order, brandName, failed }: { order: PublicOrder
         loading={transferPending || cardPending || (method === "card" && !!PUBLIC_KEY && !scriptReady)}
         className="w-full rounded-full"
       >
-        {method === "card" ? `Pay ${formatKobo(order.totalKobo)}` : "Get account details"}
+        {method === "card" ? `Pay ${formatMoney(order.totalKobo, order.currency)}` : "Get account details"}
       </Button>
     </form>
   )

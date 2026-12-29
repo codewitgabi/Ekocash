@@ -9,7 +9,15 @@ import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { METHOD_FILTERS, STATUS_FILTERS, filterQuery, hasFilters, parseOrderFilters, type OrderFilters } from "@/lib/admin/order-filters"
+import {
+  CURRENCY_FILTERS,
+  METHOD_FILTERS,
+  STATUS_FILTERS,
+  filterQuery,
+  hasFilters,
+  parseOrderFilters,
+  type OrderFilters,
+} from "@/lib/admin/order-filters"
 
 /**
  * Filters live in the URL, so they can be shared and bookmarked. Works as a
@@ -66,6 +74,16 @@ export function OrderFilterForm({ filters }: { filters: OrderFilters }) {
         <FilterField label="Payment" htmlFor="method">
           <NativeSelect id="method" name="method" defaultValue={filters.method} className="[&_select]:h-9">
             {METHOD_FILTERS.map((f) => (
+              <NativeSelectOption key={f.value} value={f.value}>
+                {f.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </FilterField>
+
+        <FilterField label="Currency" htmlFor="currency">
+          <NativeSelect id="currency" name="currency" defaultValue={filters.currency} className="[&_select]:h-9">
+            {CURRENCY_FILTERS.map((f) => (
               <NativeSelectOption key={f.value} value={f.value}>
                 {f.label}
               </NativeSelectOption>

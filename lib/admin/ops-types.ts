@@ -1,6 +1,7 @@
 import type { AuditEntry } from "@/lib/admin/audit"
 import type { AdminDelivery, DeliveryAttempt, DeliveryResolution } from "@/lib/admin/delivery-types"
 import { toMs } from "@/lib/backend-time"
+import { formatMoney, toCurrency } from "@/lib/money"
 import type { OrderStatus } from "@/lib/order-status"
 import { toDeliveryProblem, type PaymentMethod, type PublicOrder, type ReviewReason, type TransferAccount } from "@/lib/order-types"
 
@@ -23,11 +24,25 @@ export type OrderActions = {
 }
 
 export type AdminOrder = PublicOrder & {
+  /** Naira per cedi the order was priced at; null for naira orders. */
+  exchangeRate: string | null
   transfer: TransferAccount | null
   email: string
   phone: string | null
   customer: { paidOrders: number; totalOrders: number; firstOrder: boolean }
-  payment: { gatewayRef: string; channel: string; amountKobo: number; verifiedAt: number; rawEvent: Record<string, unknown> | null } | null
+  /**
+   * What Flutterwave took. `amountKobo` is in `currency`, which differs from
+   * the order's only for a payment held as wrong_currency, and can be one we
+   * don't sell in, such as USD.
+   */
+  payment: {
+    gatewayRef: string
+    channel: string
+    amountKobo: number
+    currency: string
+    verifiedAt: number
+    rawEvent: Record<string, unknown> | null
+  } | null
   /** null until the order is paid and passes its checks. */
   delivery: AdminDelivery | null
   refund: {
@@ -76,7 +91,9 @@ type AdminDeliveryDto = Omit<AdminDelivery, "deliveredAt" | "attempts" | "resolu
     | null
 }
 
-export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem"> & {
+export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem" | "currency"> & {
+  currency?: string
+  exchangeRate?: string | null
   deliveryProblem?: { reason: string } | null
   createdAt: Iso
   expiresAt: Iso
@@ -87,7 +104,8 @@ export type AdminOrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "event
   email: string
   phone: string | null
   customer: AdminOrder["customer"]
-  payment: (Omit<NonNullable<AdminOrder["payment"]>, "verifiedAt"> & { verifiedAt: Iso }) | null
+  /** `currency` is missing from an older backend: the payment is then taken to be in the order's. */
+  payment: (Omit<NonNullable<AdminOrder["payment"]>, "verifiedAt" | "currency"> & { verifiedAt: Iso; currency?: string }) | null
   delivery: AdminDeliveryDto | null
   refund:
     | (Omit<NonNullable<AdminOrder["refund"]>, "requestedAt" | "completedAt" | "error"> & {
@@ -119,11 +137,15 @@ export function toAudit(dto: AuditDto): AuditEntry {
 export function toAdminOrder(d: AdminOrderDto): AdminOrder {
   return {
     ...d,
+    currency: toCurrency(d.currency),
+    exchangeRate: d.exchangeRate ?? null,
     createdAt: ms(d.createdAt),
     expiresAt: ms(d.expiresAt),
     events: d.events.map((e) => ({ status: e.status, at: ms(e.at) })),
     transfer: d.transfer ? { ...d.transfer, expiresAt: ms(d.transfer.expiresAt) } : null,
-    payment: d.payment ? { ...d.payment, verifiedAt: ms(d.payment.verifiedAt) } : null,
+    payment: d.payment
+      ? { ...d.payment, currency: (d.payment.currency ?? d.currency ?? "NGN").toUpperCase(), verifiedAt: ms(d.payment.verifiedAt) }
+      : null,
     deliveryProblem: toDeliveryProblem(d.deliveryProblem),
     delivery: d.delivery
       ? {
@@ -162,4 +184,9 @@ export function toAdminOrder(d: AdminOrderDto): AdminOrder {
 /** What a refund sends back: what was actually paid. */
 export function refundAmount(order: Pick<AdminOrder, "paidKobo" | "totalKobo">): number {
   return order.paidKobo ?? order.totalKobo
+}
+
+/** The refund amount as shown, in the order's currency: "₦6,000" or "GH₵55.00". */
+export function refundText(order: Pick<AdminOrder, "paidKobo" | "totalKobo" | "currency">): string {
+  return formatMoney(refundAmount(order), order.currency)
 }

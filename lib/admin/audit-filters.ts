@@ -10,7 +10,7 @@ export const AUDIT_AREAS = [
   { value: "delivery.", label: "Delivery" },
   { value: "popup_rule.", label: "Pop-up rules" },
   { value: "blocklist.", label: "Blocklist" },
-  { value: "staff.", label: "Staff sign-in and 2FA" },
+  { value: "staff.", label: "Staff sign-in, 2FA and passwords" },
   { value: "orders.", label: "Order exports" },
   { value: "reports.", label: "Report exports" },
   { value: "reconciliation.", label: "Reconciliation" },

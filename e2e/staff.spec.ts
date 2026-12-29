@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { SKIP_STAFF, SKIP_STALLED, createPaidOrder, createStaff, signInNewStaff, stallDelivery } from "./helpers"
+import { SKIP_STAFF, SKIP_STALLED, createPaidOrder, createStaff, signInCustomer, signInNewStaff, stallDelivery, testEmail } from "./helpers"
 
 test.skip(Boolean(SKIP_STAFF), String(SKIP_STAFF))
 
@@ -133,6 +133,74 @@ test("an admin approves an order held for review", async ({ page, request }) => 
   await expect(page.getByRole("article").filter({ hasText: ref })).toHaveCount(0)
 })
 
+test("an admin sets the cedi rate and cedi caps, and the shop shows cedi prices", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  await page.goto("/admin/settings?tab=limits")
+  const rate = page.getByLabel("Rate")
+
+  await rate.fill("abc")
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByText("Enter how many naira one cedi buys, like 110 or 110.5.")).toBeVisible()
+  await expect(rate).toHaveValue("abc")
+
+  // A decimal comma would otherwise read as 1105 naira per cedi.
+  await rate.fill("110,5")
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByText("Use a full stop for decimals in the cedi rate, like 110.5.")).toBeVisible()
+
+  // Cedi caps keep their own order: first order ≤ any order.
+  await rate.fill("100")
+  await page.locator("#settings-firstOrderMaxGhs").fill("500")
+  await page.locator("#settings-perOrderMaxGhs").fill("400")
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByText("The first-order cap can't be higher than the per-order cap.")).toBeVisible()
+
+  await page.locator("#settings-firstOrderMaxGhs").fill("")
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByText("Limits saved")).toBeVisible()
+  await page.goto("/packages")
+  await expect(page.getByText("or GH₵60.00").first()).toBeVisible()
+  await expect(page.getByText("Up to GH₵400.00 per order on cedi orders")).toBeVisible()
+
+  // Back to the starting rate, with no cedi caps, for the tests after this one.
+  await page.goto("/admin/settings?tab=limits")
+  await page.getByLabel("Rate").fill("110")
+  await page.locator("#settings-perOrderMaxGhs").fill("")
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByText("Limits saved")).toBeVisible()
+})
+
+test("a customer over the naira cap can still pay in cedis", async ({ browser, page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  await page.goto("/admin/settings?tab=limits")
+  await page.locator("#settings-perOrderMax").fill("5,000")
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByText("Limits saved")).toBeVisible()
+
+  try {
+    const customer = await browser.newPage()
+    await signInCustomer(customer, request, testEmail("capped"), "/buy/regular")
+    await expect(
+      customer.getByText("Each order is capped at ₦5,000. Pick a smaller package. You can still pay in cedis on the next step.")
+    ).toBeVisible()
+    await customer.getByLabel("Your in-game username").fill("e2e_capped")
+    await customer.getByLabel("Type it again").fill("e2e_capped")
+    await customer.getByRole("button", { name: /continue/i }).click()
+
+    // Checkout starts on the currency that's still open.
+    await expect(customer.getByRole("radio", { name: /Cedis/ })).toBeChecked()
+    await customer.getByRole("checkbox", { name: /exactly my .* username/ }).check()
+    await customer.getByRole("button", { name: "Continue to payment" }).click()
+    await expect(customer.getByRole("button", { name: "Pay GH₵55.00" })).toBeVisible()
+    await customer.close()
+  } finally {
+    await page.goto("/admin/settings?tab=limits")
+    await page.locator("#settings-perOrderMax").fill("")
+    await page.getByRole("button", { name: "Save limits" }).click()
+    await expect(page.getByText("Limits saved")).toBeVisible()
+  }
+})
+
 test("reporting staff land on reports and can't open orders", async ({ page, request }) => {
   await signInNewStaff(page, await createStaff(request, "reporting"))
   await expect(page).toHaveURL(/\/admin\/reports/)
@@ -150,6 +218,8 @@ test("an admin resolves a payment the nightly check couldn't match", async ({ pa
   await expect(page.getByRole("heading", { name: "Reconciliation" })).toBeVisible()
   const card = page.getByRole("article").filter({ hasText: "EK-RECON2" })
   await expect(card.getByText("Amounts differ")).toBeVisible()
+  // Each run's Flutterwave total is split by currency.
+  await expect(page.getByText("₦731,500 · GH₵550.00").first()).toBeVisible()
   await card.getByRole("button", { name: "Mark resolved" }).click()
   const dialog = page.getByRole("alertdialog")
   await dialog.getByLabel("What you found and what you did").fill("Customer paid ₦350 extra by mistake; returned it from Flutterwave.")
@@ -159,6 +229,15 @@ test("an admin resolves a payment the nightly check couldn't match", async ({ pa
 
   await page.getByRole("link", { name: /Resolved/ }).click()
   await expect(page.getByText("returned it from Flutterwave")).toBeVisible()
+})
+
+test("a payment in the wrong currency shows in its own currency next to the order's", async ({ page, request }) => {
+  await signInNewStaff(page, await createStaff(request, "admin"))
+  const ref = await createPaidOrder(request, { flag: "wrong_currency" })
+
+  await page.goto(`/admin/orders/${ref}`)
+  await expect(page.getByText("US$45.00")).toBeVisible()
+  await expect(page.getByText(/· the order is in NGN, for ₦[\d,]+/)).toBeVisible()
 })
 
 test("an admin with the console open is told about an unconfirmed delivery, and the alert opens Deliveries", async ({ page, request }) => {

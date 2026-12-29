@@ -1,11 +1,12 @@
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
-import { refundAmount } from "@/lib/admin/ops-types"
+import { refundText } from "@/lib/admin/ops-types"
 import type { ReviewItem } from "@/lib/admin/review"
 import { reviewLabel } from "@/lib/admin/review-reasons"
 import { formatDate } from "@/lib/dates"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatMoney, formatUnits } from "@/lib/money"
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/order-types"
 import { formatLocalPhone } from "@/lib/phone"
 
 import { ReviewActions } from "./ReviewActions"
@@ -20,7 +21,9 @@ function waited(ms: number): string {
 /** One held order: why, who, their history, and the decision. */
 export function ReviewCard({ item, now }: { item: ReviewItem; now: number }) {
   const { order, history, matches } = item
-  const paidKobo = order.paidKobo ?? order.payment?.amountKobo ?? order.totalKobo
+  // A payment in another currency isn't an amount of this order's: fall back to the total.
+  const sameCurrency = order.payment?.currency === order.currency
+  const paidKobo = order.paidKobo ?? (sameCurrency ? order.payment?.amountKobo : undefined) ?? order.totalKobo
   const blocked = matches.some((m) => m.kind === "block")
 
   return (
@@ -57,14 +60,14 @@ export function ReviewCard({ item, now }: { item: ReviewItem; now: number }) {
             <span className="data font-medium">{order.username}</span>
           </dd>
           <dd className="text-muted-foreground">
-            Paid <span className="data">{formatKobo(paidKobo)}</span>
+            Paid <span className="data">{formatMoney(paidKobo, order.currency)}</span>
             {paidKobo !== order.totalKobo && (
               <>
                 {" "}
-                of <span className="data">{formatKobo(order.totalKobo)}</span>
+                of <span className="data">{formatMoney(order.totalKobo, order.currency)}</span>
               </>
             )}
-            {order.payment && <> · {order.payment.channel.replace("_", " ")}</>}
+            {order.payment && <> · {PAYMENT_METHOD_LABELS[order.payment.channel as PaymentMethod] ?? order.payment.channel}</>}
           </dd>
         </dl>
         <dl className="flex flex-col gap-1">
@@ -85,7 +88,8 @@ export function ReviewCard({ item, now }: { item: ReviewItem; now: number }) {
         reason={order.reviewReason}
         paidKobo={paidKobo}
         totalKobo={order.totalKobo}
-        refundKobo={refundAmount(order)}
+        currency={order.currency}
+        refundText={refundText(order)}
         blocked={blocked}
         customer={{ email: order.email, phone: order.phone ? formatLocalPhone(order.phone) : null, username: order.username }}
       />

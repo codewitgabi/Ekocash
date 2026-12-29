@@ -17,7 +17,10 @@ export function startOfLagosDay(now: number): number {
 export type Overview = {
   today: {
     paidOrders: number
+    /** Naira orders only. */
     revenueKobo: number
+    /** Cedi orders only; never added to the naira figure. */
+    revenuePesewas: number
     /** Orders delivered by the system today, without an admin resolving them. */
     deliveredAuto: number
     /** Delivered ÷ delivery attempts finished today, 0–1; null before any. */
@@ -30,7 +33,8 @@ export type Overview = {
   recentActivity: AuditEntry[]
 }
 
-type OverviewDto = Omit<Overview, "needAttention" | "float" | "recentActivity"> & {
+type OverviewDto = Omit<Overview, "today" | "needAttention" | "float" | "recentActivity"> & {
+  today: Omit<Overview["today"], "revenuePesewas"> & { revenuePesewas?: number }
   needAttention: Omit<Overview["needAttention"], "onHold"> & { onHold?: number }
   float: (Omit<FloatAccountView, "lastReconciled"> & { lastReconciled: { at: string; staffName: string | null } | null })[]
   recentActivity: AuditDto[]
@@ -41,6 +45,7 @@ export async function getOverview(): Promise<Overview> {
   const d = await staffData<OverviewDto>("/admin/overview")
   return {
     ...d,
+    today: { ...d.today, revenuePesewas: d.today.revenuePesewas ?? 0 },
     needAttention: { ...d.needAttention, onHold: d.needAttention.onHold ?? 0 },
     float: d.float.map((a) => ({
       ...a,

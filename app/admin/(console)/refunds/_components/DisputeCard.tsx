@@ -1,10 +1,11 @@
 import Link from "next/link"
 import { FileTextIcon, ImageIcon } from "lucide-react"
 
-import { refundAmount, type AdminOrder as Order } from "@/lib/admin/ops-types"
+import { refundText, type AdminOrder as Order } from "@/lib/admin/ops-types"
 import { EVIDENCE_MAX_FILES } from "@/lib/admin/refunds"
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatUnits } from "@/lib/money"
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/order-types"
 
 import { EvidenceUploader } from "./EvidenceUploader"
 import { ResolveDisputeDialog } from "./ResolveDisputeDialog"
@@ -50,10 +51,11 @@ export function DisputeCard({ order }: { order: Order }) {
         </dl>
         <dl className="flex flex-col gap-1">
           <dt className="text-xs text-muted-foreground">Payment</dt>
-          <dd className="data">{formatKobo(refundAmount(order))}</dd>
+          <dd className="data">{refundText(order)}</dd>
           {payment && (
             <dd className="text-muted-foreground">
-              {payment.channel.replace("_", " ")} · <span className="data">{payment.gatewayRef}</span>
+              {PAYMENT_METHOD_LABELS[payment.channel as PaymentMethod] ?? payment.channel} ·{" "}
+              <span className="data">{payment.gatewayRef}</span>
             </dd>
           )}
         </dl>
@@ -130,7 +132,7 @@ export function DisputeCard({ order }: { order: Order }) {
       </section>
 
       <div className="flex flex-wrap gap-2 border-t pt-3">
-        <ResolveDisputeDialog orderRef={order.ref} delivered={deliveredAt !== null} refundKobo={refundAmount(order)} />
+        <ResolveDisputeDialog orderRef={order.ref} delivered={deliveredAt !== null} refundText={refundText(order)} />
       </div>
     </article>
   )

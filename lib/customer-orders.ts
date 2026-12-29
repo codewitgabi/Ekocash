@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { getSession, type Session } from "@/lib/auth/session"
 import { backend, EMAIL_TIMEOUT_MS, isOutage, toMs, type BackendError } from "@/lib/backend"
+import { toCurrency, type Currency } from "@/lib/money"
 import type { OrderStatus } from "@/lib/order-status"
 import { toDeliveryProblem, type PaymentMethod, type PublicOrder, type ReviewReason, type TransferAccount } from "@/lib/order-types"
 
@@ -21,7 +22,8 @@ export type CustomerOrder = PublicOrder & {
 
 type TransferDto = Omit<TransferAccount, "expiresAt"> & { expiresAt: string }
 
-type OrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem"> & {
+type OrderDto = Omit<PublicOrder, "createdAt" | "expiresAt" | "events" | "deliveryProblem" | "currency"> & {
+  currency?: string
   deliveryProblem?: { reason: string } | null
   createdAt: string
   expiresAt: string
@@ -36,6 +38,7 @@ const toTransfer = (t: TransferDto): TransferAccount => ({ ...t, expiresAt: toMs
 function toOrder(dto: OrderDto): CustomerOrder {
   return {
     ...dto,
+    currency: toCurrency(dto.currency),
     createdAt: toMs(dto.createdAt)!,
     expiresAt: toMs(dto.expiresAt)!,
     events: dto.events.map((e) => ({ status: e.status, at: toMs(e.at)! })),
@@ -99,14 +102,19 @@ export type LimitCap = "first_order" | "per_order" | "daily"
 
 export type PlaceResult =
   | { ok: true; order: CustomerOrder }
-  | { ok: false; reason: "profile_incomplete" | "blocked" | "package_unavailable" | "idempotency_conflict" }
-  | { ok: false; reason: "limit_exceeded"; cap: LimitCap | string; maxKobo: number; remainingKobo: number | null }
+  | { ok: false; reason: "profile_incomplete" | "blocked" | "package_unavailable" | "idempotency_conflict" | "currency_unavailable" }
+  /** The caps are in `currency`'s minor units. */
+  | { ok: false; reason: "limit_exceeded"; cap: LimitCap | string; currency: Currency; maxKobo: number; remainingKobo: number | null }
   | { ok: false; reason: "invalid"; fields: { username?: string; phone?: string } }
 
-/** Creates the order at the server's price. The same key returns the same order, so a double tap is safe. */
+/**
+ * Creates the order at the server's price, in `currency` (null: the
+ * account's country decides). The same key returns the same order, so a
+ * double tap is safe.
+ */
 export async function placeOrder(
   session: Session,
-  input: { packageId: string; username: string; phone: string | null },
+  input: { packageId: string; username: string; phone: string | null; currency: Currency | null },
   idempotencyKey: string
 ): Promise<PlaceResult> {
   const res = await backend<{ order: OrderDto }>("/orders", {
@@ -121,12 +129,14 @@ export async function placeOrder(
     case "blocked":
     case "package_unavailable":
     case "idempotency_conflict":
+    case "currency_unavailable":
       return { ok: false, reason: res.error }
     case "limit_exceeded":
       return {
         ok: false,
         reason: "limit_exceeded",
         cap: String(res.cap),
+        currency: toCurrency(res.currency ?? input.currency),
         maxKobo: typeof res.maxKobo === "number" ? res.maxKobo : NaN,
         remainingKobo: typeof res.remainingKobo === "number" ? res.remainingKobo : null,
       }
@@ -137,22 +147,42 @@ export async function placeOrder(
   }
 }
 
-export type AttemptResult =
-  | { ok: true; txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }
-  | { ok: false; reason: "not_payable" }
-  | { ok: false; reason: "unavailable" }
+export type PaymentAttempt = {
+  txRef: string
+  /** In the order's currency's minor units. */
+  amountKobo: number
+  currency: Currency
+  /** Flutterwave Inline's payment_options for this currency, e.g. "card, ussd". */
+  paymentOptions: string
+  customerEmail: string
+}
 
-/** A fresh Flutterwave tx_ref for one card/USSD attempt. */
-export async function startPaymentAttempt(session: Session, ref: string): Promise<AttemptResult> {
-  const res = await backend<{ txRef: string; amountKobo: number; currency: "NGN"; customerEmail: string }>(
+export type AttemptResult = ({ ok: true } & PaymentAttempt) | { ok: false; reason: "not_payable" } | { ok: false; reason: "unavailable" }
+
+/** The options an older backend leaves out: it only takes naira. */
+const NAIRA_INLINE_OPTIONS = "card, ussd"
+
+/**
+ * A fresh Flutterwave tx_ref for one attempt in the Inline window (card and
+ * USSD for naira, mobile money and card for cedis).
+ */
+export async function startPaymentAttempt(session: Session, ref: string, currency: Currency): Promise<AttemptResult> {
+  const res = await backend<Omit<PaymentAttempt, "currency" | "paymentOptions"> & { currency?: string; paymentOptions?: string }>(
     orderPath(ref, "/payment-attempts"),
     {
       method: "POST",
       token: session.token,
-      body: { method: "card" },
+      body: { method: currency === "GHS" ? "mobile_money" : "card" },
     }
   )
-  if (res.ok) return { ok: true, ...res.data }
+  if (res.ok) {
+    return {
+      ok: true,
+      ...res.data,
+      currency: toCurrency(res.data.currency),
+      paymentOptions: res.data.paymentOptions || NAIRA_INLINE_OPTIONS,
+    }
+  }
   if (res.error === "not_payable" || res.error === "not_found") return { ok: false, reason: "not_payable" }
   return { ok: false, reason: "unavailable" }
 }
@@ -163,7 +193,8 @@ export type TransferResult = { ok: true; transfer: TransferAccount } | { ok: fal
 export async function openBankTransfer(session: Session, ref: string): Promise<TransferResult> {
   const res = await backend<TransferDto>(orderPath(ref, "/bank-transfer"), { method: "POST", token: session.token })
   if (res.ok) return { ok: true, transfer: toTransfer(res.data) }
-  if (res.error === "not_payable" || res.error === "not_found") return { ok: false, reason: "not_payable" }
+  if (res.error === "not_payable" || res.error === "not_found" || res.error === "method_unavailable")
+    return { ok: false, reason: "not_payable" }
   if (res.error === "transfer_unavailable" || isOutage(res)) return { ok: false, reason: "unavailable" }
   return { ok: false, reason: "unavailable" }
 }

@@ -9,15 +9,19 @@ import {
   saveDeliverySettings as putDelivery,
   saveLimits as putLimits,
   savePackage,
+  type LimitsInput,
   type SaveResult,
 } from "@/lib/admin/settings"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatMoney, formatUnits, type Currency } from "@/lib/money"
 import type { PackageTag } from "@/lib/packages"
-import type { OrderLimits } from "@/lib/settings"
 
 export type SettingsState = { error: string | null; field?: string; done: number }
 
-const MAX_KOBO = 100_000_000 // ₦1,000,000
+/** The most any amount field takes, in minor units: ₦1,000,000 or GH₵1,000,000.00. */
+const MAX_MINOR = 100_000_000
+/** Naira per cedi the backend accepts. */
+const RATE_MIN = 1
+const RATE_MAX = 100_000
 const MAX_UNITS = 10_000_000
 
 class Invalid extends Error {
@@ -31,24 +35,49 @@ class Invalid extends Error {
 
 const str = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim()
 
-/** "₦12,500.50" → 1250050 kobo. Blank → null when optional. */
-function naira(formData: FormData, name: string, label: string, optional: true): number | null
-function naira(formData: FormData, name: string, label: string, optional?: false): number
-function naira(formData: FormData, name: string, label: string, optional = false): number | null {
-  const raw = str(formData, name).replace(/[₦,\s]/g, "")
+/**
+ * Drops thousands separators, but only where they group digits in threes:
+ * "6,000.50" → "6000.50". A misplaced comma, like a decimal comma in "110,5",
+ * is left in so the format check rejects it instead of reading 1105.
+ */
+const ungroup = (raw: string) => (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(raw) ? raw.replace(/,/g, "") : raw)
+
+const EXAMPLES: Record<Currency, string> = { NGN: "in naira, like 6,000 or 6,000.50", GHS: "in cedis, like 550 or 550.50" }
+
+/** "₦12,500.50" → 1250050 kobo; with GHS, "GH₵550.50" → 55050 pesewas. Blank → null when optional. */
+function money(formData: FormData, name: string, label: string, currency: Currency, optional: true): number | null
+function money(formData: FormData, name: string, label: string, currency: Currency, optional?: false): number
+function money(formData: FormData, name: string, label: string, currency: Currency, optional = false): number | null {
+  const raw = ungroup(str(formData, name).replace(/GH₵|[₦₵\s]/g, ""))
   if (!raw) {
     if (optional) return null
     throw new Invalid(`Enter the ${label}.`, name)
   }
-  if (!/^\d+(\.\d{1,2})?$/.test(raw)) throw new Invalid(`Enter the ${label} in naira, like 6,000 or 6,000.50.`, name)
-  const kobo = Math.round(Number(raw) * 100)
-  if (kobo <= 0) throw new Invalid(`The ${label} must be more than ₦0.`, name)
-  if (kobo > MAX_KOBO) throw new Invalid(`The ${label} can't be more than ${formatKobo(MAX_KOBO)}.`, name)
-  return kobo
+  if (!/^\d+(\.\d{1,2})?$/.test(raw)) throw new Invalid(`Enter the ${label} ${EXAMPLES[currency]}.`, name)
+  const minor = Math.round(Number(raw) * 100)
+  if (minor <= 0) throw new Invalid(`The ${label} must be more than ${formatMoney(0, currency)}.`, name)
+  if (minor > MAX_MINOR) throw new Invalid(`The ${label} can't be more than ${formatMoney(MAX_MINOR, currency)}.`, name)
+  return minor
+}
+
+/**
+ * Naira per cedi as typed, up to 4 decimals ("110.5"). Blank → null, which
+ * turns cedi orders off. Rates never need a thousands separator, so any comma
+ * is rejected: "110,5" is a decimal comma, not 1105.
+ */
+function rate(formData: FormData): string | null {
+  const raw = str(formData, "ghsRate").replace(/[₦\s]/g, "")
+  if (!raw) return null
+  if (raw.includes(",")) throw new Invalid("Use a full stop for decimals in the cedi rate, like 110.5.", "ghsRate")
+  if (!/^\d+(\.\d{1,4})?$/.test(raw)) throw new Invalid("Enter how many naira one cedi buys, like 110 or 110.5.", "ghsRate")
+  if (Number(raw) < RATE_MIN || Number(raw) > RATE_MAX) {
+    throw new Invalid(`The cedi rate must be between ${formatUnits(RATE_MIN)} and ${formatUnits(RATE_MAX)} naira.`, "ghsRate")
+  }
+  return raw
 }
 
 function whole(formData: FormData, name: string, label: string, max: number, optional = false): number | null {
-  const raw = str(formData, name).replace(/[,\s]/g, "")
+  const raw = ungroup(str(formData, name).replace(/\s/g, ""))
   if (!raw) {
     if (optional) return null
     throw new Invalid(`Enter the ${label}.`, name)
@@ -76,6 +105,11 @@ const FIELDS: Record<string, { form: string; label: string; max?: number }> = {
   perOrderMaxKobo: { form: "perOrderMax", label: "per-order cap" },
   dailyMaxKobo: { form: "dailyMax", label: "daily cap" },
   reviewOverKobo: { form: "reviewOver", label: "review threshold" },
+  ghsRate: { form: "ghsRate", label: "cedi rate" },
+  firstOrderMaxPesewas: { form: "firstOrderMaxGhs", label: "cedi first-order cap" },
+  perOrderMaxPesewas: { form: "perOrderMaxGhs", label: "cedi per-order cap" },
+  dailyMaxPesewas: { form: "dailyMaxGhs", label: "cedi daily cap" },
+  reviewOverPesewas: { form: "reviewOverGhs", label: "cedi review threshold" },
   velocity: { form: "velocityOrders", label: "velocity rule" },
   timeoutSeconds: { form: "timeoutSeconds", label: "send timeout" },
   retryScheduleSeconds: { form: "retrySchedule", label: "retry schedule" },
@@ -151,7 +185,7 @@ export async function savePackageAction(id: string | null, prev: SettingsState, 
   return save(prev, async () => {
     const name = text(formData, "name", "name", 30)
     const units = whole(formData, "units", "Game Naira amount", MAX_UNITS)!
-    const priceKobo = naira(formData, "price", "price")
+    const priceKobo = money(formData, "price", "price", "NGN")
     const tag = str(formData, "tag") as PackageTag | ""
     if (!TAGS.includes(tag)) throw new Invalid("Choose a label from the list.", "tag")
     const active = formData.get("active") === "on"
@@ -180,21 +214,32 @@ export async function saveLimits(prev: SettingsState, formData: FormData) {
         maxOrders === null ? "velocityOrders" : "velocityHours"
       )
     }
-    const limits: OrderLimits = {
-      firstOrderMaxKobo: naira(formData, "firstOrderMax", "first-order cap", true),
-      perOrderMaxKobo: naira(formData, "perOrderMax", "per-order cap", true),
-      dailyMaxKobo: naira(formData, "dailyMax", "daily cap", true),
-      reviewOverKobo: naira(formData, "reviewOver", "review threshold", true),
+    const limits: LimitsInput = {
+      firstOrderMaxKobo: money(formData, "firstOrderMax", "first-order cap", "NGN", true),
+      perOrderMaxKobo: money(formData, "perOrderMax", "per-order cap", "NGN", true),
+      dailyMaxKobo: money(formData, "dailyMax", "daily cap", "NGN", true),
+      reviewOverKobo: money(formData, "reviewOver", "review threshold", "NGN", true),
+      ghsRate: rate(formData),
+      firstOrderMaxPesewas: money(formData, "firstOrderMaxGhs", "cedi first-order cap", "GHS", true),
+      perOrderMaxPesewas: money(formData, "perOrderMaxGhs", "cedi per-order cap", "GHS", true),
+      dailyMaxPesewas: money(formData, "dailyMaxGhs", "cedi daily cap", "GHS", true),
+      reviewOverPesewas: money(formData, "reviewOverGhs", "cedi review threshold", "GHS", true),
       velocity: maxOrders !== null && perHours !== null ? { maxOrders, perHours } : null,
     }
-    if (limits.firstOrderMaxKobo && limits.perOrderMaxKobo && limits.firstOrderMaxKobo > limits.perOrderMaxKobo) {
-      throw new Invalid("The first-order cap can't be higher than the per-order cap.", "firstOrderMax")
-    }
-    if (limits.perOrderMaxKobo && limits.dailyMaxKobo && limits.perOrderMaxKobo > limits.dailyMaxKobo) {
-      throw new Invalid("The per-order cap can't be higher than the daily cap.", "perOrderMax")
-    }
+    checkCapOrder(limits.firstOrderMaxKobo, limits.perOrderMaxKobo, limits.dailyMaxKobo, "")
+    checkCapOrder(limits.firstOrderMaxPesewas, limits.perOrderMaxPesewas, limits.dailyMaxPesewas, "Ghs")
     await sent(putLimits(limits))
   })
+}
+
+/** First order ≤ any order ≤ per day, among the caps that are set. `suffix` picks the form fields ("" or "Ghs"). */
+function checkCapOrder(first: number | null, perOrder: number | null, daily: number | null, suffix: string) {
+  if (first && perOrder && first > perOrder) {
+    throw new Invalid("The first-order cap can't be higher than the per-order cap.", `firstOrderMax${suffix}`)
+  }
+  if (perOrder && daily && perOrder > daily) {
+    throw new Invalid("The per-order cap can't be higher than the daily cap.", `perOrderMax${suffix}`)
+  }
 }
 
 /** Like whole(), for a value the backend only takes within a range. */

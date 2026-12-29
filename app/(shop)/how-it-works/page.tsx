@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HowItWorksPage() {
-  const { gameName, deliveryTimeText } = await getSiteSettings()
+  const { gameName, deliveryTimeText, ghsRate } = await getSiteSettings()
 
   return (
     <div className="mx-auto max-w-4xl px-5 pt-10 pb-20 sm:px-8 sm:pt-16 sm:pb-28">
@@ -31,7 +31,7 @@ export default async function HowItWorksPage() {
 
       <div className="mt-16 flex flex-col gap-20">
         <OrderSteps />
-        <PaymentMethods />
+        <PaymentMethods cedis={ghsRate !== null} />
         <BeforeYouBuy gameName={gameName} />
         <IfSomethingGoesWrong />
       </div>

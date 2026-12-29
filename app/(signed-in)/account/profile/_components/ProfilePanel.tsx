@@ -17,7 +17,7 @@ export async function ProfilePanel() {
       <AccountHeading title="Profile" />
       <div className="flex flex-col gap-6">
         <ProfileSection title="Contact details">
-          <ContactForm email={email} phone={formatLocalPhone(profile.phone)} marketing={profile.marketingOptIn} />
+          <ContactForm email={email} phone={formatLocalPhone(profile.phone)} country={profile.country} marketing={profile.marketingOptIn} />
         </ProfileSection>
         <ProfileSection title="Appearance" description="Saved on this device.">
           <ThemePreference />

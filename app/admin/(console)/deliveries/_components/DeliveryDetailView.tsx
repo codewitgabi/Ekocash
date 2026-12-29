@@ -67,7 +67,7 @@ export function DeliveryDetailView({ detail, onChanged }: { detail: DeliveryDeta
           </p>
           <div className="flex flex-wrap gap-2">
             {actions.retryDelivery && <RetryDeliveryButton orderRef={detail.ref} username={detail.username} onDone={onChanged} />}
-            {actions.refund && <RefundButton orderRef={detail.ref} refundKobo={detail.refundKobo} onDone={onChanged} />}
+            {actions.refund && <RefundButton orderRef={detail.ref} amount={detail.refundText} onDone={onChanged} />}
           </div>
         </div>
       )}

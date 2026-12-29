@@ -1,4 +1,4 @@
-import { formatKobo } from "@/lib/money"
+import { capText, type CapName } from "@/lib/order-caps"
 import type { SiteSettings } from "@/lib/settings"
 
 export const FAQ_GROUPS = ["Ordering", "Payments", "Delivery", "Refunds", "Account & safety"] as const
@@ -7,7 +7,8 @@ export type FaqGroup = (typeof FAQ_GROUPS)[number]
 export type FaqItem = { id: string; group: FaqGroup; q: string; a: string }
 
 /** Every FAQ answer. Pages pick the ones they need by id; /faq shows them all. */
-export function faqItems({ brandName, gameName, deliveryTimeText, limits }: SiteSettings): FaqItem[] {
+export function faqItems(settings: SiteSettings): FaqItem[] {
+  const { brandName, gameName, deliveryTimeText } = settings
   return [
     {
       id: "official",
@@ -31,13 +32,15 @@ export function faqItems({ brandName, gameName, deliveryTimeText, limits }: Site
       id: "limits",
       group: "Ordering",
       q: "What are the limits?",
-      a: limitsAnswer(limits),
+      a: limitsAnswer(settings),
     },
     {
       id: "payment-methods",
       group: "Payments",
       q: "Which payment methods can I use?",
-      a: "Card, USSD, or a bank transfer to a one-time account number. Flutterwave processes and verifies every payment, so we never see your card details.",
+      a: settings.ghsRate
+        ? "In naira: card, USSD, or a bank transfer to a one-time account number. In cedis: mobile money or card. You pick the currency before you pay. Flutterwave processes and verifies every payment, so we never see your card or mobile money details."
+        : "Card, USSD, or a bank transfer to a one-time account number. Flutterwave processes and verifies every payment, so we never see your card details.",
     },
     {
       id: "paid-pending",
@@ -84,12 +87,12 @@ export function faqItems({ brandName, gameName, deliveryTimeText, limits }: Site
   ]
 }
 
-function limitsAnswer({ firstOrderMaxKobo, perOrderMaxKobo, dailyMaxKobo }: SiteSettings["limits"]): string {
-  const caps = [
-    firstOrderMaxKobo !== null && `${formatKobo(firstOrderMaxKobo)} on your first order`,
-    perOrderMaxKobo !== null && `${formatKobo(perOrderMaxKobo)} per order`,
-    dailyMaxKobo !== null && `${formatKobo(dailyMaxKobo)} per day`,
-  ].filter(Boolean)
+function limitsAnswer(settings: SiteSettings): string {
+  const cap = (name: CapName, what: string) => {
+    const text = capText(settings, name)
+    return text && `${text.amount} ${what}${text.scope}`
+  }
+  const caps = [cap("firstOrderMax", "on your first order"), cap("perOrderMax", "per order"), cap("dailyMax", "per day")].filter(Boolean)
   if (caps.length === 0) return "There are no spending limits right now. If we add any, they'll show on the packages page before you buy."
   return `To keep accounts safe, you can spend up to ${caps.join(", ")}. The packages page always shows the current limits.`
 }

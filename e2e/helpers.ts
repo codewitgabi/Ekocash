@@ -59,8 +59,17 @@ export async function waitForBotCheck(page: Page) {
   if ((await token.count()) > 0) await expect(token.first()).not.toHaveValue("", { timeout: 20_000 })
 }
 
-/** Signs a customer in with the emailed code (read from the login-code test hook), finishing first login if asked. */
-export async function signInCustomer(page: Page, request: APIRequestContext, email: string, next = "/packages") {
+/**
+ * Signs a customer in with the emailed code (read from the login-code test
+ * hook), finishing first login if asked, as a customer in `country`.
+ */
+export async function signInCustomer(
+  page: Page,
+  request: APIRequestContext,
+  email: string,
+  next = "/packages",
+  country: "Nigeria" | "Ghana" = "Nigeria"
+) {
   await page.goto(`/login?next=${encodeURIComponent(next)}`)
   await page.getByLabel("Email address").fill(email)
   await waitForBotCheck(page)
@@ -76,6 +85,7 @@ export async function signInCustomer(page: Page, request: APIRequestContext, ema
   if (new URL(page.url()).pathname === "/welcome") {
     await page.getByRole("checkbox", { name: "I'm 18 or older" }).check()
     await page.getByRole("checkbox", { name: /terms/i }).check()
+    await page.getByRole("radio", { name: country }).check()
     await page.getByRole("button", { name: "Continue" }).click()
     await page.waitForURL((url) => url.pathname !== "/welcome")
   }

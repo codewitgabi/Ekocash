@@ -14,8 +14,12 @@ const naira = (kobo) =>
     minimumFractionDigits: kobo % 100 ? 2 : 0,
   }).format(kobo / 100)
 
+const cedis = new Intl.NumberFormat("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Like formatMoney() in lib/money.ts: "₦6,000", "GH₵55.00". */
 function paymentAmount(minor, currency) {
   if (currency === "NGN") return naira(minor)
+  if (currency === "GHS") return `GH₵${cedis.format(minor / 100)}`
   try {
     return new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(minor / 100)
   } catch {

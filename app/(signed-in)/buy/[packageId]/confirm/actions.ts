@@ -1,17 +1,19 @@
 "use server"
 
+import { updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { requireBuyer } from "@/lib/auth/customer"
 import { clearDraft, getDraft } from "@/lib/buy/draft"
 import { overLimitMessage } from "@/lib/buy/limits"
 import { placeOrder as createOrder } from "@/lib/customer-orders"
-import { getPackage } from "@/lib/packages"
+import { getPackage, PACKAGES_TAG } from "@/lib/packages"
 import { PHONE_ERROR } from "@/lib/phone"
+import { SETTINGS_TAG } from "@/lib/settings"
 
 export type ConfirmState = { error: string | null }
 
-/** Creates the order at the server's price, then opens checkout. */
+/** Creates the order at the server's price, in the currency picked, then opens checkout. */
 export async function placeOrder(packageId: string, _prev: ConfirmState, formData: FormData): Promise<ConfirmState> {
   const pkg = await getPackage(packageId)
   if (!pkg) redirect("/packages")
@@ -25,7 +27,12 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
     return { error: "Tick the box to confirm the username is exactly right." }
   }
 
-  const result = await createOrder(session, { packageId: pkg.id, username: draft.username, phone: draft.phone }, draft.idempotencyKey)
+  const currency = formData.get("currency") === "GHS" ? "GHS" : "NGN"
+  const result = await createOrder(
+    session,
+    { packageId: pkg.id, username: draft.username, phone: draft.phone, currency },
+    draft.idempotencyKey
+  )
   if (result.ok) {
     await clearDraft()
     redirect(`/checkout/${result.order.ref}`)
@@ -37,7 +44,12 @@ export async function placeOrder(packageId: string, _prev: ConfirmState, formDat
     case "package_unavailable":
       redirect(`/packages?unavailable=${pkg.id}`)
     case "limit_exceeded":
-      return { error: overLimitMessage(result.cap, result.maxKobo, result.remainingKobo) }
+      return { error: overLimitMessage(result.cap, result.currency, result.maxKobo, result.remainingKobo) }
+    case "currency_unavailable":
+      // Cedi orders were turned off since the page loaded: drop the cached rate so it shows naira only.
+      updateTag(SETTINGS_TAG)
+      updateTag(PACKAGES_TAG)
+      return { error: "Paying in cedis isn't available right now. Check the price in naira and continue, or try again later." }
     case "invalid":
       // The backend rejected a detail the client-side checks allowed: say which, and how to fix it.
       if (result.fields.username) {

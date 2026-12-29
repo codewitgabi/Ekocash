@@ -4,7 +4,7 @@ import { StatusChip } from "@/components/order/StatusChip"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { AdminOrderListItem } from "@/lib/admin/orders"
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatMoney, formatUnits } from "@/lib/money"
 
 /** Dense order table. Scrolls sideways on small screens. */
 export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
@@ -35,7 +35,7 @@ export function StaffOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
               <TableCell className="max-w-56 truncate">{order.email}</TableCell>
               <TableCell className="data">{order.username}</TableCell>
               <TableCell className="text-right data">{formatUnits(order.units)}</TableCell>
-              <TableCell className="text-right data">{formatKobo(order.totalKobo)}</TableCell>
+              <TableCell className="text-right data">{formatMoney(order.totalKobo, order.currency)}</TableCell>
               <TableCell>
                 <StatusChip status={order.status} forStaff className="h-6" />
               </TableCell>

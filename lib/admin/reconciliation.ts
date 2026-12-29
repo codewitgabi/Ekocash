@@ -2,6 +2,7 @@ import "server-only"
 
 import { leaveIfNotAllowed, serviceDown, staffAction, staffApi } from "@/lib/admin/api"
 import { toMs } from "@/lib/backend"
+import { formatMoney } from "@/lib/money"
 import type { OrderStatus } from "@/lib/order-status"
 
 /**
@@ -30,7 +31,8 @@ export type ReconRun = {
   finishedAt: number | null
   status: "running" | "completed" | "failed"
   error: string | null
-  flutterwave: { count: number; totalKobo: number }
+  /** `count` covers both currencies; the totals are naira-only and cedi-only, never added together. */
+  flutterwave: { count: number; totalKobo: number; totalPesewas: number }
   matched: number
   missingHere: number
   amountMismatch: number
@@ -51,7 +53,12 @@ export type ReconItem = {
   flutterwaveStatus: string | null
   flutterwaveKobo: number | null
   ourKobo: number | null
-  currency: string
+  /**
+   * The transaction's currency, which both amounts are in: a payment is
+   * recorded in the currency it came in. Null when Flutterwave has no record
+   * of it.
+   */
+  currency: string | null
   channel: string | null
   email: string | null
   paidAt: number | null
@@ -68,7 +75,12 @@ export type Reconciliation = {
   pageCount: number
 }
 
-type RunDto = Omit<ReconRun, "startedAt" | "finishedAt"> & { startedAt: string; finishedAt: string | null }
+/** An older backend leaves out `totalPesewas`: it had no cedi transactions. */
+type RunDto = Omit<ReconRun, "startedAt" | "finishedAt" | "flutterwave"> & {
+  startedAt: string
+  finishedAt: string | null
+  flutterwave: Omit<ReconRun["flutterwave"], "totalPesewas"> & { totalPesewas?: number }
+}
 type ItemDto = Omit<ReconItem, "foundAt" | "paidAt" | "resolution"> & {
   foundAt: string
   paidAt: string | null
@@ -76,7 +88,18 @@ type ItemDto = Omit<ReconItem, "foundAt" | "paidAt" | "resolution"> & {
 }
 type ReconciliationDto = Omit<Reconciliation, "runs" | "items"> & { runs: RunDto[]; items: ItemDto[] }
 
-const toRun = (r: RunDto): ReconRun => ({ ...r, startedAt: toMs(r.startedAt) ?? 0, finishedAt: toMs(r.finishedAt) })
+const toRun = (r: RunDto): ReconRun => ({
+  ...r,
+  flutterwave: { ...r.flutterwave, totalPesewas: r.flutterwave.totalPesewas ?? 0 },
+  startedAt: toMs(r.startedAt) ?? 0,
+  finishedAt: toMs(r.finishedAt),
+})
+
+/** What a run found at Flutterwave, per currency: "₦731,500", or "₦731,500 · GH₵550.00" with cedi payments. */
+export function runTotals(run: Pick<ReconRun, "flutterwave">): string {
+  const naira = formatMoney(run.flutterwave.totalKobo, "NGN")
+  return run.flutterwave.totalPesewas > 0 ? `${naira} · ${formatMoney(run.flutterwave.totalPesewas, "GHS")}` : naira
+}
 
 const toItem = (i: ItemDto): ReconItem => ({
   ...i,

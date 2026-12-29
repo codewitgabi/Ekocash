@@ -17,24 +17,23 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-import { formatKobo } from "@/lib/money"
 
 import { recordRefundAction, type RefundFormState } from "../actions"
 
 /** For a refund made by hand in the Flutterwave dashboard: closes it here with its ID. */
-export function RecordRefundDialog({ orderRef, amountKobo }: { orderRef: string; amountKobo: number }) {
+export function RecordRefundDialog({ orderRef, amount }: { orderRef: string; amount: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>Record refund</DialogTrigger>
       <DialogContent>
-        <RecordForm orderRef={orderRef} amountKobo={amountKobo} onDone={() => setOpen(false)} />
+        <RecordForm orderRef={orderRef} amount={amount} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function RecordForm({ orderRef, amountKobo, onDone }: { orderRef: string; amountKobo: number; onDone: () => void }) {
+function RecordForm({ orderRef, amount, onDone }: { orderRef: string; amount: string; onDone: () => void }) {
   const [state, dispatch, pending] = useActionState(
     async (prev: RefundFormState, formData: FormData) => {
       const result = await recordRefundAction(orderRef, prev, formData)
@@ -60,8 +59,8 @@ function RecordForm({ orderRef, amountKobo, onDone }: { orderRef: string; amount
       <DialogHeader>
         <DialogTitle>Record the refund for {orderRef}</DialogTitle>
         <DialogDescription>
-          Only if you refunded {formatKobo(amountKobo)} yourself in the Flutterwave dashboard. Refunds started here are closed automatically
-          once Flutterwave confirms them.
+          Only if you refunded {amount} yourself in the Flutterwave dashboard. Refunds started here are closed automatically once
+          Flutterwave confirms them.
         </DialogDescription>
       </DialogHeader>
       <Field data-invalid={invalid || undefined}>

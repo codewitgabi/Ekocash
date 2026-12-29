@@ -7,7 +7,7 @@ export async function PriceCalculator() {
   const packages = await getPackages()
   const options = packages
     .filter((pkg) => pkg.available)
-    .map((pkg) => ({ id: pkg.id, name: pkg.name, units: pkg.units, priceKobo: pkg.priceKobo }))
+    .map((pkg) => ({ id: pkg.id, name: pkg.name, units: pkg.units, priceKobo: pkg.priceKobo, pricePesewas: pkg.pricePesewas }))
 
   if (options.length === 0) return null
   return <PriceCalculatorBox options={options} defaultId={options[0].id} />

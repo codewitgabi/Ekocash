@@ -1,13 +1,11 @@
 "use client"
 
 import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog"
-import { formatKobo } from "@/lib/money"
 
 import { refund } from "../order-actions"
 
-/** Refunds everything the customer paid, with a written reason. */
-export function RefundButton({ orderRef, refundKobo, onDone }: { orderRef: string; refundKobo: number; onDone?: () => void }) {
-  const amount = formatKobo(refundKobo)
+/** Refunds everything the customer paid, with a written reason. `amount` is formatted in the order's currency. */
+export function RefundButton({ orderRef, amount, onDone }: { orderRef: string; amount: string; onDone?: () => void }) {
   return (
     <ConfirmActionDialog
       trigger="Refund"

@@ -3,11 +3,13 @@ import Link from "next/link"
 import { Price } from "@/components/order/Price"
 import { Units } from "@/components/order/Units"
 import { buttonVariants } from "@/components/ui/button"
-import type { GamePackage } from "@/lib/packages"
+import type { Country } from "@/lib/money"
+import { priceFor, type GamePackage } from "@/lib/packages"
 import { cn } from "@/lib/utils"
 
 /** One tap back into the buy flow with the package from the last order. */
-export function BuyAgain({ pkg }: { pkg: GamePackage }) {
+export function BuyAgain({ pkg, country }: { pkg: GamePackage; country: Country }) {
+  const price = priceFor(pkg, country)
   return (
     <section
       aria-labelledby="buy-again-title"
@@ -18,7 +20,7 @@ export function BuyAgain({ pkg }: { pkg: GamePackage }) {
           Buy again · {pkg.name} package
         </h2>
         <p className="mt-1 text-xl">
-          <Units value={pkg.units} /> Game Naira for <Price kobo={pkg.priceKobo} />
+          <Units value={pkg.units} /> Game Naira for <Price {...price} />
         </p>
       </div>
       <Link href={`/buy/${pkg.id}`} className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8")}>

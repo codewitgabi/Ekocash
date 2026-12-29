@@ -1,25 +1,33 @@
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo } from "@/lib/money"
 import type { AdminOrder as Order } from "@/lib/admin/ops-types"
+import { formatMoney } from "@/lib/money"
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/order-types"
 
 import { DetailPanel, DetailRow, DetailRows } from "./DetailPanel"
-
-const METHOD_LABELS: Record<string, string> = { card: "Card", ussd: "USSD", bank_transfer: "Bank transfer" }
 
 /** What Flutterwave confirmed, plus the raw webhook for disputes. */
 export function PaymentPanel({ order }: { order: Order }) {
   const payment = order.payment
-  const mismatch = payment && payment.amountKobo !== order.totalKobo
+  const otherCurrency = payment !== null && payment.currency !== order.currency
+  const mismatch = payment !== null && (otherCurrency || payment.amountKobo !== order.totalKobo)
 
   return (
     <DetailPanel title="Payment">
       {payment ? (
         <>
           <DetailRows>
-            <DetailRow label="Method">{METHOD_LABELS[payment.channel] ?? payment.channel}</DetailRow>
+            <DetailRow label="Method">{PAYMENT_METHOD_LABELS[payment.channel as PaymentMethod] ?? payment.channel}</DetailRow>
             <DetailRow label="Amount paid">
-              <span className={mismatch ? "data font-medium text-warning" : "data"}>{formatKobo(payment.amountKobo)}</span>
-              {mismatch && <span className="text-warning"> (total was {formatKobo(order.totalKobo)})</span>}
+              <span className={mismatch ? "data font-medium text-warning" : "data"}>
+                {formatMoney(payment.amountKobo, payment.currency)}
+              </span>
+              {mismatch && (
+                <span className="text-warning">
+                  {otherCurrency
+                    ? ` · the order is in ${order.currency}, for ${formatMoney(order.totalKobo, order.currency)}`
+                    : ` (total was ${formatMoney(order.totalKobo, order.currency)})`}
+                </span>
+              )}
             </DetailRow>
             <DetailRow label="Flutterwave ID">
               <span className="data">{payment.gatewayRef}</span>

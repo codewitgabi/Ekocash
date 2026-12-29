@@ -1,8 +1,8 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 
+import { capText } from "@/lib/order-caps"
 import { getSiteSettings } from "@/lib/settings"
-import { formatKobo } from "@/lib/money"
 
 import { LimitsStrip } from "./_components/LimitsStrip"
 import { PackageGrid, PackageGridSkeleton } from "./_components/PackageGrid"
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PackagesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const settings = await getSiteSettings()
-  const firstCap = settings.limits.firstOrderMaxKobo
+  const firstCap = capText(settings, "firstOrderMax")
 
   return (
     <div className="mx-auto max-w-6xl px-5 pt-10 pb-20 sm:px-8 sm:pt-16 sm:pb-28">
@@ -27,7 +27,13 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
         </h1>
         <p className="mt-4 text-lg text-pretty text-muted-foreground">
           Fixed prices, shown upfront. Pick one, tell us your username, and it&apos;s delivered automatically.
-          {firstCap !== null && <> First orders are capped at {formatKobo(firstCap)}.</>}
+          {firstCap && (
+            <>
+              {" "}
+              First orders are capped at {firstCap.amount}
+              {firstCap.scope}.
+            </>
+          )}
         </p>
       </header>
 
@@ -39,7 +45,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
         <Suspense>
           <PriceCalculator />
         </Suspense>
-        <LimitsStrip limits={settings.limits} />
+        <LimitsStrip settings={settings} />
       </div>
 
       <PackagesFaq settings={settings} />

@@ -8,6 +8,7 @@ import { Price } from "@/components/order/Price"
 import { Units } from "@/components/order/Units"
 import { buttonVariants } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { formatMoney } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 export type CalculatorOption = {
@@ -15,6 +16,7 @@ export type CalculatorOption = {
   name: string
   units: number
   priceKobo: number
+  pricePesewas: number | null
 }
 
 /** "You pay / you get" box. Read-only: picking a package only switches between server prices. */
@@ -48,7 +50,10 @@ export function PriceCalculatorBox({ options, defaultId }: { options: Calculator
       <div aria-live="polite" className="mt-6 flex flex-col gap-1">
         <div className="rounded-2xl bg-muted px-5 py-4">
           <span className="text-sm text-muted-foreground">You pay</span>
-          <Price kobo={selected.priceKobo} className="block text-3xl sm:text-4xl" />
+          <Price amount={selected.priceKobo} currency="NGN" className="block text-3xl sm:text-4xl" />
+          {selected.pricePesewas !== null && (
+            <span className="text-sm text-muted-foreground">or {formatMoney(selected.pricePesewas, "GHS")} in cedis</span>
+          )}
         </div>
         <span aria-hidden="true" className="mx-auto -my-3 flex size-8 items-center justify-center rounded-full border bg-card">
           <ArrowDownIcon className="size-4" />

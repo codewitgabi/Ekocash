@@ -2,17 +2,24 @@
 
 import * as React from "react"
 
+import { ChoiceGroup } from "@/components/common/ChoiceGroup"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 
+import { COUNTRIES, type Country } from "@/lib/money"
+import { phonePlaceholder } from "@/lib/phone"
+
 import { updateContact, type ContactState } from "../actions"
 
-/** Read-only email, optional phone and the marketing email switch. */
-export function ContactForm({ email, phone, marketing }: { email: string; phone: string; marketing: boolean }) {
+type Props = { email: string; phone: string; country: Country; marketing: boolean }
+
+/** Read-only email, country, optional phone and the marketing email switch. */
+export function ContactForm({ email, phone, country: savedCountry, marketing }: Props) {
   const [state, action, pending] = React.useActionState<ContactState, FormData>(updateContact, { savedCount: 0 })
+  const [country, setCountry] = React.useState<Country>(savedCountry)
 
   React.useEffect(() => {
     if (state.savedCount > 0) toast.add({ title: "Contact details saved" })
@@ -32,6 +39,21 @@ export function ContactForm({ email, phone, marketing }: { email: string; phone:
           <Input id="email" type="email" value={email} readOnly className="h-12 rounded-xl bg-muted px-4 text-base md:text-base" />
           <FieldDescription>You sign in with this email. Contact support to change it.</FieldDescription>
         </Field>
+        <div className="flex flex-col gap-2">
+          <ChoiceGroup
+            name="country"
+            legend="Country"
+            description="Checkout starts in your country's currency. While both currencies are available, you can pick the other one there."
+            choices={COUNTRIES}
+            value={country}
+            onChange={setCountry}
+          />
+          {state.countryError && (
+            <p role="alert" className="text-sm text-destructive">
+              {state.countryError}
+            </p>
+          )}
+        </div>
         <Field data-invalid={!!state.phoneError || undefined}>
           <FieldLabel htmlFor="phone">
             Phone number <span className="font-normal text-muted-foreground">(optional)</span>
@@ -42,7 +64,7 @@ export function ContactForm({ email, phone, marketing }: { email: string; phone:
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="0803 123 4567"
+            placeholder={phonePlaceholder(country)}
             defaultValue={phone}
             aria-invalid={!!state.phoneError || undefined}
             aria-describedby={state.phoneError ? "phone-error" : undefined}

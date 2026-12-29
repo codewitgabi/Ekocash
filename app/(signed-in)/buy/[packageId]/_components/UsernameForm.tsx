@@ -16,10 +16,11 @@ type UsernameFormProps = {
   defaultUsername: string
   defaultPhone: string
   savedUsernames: string[]
+  phonePlaceholder: string
 }
 
 /** Username twice (no pasting into the second box), read-only email, optional phone. */
-export function UsernameForm({ packageId, email, defaultUsername, defaultPhone, savedUsernames }: UsernameFormProps) {
+export function UsernameForm({ packageId, email, defaultUsername, defaultPhone, savedUsernames, phonePlaceholder }: UsernameFormProps) {
   const [state, action, pending] = React.useActionState<DetailsState, FormData>(saveOrderDetails.bind(null, packageId), {
     errors: {},
   })
@@ -96,7 +97,7 @@ export function UsernameForm({ packageId, email, defaultUsername, defaultPhone, 
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="0803 123 4567"
+            placeholder={phonePlaceholder}
             defaultValue={defaultPhone}
             className="h-12 rounded-xl px-4 text-base md:text-base"
             {...invalid("phone")}

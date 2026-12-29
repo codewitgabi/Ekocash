@@ -3,9 +3,9 @@ import { notFound, redirect } from "next/navigation"
 import { requireBuyer } from "@/lib/auth/customer"
 import { savedUsernames } from "@/lib/auth/profiles"
 import { getDraft } from "@/lib/buy/draft"
-import { checkOrderLimits } from "@/lib/buy/limits"
+import { checkBuyLimits } from "@/lib/buy/limits"
 import { getPackage } from "@/lib/packages"
-import { formatLocalPhone } from "@/lib/phone"
+import { formatLocalPhone, phonePlaceholder } from "@/lib/phone"
 
 import { LimitNotice } from "./LimitNotice"
 import { PackageSummary } from "./PackageSummary"
@@ -20,13 +20,13 @@ export async function BuyPanel({ params }: { params: Promise<{ packageId: string
   const { email, profile, session } = await requireBuyer(`/buy/${pkg.id}`)
   if (!pkg.available) redirect(`/packages?unavailable=${pkg.id}`)
 
-  const [limit, draft] = await Promise.all([checkOrderLimits(session, pkg.id), getDraft()])
+  const [{ check: limit }, draft] = await Promise.all([checkBuyLimits(session, pkg, profile.country), getDraft()])
   const earlier = draft?.email === email ? draft : null
   const saved = savedUsernames(profile).map((u) => u.username)
 
   return (
     <div className="flex flex-col gap-8">
-      <PackageSummary pkg={pkg} />
+      <PackageSummary pkg={pkg} country={profile.country} />
       {limit.status !== "ok" && <LimitNotice check={limit} />}
       {limit.status !== "over" && (
         <UsernameForm
@@ -35,6 +35,7 @@ export async function BuyPanel({ params }: { params: Promise<{ packageId: string
           defaultUsername={earlier?.username ?? saved[0] ?? ""}
           defaultPhone={formatLocalPhone(earlier?.phone ?? profile.phone)}
           savedUsernames={saved}
+          phonePlaceholder={phonePlaceholder(profile.country)}
         />
       )}
     </div>

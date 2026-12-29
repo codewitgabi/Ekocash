@@ -4,14 +4,15 @@ import { refresh } from "next/cache"
 
 import { resolveDelivery, type ResolveInput, type ResolveResult } from "@/lib/admin/delivery"
 import { RESOLVE_NOTE_MAX, TX_REF_MAX } from "@/lib/admin/delivery-types"
-import { refundAmount, type AdminOrder } from "@/lib/admin/ops-types"
+import { refundText, type AdminOrder } from "@/lib/admin/ops-types"
 import { getAdminOrder } from "@/lib/admin/orders"
 import { requireStaff } from "@/lib/admin/session"
 import { normaliseOrderRef } from "@/lib/order-ref"
 
 /** What the row drawer shows: only the delivery side of the order. */
 export type DeliveryDetail = Pick<AdminOrder, "ref" | "status" | "username" | "units" | "delivery" | "deliveryProblem" | "actions"> & {
-  refundKobo: number
+  /** What a refund would send back, formatted in the order's currency. */
+  refundText: string
 }
 
 /** Admin only. The order's delivery history for the drawer, or null if it couldn't be loaded. */
@@ -27,7 +28,7 @@ export async function loadDeliveryDetail(ref: string): Promise<DeliveryDetail | 
       delivery: order.delivery,
       deliveryProblem: order.deliveryProblem,
       actions: order.actions,
-      refundKobo: refundAmount(order),
+      refundText: refundText(order),
     }
   } catch {
     // A missing order or a backend blip: the drawer says so and offers the full order page.

@@ -2,6 +2,7 @@ import { cva } from "class-variance-authority"
 
 import { Badge } from "@/components/ui/badge"
 import { Price } from "@/components/order/Price"
+import { formatMoney } from "@/lib/money"
 import { Units } from "@/components/order/Units"
 import type { GamePackage } from "@/lib/packages"
 import { cn } from "@/lib/utils"
@@ -47,7 +48,10 @@ export function PackageCard({ pkg, children, className }: { pkg: GamePackage; ch
       <div className="flex min-h-20 items-center justify-between gap-3 px-6 pt-4 pb-6">
         <div>
           <span className="block text-xs text-muted-foreground">You pay</span>
-          <Price kobo={pkg.priceKobo} className="text-xl" />
+          <Price amount={pkg.priceKobo} currency="NGN" className="text-xl" />
+          {pkg.pricePesewas !== null && (
+            <span className="block text-sm text-muted-foreground">or {formatMoney(pkg.pricePesewas, "GHS")}</span>
+          )}
         </div>
         {pkg.available ? children : <span className="text-sm font-medium text-muted-foreground">Back soon</span>}
       </div>

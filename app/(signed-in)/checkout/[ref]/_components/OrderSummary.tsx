@@ -19,13 +19,13 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
         <dd className="text-right data [overflow-wrap:anywhere]">{order.username}</dd>
         <dt className="text-muted-foreground">Price</dt>
         <dd className="text-right">
-          <Price kobo={order.priceKobo} />
+          <Price amount={order.priceKobo} currency={order.currency} />
         </dd>
         {order.feeKobo > 0 && (
           <>
             <dt className="text-muted-foreground">Payment fee</dt>
             <dd className="text-right">
-              <Price kobo={order.feeKobo} />
+              <Price amount={order.feeKobo} currency={order.currency} />
             </dd>
           </>
         )}
@@ -33,7 +33,7 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
       <Separator className="my-4 bg-foreground/10" />
       <div className="flex items-baseline justify-between">
         <span className="font-medium">Total</span>
-        <Price kobo={order.totalKobo} className="text-2xl" />
+        <Price amount={order.totalKobo} currency={order.currency} className="text-2xl" />
       </div>
     </section>
   )

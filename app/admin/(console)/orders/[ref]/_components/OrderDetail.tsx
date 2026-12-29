@@ -3,7 +3,7 @@ import { ChevronLeftIcon } from "lucide-react"
 
 import { AuditList } from "@/components/admin/AuditList"
 import { StatusChip } from "@/components/order/StatusChip"
-import { refundAmount } from "@/lib/admin/ops-types"
+import { refundText } from "@/lib/admin/ops-types"
 import { getAdminOrder } from "@/lib/admin/orders"
 import { startOfLagosDay } from "@/lib/admin/overview"
 import { requireStaff } from "@/lib/admin/session"
@@ -40,7 +40,7 @@ export async function OrderDetail({ params }: { params: Promise<{ ref: string }>
           <h1 className="text-xl data font-semibold tracking-tight">{order.ref}</h1>
           <StatusChip status={order.status} forStaff />
         </div>
-        <OrderActionsBar orderRef={order.ref} username={order.username} actions={actions} refundKobo={refundAmount(order)} />
+        <OrderActionsBar orderRef={order.ref} username={order.username} actions={actions} refundText={refundText(order)} />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">

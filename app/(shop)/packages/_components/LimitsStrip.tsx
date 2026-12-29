@@ -1,17 +1,24 @@
 import { AtSignIcon, CalendarClockIcon, CircleUserRoundIcon, ReceiptIcon, ShieldCheckIcon } from "lucide-react"
 
-import { formatKobo } from "@/lib/money"
-import type { PublicLimits } from "@/lib/settings"
+import { capText } from "@/lib/order-caps"
+import type { SiteSettings } from "@/lib/settings"
 
 /** Order caps (only the ones that are set) and the house rules. */
-export function LimitsStrip({ limits }: { limits: PublicLimits }) {
+export function LimitsStrip({ settings }: { settings: Pick<SiteSettings, "limits" | "ghsRate"> }) {
+  const perOrder = capText(settings, "perOrderMax")
+  const daily = capText(settings, "dailyMax")
   const rules = [
-    limits.perOrderMaxKobo !== null && { icon: ReceiptIcon, text: `Up to ${formatKobo(limits.perOrderMaxKobo)} per order` },
-    limits.dailyMaxKobo !== null && { icon: CalendarClockIcon, text: `Up to ${formatKobo(limits.dailyMaxKobo)} per day` },
+    perOrder && { icon: ReceiptIcon, text: `Up to ${perOrder.amount} per order${perOrder.scope}` },
+    daily && { icon: CalendarClockIcon, text: `Up to ${daily.amount} per day${daily.scope}` },
     { icon: CircleUserRoundIcon, text: "18+ only" },
     { icon: AtSignIcon, text: "Delivered to the username you enter, so check it carefully" },
-    { icon: ShieldCheckIcon, text: "Pay by card, USSD or bank transfer, verified by Flutterwave" },
-  ].filter((rule) => rule !== false)
+    {
+      icon: ShieldCheckIcon,
+      text: settings.ghsRate
+        ? "Pay in naira by card, USSD or bank transfer, or in cedis by mobile money or card, verified by Flutterwave"
+        : "Pay by card, USSD or bank transfer, verified by Flutterwave",
+    },
+  ].filter((rule) => !!rule)
 
   return (
     <section aria-labelledby="rules-title" className="rounded-3xl bg-secondary p-6 sm:p-8">

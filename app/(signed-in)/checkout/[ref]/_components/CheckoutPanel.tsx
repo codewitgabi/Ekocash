@@ -34,9 +34,9 @@ export async function CheckoutPanel({ params, searchParams }: { params: Promise<
       <PaymentChoice order={pub} brandName={brandName} failed={query.payment === "failed" || order.lastAttemptFailed} />
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        Payments are processed by Flutterwave. We never see your card details.
+        Payments are processed by Flutterwave. We never see your card or mobile money details.
       </p>
-      <CancelOrder orderRef={order.ref} />
+      <CancelOrder orderRef={order.ref} currency={pub.currency} />
     </div>
   )
 }

@@ -1,10 +1,12 @@
+import type { Currency } from "@/lib/money"
+
 /** Types for the subset of Flutterwave Inline (checkout.flutterwave.com/v3.js) used by checkout. */
 
 export type FlutterwaveInlineOptions = {
   public_key: string
   tx_ref: string
   amount: number
-  currency: "NGN"
+  currency: Currency
   payment_options: string
   redirect_url: string
   customer: { email: string }

@@ -47,7 +47,7 @@ export function DeliveryInfoPanel({ order }: { order: Order }) {
         !delivery?.resolution && <p className="text-sm text-muted-foreground">Not sent yet.</p>
       )}
 
-      {refund && <RefundInfo refund={refund} />}
+      {refund && <RefundInfo refund={refund} currency={order.currency} />}
       {dispute && <DisputeInfo dispute={dispute} evidence={evidence} />}
     </DetailPanel>
   )

@@ -7,7 +7,7 @@
 import { deliveryErrorLabel } from "@/lib/admin/delivery-types"
 import { reviewLabel } from "@/lib/admin/review-reasons"
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatMoney, formatUnits } from "@/lib/money"
 
 export type StaffAlertType =
   | "delivery.unconfirmed"
@@ -56,16 +56,6 @@ export type AlertText = {
 
 const orderHref = (ref: string) => `/admin/orders/${encodeURIComponent(ref)}`
 const plural = (n: number, one: string, many: string) => `${formatUnits(n)} ${n === 1 ? one : many}`
-
-/** Minor units in any currency: (1465000, "NGN") → "₦14,650"; (1000, "USD") → "US$10.00" */
-function paymentAmount(minor: number, currency: string): string {
-  if (currency === "NGN") return formatKobo(minor)
-  try {
-    return new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(minor / 100)
-  } catch {
-    return `${currency} ${(minor / 100).toFixed(2)}`
-  }
-}
 
 /** "2026-12-13" → "13 Dec" */
 function shortDay(day: string): string {
@@ -128,7 +118,7 @@ export function describeAlert(alert: StaffAlert): AlertText | null {
     case "payment.needs_check": {
       if (!order) break
       const p = alert.payment
-      const amount = p ? paymentAmount(p.amountKobo, p.currency) : null
+      const amount = p ? formatMoney(p.amountKobo, p.currency) : null
       const what =
         alert.reason === "second_payment"
           ? `second payment${amount ? ` of ${amount}` : ""}`

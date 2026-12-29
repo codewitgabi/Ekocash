@@ -7,7 +7,7 @@ import { normalisePhone } from "@/lib/phone"
 /**
  * Blocked and watched customers. "block" stops new orders; "watch" holds
  * them for review. The backend
- * normalises values (phones as +234…) and checks them at order time.
+ * normalises values (phones as +234… or +233…) and checks them at order time.
  */
 
 export const BLOCK_FIELDS = [
@@ -23,7 +23,7 @@ export type BlockKind = "block" | "watch"
 export type BlockEntry = {
   id: string
   field: BlockField
-  /** As the backend stored it; phones as +234…. */
+  /** As the backend stored it; phones as +234… or +233…. */
   value: string
   kind: BlockKind
   reason: string
@@ -37,7 +37,7 @@ export function blockValueError(field: BlockField, value: string): string | null
   if (!v) return "Enter the value to match."
   if (v.length > 200) return "That's too long to be a real value."
   if (field === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Enter a full email address, like name@example.com."
-  if (field === "phone" && !normalisePhone(v)) return "Enter a Nigerian mobile number, like 0803 123 4567."
+  if (field === "phone" && !normalisePhone(v)) return "Enter a Nigerian or Ghanaian mobile number, like 0803 123 4567 or 024 123 4567."
   return null
 }
 

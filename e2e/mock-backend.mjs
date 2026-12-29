@@ -7,7 +7,8 @@
 //
 // Test hooks, which the production API doesn't serve: GET /hooks/login-code?email=,
 // POST /hooks/staff?role=, POST /hooks/pay?ref= (Flutterwave confirms a payment),
-// POST /hooks/paid-order?flag=&outcome= (a paid order from a new customer, delivered automatically or held),
+// POST /hooks/paid-order?flag=&outcome= (a paid order from a new customer, delivered automatically or held;
+//   flag=wrong_currency: a US$45.00 payment for a naira order, recorded but leaving it unpaid),
 // POST /hooks/game-session?needsHuman= (true: the game asks for a CAPTCHA, which also pauses delivery),
 // POST /hooks/delivery-stalled?reason=&refunded= (worker_silent or orders_refunded: alerts admins).
 //
@@ -36,6 +37,22 @@ const PACKAGES = [
   { id: "starter", name: "Starter", units: 10000, priceKobo: 250000, tag: null, available: true },
   { id: "mega", name: "Mega", units: 100000, priceKobo: 2150000, tag: null, available: true },
 ]
+// Cedi prices follow the naira price at settings.ghsRate, rounded up to 50 pesewas, as the backend does.
+const cediPrice = (kobo) => (settings.ghsRate ? Math.ceil(kobo / Number(settings.ghsRate) / 50) * 50 : null)
+const packageOut = (x) => ({ ...x, pricePesewas: cediPrice(x.priceKobo) })
+/** The per-order cap a price breaks in its currency, or null; each currency has its own caps. */
+function perOrderOver(price, currency) {
+  const max = currency === "GHS" ? settings.limits.perOrderMaxPesewas : settings.limits.perOrderMaxKobo
+  return max !== null && price > max ? { cap: "per_order", maxKobo: max, currency } : null
+}
+/** "0803 123 4567" → "+2348031234567", "024 123 4567" → "+233241234567"; undefined if it isn't a mobile number. */
+function mockPhone(value) {
+  const v = String(value).replace(/[\s()-]/g, "")
+  const ng = v.match(/^(?:\+?234|0)([789]\d{9})$/)
+  if (ng) return `+234${ng[1]}`
+  const gh = v.match(/^(?:\+?233|0)([25]\d{8})$/)
+  return gh ? `+233${gh[1]}` : undefined
+}
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const newRef = () => "EK-" + Array.from({ length: 6 }, () => REF_ALPHABET[randomInt(REF_ALPHABET.length)]).join("")
 const idempotency = new Map() // key → { body, ref }
@@ -48,7 +65,18 @@ const settings = {
   supportReplyTime: null,
   notice: null,
   deliveryTimeText: "usually within 2 minutes of payment",
-  limits: { firstOrderMaxKobo: null, perOrderMaxKobo: null, dailyMaxKobo: null, reviewOverKobo: null, velocity: null },
+  ghsRate: "110",
+  limits: {
+    firstOrderMaxKobo: null,
+    perOrderMaxKobo: null,
+    dailyMaxKobo: null,
+    reviewOverKobo: null,
+    firstOrderMaxPesewas: null,
+    perOrderMaxPesewas: null,
+    dailyMaxPesewas: null,
+    reviewOverPesewas: null,
+    velocity: null,
+  },
   delivery: {
     timeoutSeconds: 240,
     maxRetries: 3,
@@ -74,6 +102,9 @@ const publicSettings = () => ({
     firstOrderMaxKobo: settings.limits.firstOrderMaxKobo,
     perOrderMaxKobo: settings.limits.perOrderMaxKobo,
     dailyMaxKobo: settings.limits.dailyMaxKobo,
+    firstOrderMaxPesewas: settings.limits.firstOrderMaxPesewas,
+    perOrderMaxPesewas: settings.limits.perOrderMaxPesewas,
+    dailyMaxPesewas: settings.limits.dailyMaxPesewas,
   },
 })
 const SCREENSHOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
@@ -245,7 +276,7 @@ function reconRun(at, extra = {}) {
     finishedAt: iso(at + 40_000),
     status: "completed",
     error: null,
-    flutterwave: { count: 52, totalKobo: 73150000 },
+    flutterwave: { count: 52, totalKobo: 73150000, totalPesewas: 55000 },
     matched: 49,
     missingHere: 1,
     amountMismatch: 1,
@@ -279,7 +310,7 @@ const recon = {
   runs: [
     reconRun(Date.now() - 2 * 60 * MIN, {
       scope: "stuck",
-      flutterwave: { count: 0, totalKobo: 0 },
+      flutterwave: { count: 0, totalKobo: 0, totalPesewas: 0 },
       matched: 0,
       amountMismatch: 0,
       missingAtFlutterwave: 0,
@@ -295,6 +326,7 @@ const recon = {
       flutterwaveStatus: null,
       flutterwaveId: null,
       flutterwaveKobo: null,
+      currency: null,
       orderStatus: "FLAGGED_FOR_REVIEW",
       action: "held",
       channel: null,
@@ -381,6 +413,7 @@ const ORDER_FIELDS = [
   "priceKobo",
   "feeKobo",
   "totalKobo",
+  "currency",
   "username",
   "status",
   "createdAt",
@@ -430,6 +463,8 @@ async function route(req, res, url) {
       priceKobo: pkg.priceKobo,
       feeKobo: 0,
       totalKobo: pkg.priceKobo,
+      currency: "NGN",
+      exchangeRate: null,
       username: `${outcome ?? "player"}${randomInt(1000)}`,
       status: flag ? "FLAGGED_FOR_REVIEW" : "QUEUED",
       createdAt: iso(now),
@@ -450,6 +485,12 @@ async function route(req, res, url) {
       paidAt: iso(now),
       ...MOCK_ORDER_DEFAULTS(),
     }
+    if (flag === "wrong_currency") {
+      Object.assign(o, { status: "AWAITING_PAYMENT", events: o.events.slice(0, 1), paidKobo: null, reviewReason: null })
+      o.wrongPayment = { amountKobo: 4500, currency: "USD" }
+      orders.set(o.ref, o)
+      return send(res, 200, { paid: [o.ref] })
+    }
     orders.set(o.ref, o)
     if (flag) alert("order.flagged", o)
     else startDelivery(o)
@@ -461,7 +502,7 @@ async function route(req, res, url) {
     const now = Date.now()
     Object.assign(o, {
       paidKobo: o.totalKobo,
-      paymentMethod: "card",
+      paymentMethod: o.currency === "GHS" ? "mobile_money" : "card",
       status: "QUEUED",
       lastAttemptFailed: false,
       transfer: null,
@@ -603,15 +644,13 @@ async function route(req, res, url) {
       const fields = {}
       if (body.confirmedAdult !== true) fields.confirmedAdult = "required"
       if (body.acceptedTerms !== true) fields.acceptedTerms = "required"
-      const phone = body.phone
-        ? String(body.phone)
-            .replace(/[\s()-]/g, "")
-            .replace(/^0/, "+234")
-        : null
-      if (phone && !/^\+234[789]\d{9}$/.test(phone)) fields.phone = "invalid"
+      const phone = body.phone ? mockPhone(body.phone) : null
+      if (phone === undefined) fields.phone = "invalid"
+      const country = body.country ?? "NG"
+      if (!["NG", "GH"].includes(country)) fields.country = "invalid"
       if (Object.keys(fields).length) return fail(res, 422, "validation_failed", { fields })
       const now = iso(Date.now())
-      c.profile = { confirmedAdultAt: now, acceptedTermsAt: now, phone, marketingOptIn: false, deletionRequestedAt: null }
+      c.profile = { confirmedAdultAt: now, acceptedTermsAt: now, phone, country, marketingOptIn: false, deletionRequestedAt: null }
       const first = String(body.firstUsername ?? "")
         .trim()
         .replace(/^@+/, "")
@@ -619,12 +658,13 @@ async function route(req, res, url) {
       return ok(res, 201, { profile: profileOut(c.profile) })
     }
     if (api === "/me" && m === "PATCH") {
-      if ("phone" in body)
-        c.profile.phone = body.phone
-          ? String(body.phone)
-              .replace(/[\s()-]/g, "")
-              .replace(/^0/, "+234")
-          : null
+      const phone = body.phone ? mockPhone(body.phone) : null
+      if ("phone" in body && phone === undefined) return fail(res, 422, "validation_failed", { fields: { phone: "invalid" } })
+      if ("country" in body && !["NG", "GH"].includes(body.country)) {
+        return fail(res, 422, "validation_failed", { fields: { country: "invalid" } })
+      }
+      if ("phone" in body) c.profile.phone = phone
+      if ("country" in body) c.profile.country = body.country
       if ("marketingOptIn" in body) c.profile.marketingOptIn = Boolean(body.marketingOptIn)
       return ok(res, 200, { email: s.email, profile: profileOut(c.profile) })
     }
@@ -696,7 +736,11 @@ async function route(req, res, url) {
     }
     if (api.startsWith("/me/order-limits") && m === "GET") {
       if (!PACKAGES.some((x) => x.id === url.searchParams.get("packageId"))) return fail(res, 404, "not_found")
-      return ok(res, 200, { status: "ok" })
+      const currency = url.searchParams.get("currency") ?? "NGN"
+      if (!["NGN", "GHS"].includes(currency)) return fail(res, 422, "validation_failed", { fields: { currency: "invalid" } })
+      const pkg = PACKAGES.find((x) => x.id === url.searchParams.get("packageId"))
+      const over = perOrderOver(currency === "GHS" ? cediPrice(pkg.priceKobo) : pkg.priceKobo, currency)
+      return ok(res, 200, over ? { status: "over", ...over } : { status: "ok", currency })
     }
   }
 
@@ -713,7 +757,7 @@ async function route(req, res, url) {
   }
 
   // Packages and orders
-  if (api === "/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.filter((x) => x.active !== false) })
+  if (api === "/packages" && m === "GET") return ok(res, 200, { packages: PACKAGES.filter((x) => x.active !== false).map(packageOut) })
   if (api === "/orders/track-link" && m === "POST") return send(res, 202)
   if (api === "/orders" && m === "POST") {
     const s = customerFrom(req)
@@ -731,6 +775,12 @@ async function route(req, res, url) {
     if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return fail(res, 422, "validation_failed", { fields: { username: "invalid" } })
     const pkg = PACKAGES.find((x) => x.id === body.packageId && x.available)
     if (!pkg) return fail(res, 409, "package_unavailable")
+    const currency = body.currency ?? (customers.get(s.email).profile.country === "GH" ? "GHS" : "NGN")
+    if (!["NGN", "GHS"].includes(currency)) return fail(res, 422, "validation_failed", { fields: { currency: "invalid" } })
+    if (currency === "GHS" && !settings.ghsRate) return fail(res, 409, "currency_unavailable")
+    const price = currency === "GHS" ? cediPrice(pkg.priceKobo) : pkg.priceKobo
+    const over = perOrderOver(price, currency)
+    if (over) return fail(res, 409, "limit_exceeded", over)
     const now = Date.now()
     const o = {
       ref: newRef(),
@@ -738,9 +788,11 @@ async function route(req, res, url) {
       packageId: pkg.id,
       packageName: pkg.name,
       units: pkg.units,
-      priceKobo: pkg.priceKobo,
+      priceKobo: price,
       feeKobo: 0,
-      totalKobo: pkg.priceKobo,
+      totalKobo: price,
+      currency,
+      exchangeRate: currency === "GHS" ? settings.ghsRate : null,
       username,
       status: "AWAITING_PAYMENT",
       createdAt: iso(now),
@@ -781,9 +833,17 @@ async function route(req, res, url) {
     if (om[2] === "/payment-attempts" && m === "POST") {
       o.attempts += 1
       o.lastAttemptFailed = false
-      return ok(res, 201, { txRef: `${o.ref}-${o.attempts}`, amountKobo: o.totalKobo, currency: "NGN", customerEmail: o.email })
+      const cedis = o.currency === "GHS"
+      return ok(res, 201, {
+        txRef: `${o.ref}-${o.attempts}`,
+        amountKobo: o.totalKobo,
+        currency: o.currency,
+        paymentOptions: cedis ? "mobilemoneyghana, card" : "card, ussd",
+        customerEmail: o.email,
+      })
     }
     if (om[2] === "/bank-transfer" && m === "POST") {
+      if (o.currency === "GHS") return fail(res, 409, "method_unavailable")
       o.transfer ??= {
         accountNumber: String(randomInt(1e9, 9999999999)),
         bankName: "WEMA BANK",
@@ -943,10 +1003,22 @@ async function route(req, res, url) {
     const opsOrder = (ref) => orders.get(decodeURIComponent(ref).toUpperCase())
     const adminOut = (o) => ({
       ...orderOut(o),
+      exchangeRate: o.exchangeRate,
       email: o.email,
       phone: null,
       customer: { paidOrders: 1, totalOrders: 1, firstOrder: true },
-      payment: o.paidKobo ? { gatewayRef: "52056237", channel: "card", amountKobo: o.paidKobo, verifiedAt: o.paidAt, rawEvent: {} } : null,
+      // A payment in the wrong currency is recorded as it came in, and leaves the order unpaid.
+      payment:
+        o.paidKobo || o.wrongPayment
+          ? {
+              gatewayRef: "52056237",
+              channel: o.paymentMethod ?? "card",
+              amountKobo: o.wrongPayment?.amountKobo ?? o.paidKobo,
+              currency: o.wrongPayment?.currency ?? o.currency,
+              verifiedAt: o.paidAt,
+              rawEvent: {},
+            }
+          : null,
       delivery:
         o.sends.length || o.resolution
           ? { floatAccount: "Main", txRef: o.txRef, deliveredAt: o.deliveredAt, attempts: o.sends, resolution: o.resolution }
@@ -965,7 +1037,8 @@ async function route(req, res, url) {
       },
     })
     if (api.startsWith("/admin/orders") && m === "GET" && (api === "/admin/orders" || api === "/admin/orders/")) {
-      const list = [...orders.values()].reverse()
+      const currency = url.searchParams.get("currency")
+      const list = [...orders.values()].filter((o) => !currency || currency === "all" || o.currency === currency).reverse()
       return ok(res, 200, {
         orders: list.map((o) => ({
           ref: o.ref,
@@ -975,6 +1048,7 @@ async function route(req, res, url) {
           packageName: o.packageName,
           units: o.units,
           totalKobo: o.totalKobo,
+          currency: o.currency,
           status: o.status,
           paymentMethod: o.paymentMethod,
           attempts: o.sends.length,
@@ -1174,8 +1248,15 @@ async function route(req, res, url) {
     if (api === "/admin/settings" && m === "GET") return ok(res, 200, settings)
     let sm
     if ((sm = api.match(/^\/admin\/settings\/(limits|delivery|content)$/)) && m === "PUT") {
-      if (sm[1] === "limits") settings.limits = body
-      else if (sm[1] === "delivery") {
+      if (sm[1] === "limits") {
+        const { ghsRate, ...limits } = body
+        const rate = ghsRate === null || ghsRate === undefined ? null : String(ghsRate)
+        if (rate !== null && !(/^\d+(\.\d{1,4})?$/.test(rate) && Number(rate) >= 1 && Number(rate) <= 100_000)) {
+          return fail(res, 422, "validation_failed", { fields: { ghsRate: "invalid" } })
+        }
+        settings.ghsRate = rate
+        settings.limits = { ...settings.limits, ...limits }
+      } else if (sm[1] === "delivery") {
         if (!body.retryScheduleSeconds?.length) return fail(res, 422, "validation_failed", { fields: { retryScheduleSeconds: "required" } })
         settings.delivery = { ...body, maxRetries: settings.delivery.maxRetries }
         settings.deliveryTimeText = body.deliveryTimeText
@@ -1272,7 +1353,12 @@ async function route(req, res, url) {
       }
       if (api === "/admin/reconciliation/runs" && m === "POST") {
         recon.runs.unshift(
-          reconRun(Date.now(), { trigger: "staff", staffName: me.name, matched: 3, flutterwave: { count: 3, totalKobo: 4500000 } })
+          reconRun(Date.now(), {
+            trigger: "staff",
+            staffName: me.name,
+            matched: 3,
+            flutterwave: { count: 3, totalKobo: 4500000, totalPesewas: 0 },
+          })
         )
         return ok(res, 202, recon.runs[0])
       }
@@ -1292,7 +1378,8 @@ async function route(req, res, url) {
       return ok(res, 200, {
         today: {
           paidOrders: all.filter((o) => o.paidKobo).length,
-          revenueKobo: all.reduce((n, o) => n + (o.paidKobo ?? 0), 0),
+          revenueKobo: all.filter((o) => o.currency === "NGN").reduce((n, o) => n + (o.paidKobo ?? 0), 0),
+          revenuePesewas: all.filter((o) => o.currency === "GHS").reduce((n, o) => n + (o.paidKobo ?? 0), 0),
           deliveredAuto: all.filter((o) => o.status === "DELIVERED" && !o.resolution).length,
           successRate: null,
           medianDeliveryMinutes: null,

@@ -1,3 +1,4 @@
+import type { Currency } from "@/lib/money"
 import type { OrderStatus } from "@/lib/order-status"
 
 /**
@@ -5,7 +6,14 @@ import type { OrderStatus } from "@/lib/order-status"
  * Built only by toPublicOrder() on the server.
  */
 
-export type PaymentMethod = "card" | "ussd" | "bank_transfer"
+export type PaymentMethod = "card" | "ussd" | "bank_transfer" | "mobile_money"
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  card: "Card",
+  ussd: "USSD",
+  bank_transfer: "Bank transfer",
+  mobile_money: "Mobile money",
+}
 
 /** Why an order is held for a quick check. */
 export type ReviewReason = "underpaid" | "overpaid" | "late_payment" | "first_large" | "velocity" | "blocklist" | "payment_not_found"
@@ -31,6 +39,7 @@ export function toDeliveryProblem(value: { reason?: unknown } | null | undefined
   }
 }
 
+/** Bank transfer is for naira orders only, so the amount is always in kobo. */
 export type TransferAccount = {
   accountNumber: string
   bankName: string
@@ -44,6 +53,8 @@ export type PublicOrder = {
   packageId: string
   packageName: string
   units: number
+  /** Fixed when the order is placed. Every amount below is in its minor units (kobo or pesewas). */
+  currency: Currency
   priceKobo: number
   feeKobo: number
   totalKobo: number

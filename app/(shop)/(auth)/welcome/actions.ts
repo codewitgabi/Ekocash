@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { safeNextPath } from "@/lib/auth/next-path"
 import { completeProfile } from "@/lib/auth/profiles"
 import { getSession } from "@/lib/auth/session"
+import { toCountry } from "@/lib/money"
 import { normalisePhone, PHONE_ERROR } from "@/lib/phone"
 import { normaliseUsername, usernameError } from "@/lib/username"
 
@@ -37,7 +38,11 @@ export async function completeWelcome(_prev: WelcomeState, formData: FormData): 
   if (badUsername) errors.username = badUsername
   if (Object.keys(errors).length) return { errors }
 
-  const result = await completeProfile(session, { phone: phone ?? null, firstUsername: username || null })
+  const result = await completeProfile(session, {
+    phone: phone ?? null,
+    firstUsername: username || null,
+    country: toCountry(formData.get("country")),
+  })
   if (!result.ok && result.reason === "invalid") {
     // The backend validates again; map its field errors onto the form's own messages.
     const f = result.fields

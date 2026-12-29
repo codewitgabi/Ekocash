@@ -2,6 +2,7 @@ import "server-only"
 
 import { backend, isOutage, toMs, type BackendError } from "@/lib/backend"
 import type { Session } from "@/lib/auth/session"
+import { toCountry, type Country } from "@/lib/money"
 
 /**
  * Customer profiles and saved usernames, owned by the backend.
@@ -16,6 +17,8 @@ export type Profile = {
   confirmedAdultAt: number
   acceptedTermsAt: number
   phone: string | null
+  /** Picks the currency checkout starts on (NG: naira, GH: cedis). */
+  country: Country
   marketingOptIn: boolean
   deletionRequestedAt: number | null
   /** Default first, then oldest first. */
@@ -27,6 +30,7 @@ type BackendProfile = {
   confirmedAdultAt: string
   acceptedTermsAt: string
   phone: string | null
+  country?: string
   marketingOptIn: boolean
   deletionRequestedAt: string | null
 }
@@ -54,6 +58,7 @@ export async function getProfile(session: Session): Promise<Profile | null> {
     confirmedAdultAt: toMs(p.confirmedAdultAt)!,
     acceptedTermsAt: toMs(p.acceptedTermsAt)!,
     phone: p.phone,
+    country: toCountry(p.country),
     marketingOptIn: p.marketingOptIn,
     deletionRequestedAt: toMs(p.deletionRequestedAt),
     usernames: usernames.map(({ id, username, label }) => ({ id, username, label })),
@@ -61,7 +66,7 @@ export async function getProfile(session: Session): Promise<Profile | null> {
   }
 }
 
-export type ProfileFieldErrors = Partial<Record<"confirmedAdult" | "acceptedTerms" | "phone" | "firstUsername", string>>
+export type ProfileFieldErrors = Partial<Record<"confirmedAdult" | "acceptedTerms" | "phone" | "firstUsername" | "country", string>>
 
 export type CompleteResult =
   { ok: true } | { ok: false; reason: "already_complete" } | { ok: false; reason: "invalid"; fields: ProfileFieldErrors }
@@ -69,12 +74,12 @@ export type CompleteResult =
 /** Finishes first login. The backend saves the first username as the default saved username. */
 export async function completeProfile(
   session: Session,
-  input: { phone: string | null; firstUsername: string | null }
+  input: { phone: string | null; firstUsername: string | null; country: Country }
 ): Promise<CompleteResult> {
   const res = await backend<{ profile: BackendProfile }>("/me/profile", {
     method: "POST",
     token: session.token,
-    body: { confirmedAdult: true, acceptedTerms: true, phone: input.phone, firstUsername: input.firstUsername },
+    body: { confirmedAdult: true, acceptedTerms: true, ...input },
   })
   if (res.ok) return { ok: true }
   if (res.error === "already_complete") return { ok: false, reason: "already_complete" }
@@ -82,14 +87,15 @@ export async function completeProfile(
   return unavailable(res)
 }
 
-/** Phone and the marketing email choice. `phone: null` clears it. */
+/** Phone, country and the marketing email choice. `phone: null` clears it. */
 export async function updateContact(
   session: Session,
-  change: { phone: string | null; marketingOptIn: boolean }
-): Promise<"ok" | "invalid_phone"> {
+  change: { phone: string | null; country: Country; marketingOptIn: boolean }
+): Promise<"ok" | "invalid_phone" | "invalid_country"> {
   const res = await backend<Me>("/me", { method: "PATCH", token: session.token, body: change })
   if (res.ok) return "ok"
-  if (res.error === "validation_failed") return "invalid_phone"
+  if (res.error === "validation_failed")
+    return (res.fields as Record<string, unknown> | undefined)?.country ? "invalid_country" : "invalid_phone"
   return unavailable(res)
 }
 

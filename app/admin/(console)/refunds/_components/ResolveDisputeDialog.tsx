@@ -20,20 +20,19 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { formatKobo } from "@/lib/money"
 
 import { resolveDisputeAction } from "../actions"
 
 type Result = "delivered" | "refunded" | "chargeback_lost"
 
 /** Closes the dispute: kept as delivered, refunded, or chargeback lost. */
-export function ResolveDisputeDialog({ orderRef, delivered, refundKobo }: { orderRef: string; delivered: boolean; refundKobo: number }) {
+export function ResolveDisputeDialog({ orderRef, delivered, refundText }: { orderRef: string; delivered: boolean; refundText: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button size="sm" />}>Close dispute</DialogTrigger>
       <DialogContent>
-        <ResolveForm orderRef={orderRef} delivered={delivered} refundKobo={refundKobo} onDone={() => setOpen(false)} />
+        <ResolveForm orderRef={orderRef} delivered={delivered} refundText={refundText} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )
@@ -42,12 +41,12 @@ export function ResolveDisputeDialog({ orderRef, delivered, refundKobo }: { orde
 function ResolveForm({
   orderRef,
   delivered,
-  refundKobo,
+  refundText,
   onDone,
 }: {
   orderRef: string
   delivered: boolean
-  refundKobo: number
+  refundText: string
   onDone: () => void
 }) {
   const [result, setResult] = useState<Result>(delivered ? "delivered" : "refunded")
@@ -74,7 +73,7 @@ function ResolveForm({
     },
     {
       value: "refunded",
-      title: `Refund ${formatKobo(refundKobo)}`,
+      title: `Refund ${refundText}`,
       text: "Sent back to the card or account that paid, through Flutterwave. Can't be undone.",
     },
     {
@@ -83,8 +82,7 @@ function ResolveForm({
       text: "The bank already took the money back. Records it as refunded; nothing more is sent.",
     },
   ]
-  const confirm =
-    result === "delivered" ? "Keep as delivered" : result === "refunded" ? `Refund ${formatKobo(refundKobo)}` : "Record chargeback"
+  const confirm = result === "delivered" ? "Keep as delivered" : result === "refunded" ? `Refund ${refundText}` : "Record chargeback"
 
   return (
     <form

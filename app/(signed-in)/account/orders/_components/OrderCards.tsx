@@ -29,7 +29,7 @@ export function OrderCards({ orders, className }: { orders: PublicOrder[]; class
                 </span>
                 <span>{formatDate(order.createdAt)}</span>
               </span>
-              <Price kobo={order.paidKobo ?? order.totalKobo} className="shrink-0 text-base" />
+              <Price amount={order.paidKobo ?? order.totalKobo} currency={order.currency} className="shrink-0 text-base" />
             </span>
           </Link>
         </li>

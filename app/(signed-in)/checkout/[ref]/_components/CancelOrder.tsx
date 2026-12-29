@@ -13,11 +13,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import type { Currency } from "@/lib/money"
 
 import { cancelOrder } from "../actions"
 
 /** "Cancel order" link, with a confirm step. */
-export function CancelOrder({ orderRef }: { orderRef: string }) {
+export function CancelOrder({ orderRef, currency }: { orderRef: string; currency: Currency }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -30,8 +31,10 @@ export function CancelOrder({ orderRef }: { orderRef: string }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
           <AlertDialogDescription>
-            You haven&apos;t paid yet, so nothing is charged. If you&apos;ve already sent a bank transfer, don&apos;t cancel: wait for it to
-            confirm instead.
+            You haven&apos;t paid yet, so nothing is charged.{" "}
+            {currency === "NGN"
+              ? "If you've already sent a bank transfer, don't cancel: wait for it to confirm instead."
+              : "If you've just approved a mobile money payment, don't cancel: wait for it to confirm instead."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (

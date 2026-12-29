@@ -14,6 +14,12 @@ export function nairaValue(kobo: number | null): string {
   return naira.toLocaleString("en-NG", { minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 })
 }
 
+/** 55000 → "550.00"; null → "". For GH₵ inputs: cedi amounts always show pesewas. */
+export function cediValue(pesewas: number | null): string {
+  if (pesewas === null) return ""
+  return (pesewas / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 /**
  * A settings form that toasts on save. Submitted by hand rather than with
  * `action`, so React doesn't reset the fields after an error.

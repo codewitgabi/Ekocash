@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getRefunds } from "@/lib/admin/refunds"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo } from "@/lib/money"
+import { formatMoney } from "@/lib/money"
 import { requestTime } from "@/lib/server-time"
 
 import { DisputeCard } from "./DisputeCard"
@@ -84,7 +84,7 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
                         <OrderLink refCode={o.ref} />
                       </TableCell>
                       <TableCell className="max-w-56 truncate">{o.email}</TableCell>
-                      <TableCell className="text-right data">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
+                      <TableCell className="text-right data">{formatMoney(o.refund?.amountKobo ?? 0, o.currency)}</TableCell>
                       <TableCell className="max-w-80 min-w-48 whitespace-normal text-muted-foreground">
                         {o.refund?.reason}
                         {o.refund?.error && (
@@ -100,7 +100,7 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <RecordRefundDialog orderRef={o.ref} amountKobo={o.refund?.amountKobo ?? 0} />
+                        <RecordRefundDialog orderRef={o.ref} amount={formatMoney(o.refund?.amountKobo ?? 0, o.currency)} />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -130,7 +130,7 @@ export async function RefundsLoader({ searchParams }: { searchParams: SearchPara
                         <OrderLink refCode={o.ref} />
                       </TableCell>
                       <TableCell className="max-w-56 truncate">{o.email}</TableCell>
-                      <TableCell className="text-right data">{formatKobo(o.refund?.amountKobo ?? 0)}</TableCell>
+                      <TableCell className="text-right data">{formatMoney(o.refund?.amountKobo ?? 0, o.currency)}</TableCell>
                       <TableCell className="max-w-80 min-w-48 whitespace-normal text-muted-foreground">{o.refund?.reason}</TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
                         {o.refund?.completedAt ? formatDateTime(o.refund.completedAt) : "—"}

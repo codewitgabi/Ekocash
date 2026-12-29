@@ -22,7 +22,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ""
 const fieldLabel = (field: BlockEntry["field"]) => BLOCK_FIELDS.find((f) => f.value === field)?.label ?? field
-/** "0803 123 4567" → "+2348031234567", so a search finds stored phones; null if it isn't a phone. */
+/** "0803 123 4567" → "+2348031234567" (or a Ghanaian 024… → +233…), so a search finds stored phones; null if it isn't a phone. */
 const toStoredPhone = (q: string) => normalisePhone(q) ?? null
 const shown = (entry: BlockEntry) => (entry.field === "phone" ? formatLocalPhone(entry.value) : entry.value)
 
@@ -34,7 +34,7 @@ export async function BlocklistLoader({ searchParams }: { searchParams: SearchPa
   const field = BLOCK_FIELDS.some((f) => f.value === one(params.field)) ? one(params.field) : ""
   const kind = ["block", "watch"].includes(one(params.kind)) ? one(params.kind) : ""
 
-  // The backend filters; a local phone number (0803…) is searched as typed and as +234….
+  // The backend filters; a local phone number (0803… or 024…) is searched as typed and in its +234…/+233… form.
   const { entries, counts } = await getBlocklist({ q: toStoredPhone(q) ?? q, field, kind })
   const filtered = Boolean(q || field || kind)
   const blocked = counts.block

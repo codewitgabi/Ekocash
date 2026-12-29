@@ -8,10 +8,10 @@ import { RefundButton } from "../../../_components/RefundButton"
 import { RetryDeliveryButton } from "../../../_components/RetryDeliveryButton"
 import { approve, dispute } from "../../../order-actions"
 
-type Props = { orderRef: string; username: string; actions: OrderActions; refundKobo: number }
+type Props = { orderRef: string; username: string; actions: OrderActions; refundText: string }
 
 /** Approve, Retry delivery, Mark disputed and Refund, when the order's status allows them. */
-export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Props) {
+export function OrderActionsBar({ orderRef, username, actions, refundText }: Props) {
   if (!actions.approve && !actions.refund && !actions.dispute && !actions.retryDelivery) return null
 
   return (
@@ -43,7 +43,7 @@ export function OrderActionsBar({ orderRef, username, actions, refundKobo }: Pro
           action={dispute.bind(null, orderRef)}
         />
       )}
-      {actions.refund && <RefundButton orderRef={orderRef} refundKobo={refundKobo} />}
+      {actions.refund && <RefundButton orderRef={orderRef} amount={refundText} />}
     </div>
   )
 }

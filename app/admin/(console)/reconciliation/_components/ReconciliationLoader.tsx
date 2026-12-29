@@ -19,10 +19,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { getReconciliation, MAX_RECON_PAGE, type ReconRun, type ReconTab } from "@/lib/admin/reconciliation"
+import { getReconciliation, MAX_RECON_PAGE, runTotals, type ReconRun, type ReconTab } from "@/lib/admin/reconciliation"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDateTime } from "@/lib/dates"
-import { formatKobo, formatUnits } from "@/lib/money"
+import { formatUnits } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import { startCheckAction } from "../actions"
@@ -142,12 +142,7 @@ function LastRun({ run }: { run: ReconRun }) {
       )}
       {run.status === "completed" && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-          <KpiTile
-            label="Flutterwave payments"
-            value={formatUnits(run.flutterwave.count)}
-            hint={formatKobo(run.flutterwave.totalKobo)}
-            icon={BanknoteIcon}
-          />
+          <KpiTile label="Flutterwave payments" value={formatUnits(run.flutterwave.count)} hint={runTotals(run)} icon={BanknoteIcon} />
           <KpiTile label="Matched" value={formatUnits(run.matched)} icon={CircleCheckIcon} />
           <KpiTile
             label="Missing here"
@@ -222,7 +217,7 @@ function RunHistory({ runs }: { runs: ReconRun[] }) {
                   <>
                     <TableCell className="text-right data">
                       {formatUnits(run.flutterwave.count)}
-                      <span className="block text-xs text-muted-foreground">{formatKobo(run.flutterwave.totalKobo)}</span>
+                      <span className="block text-xs text-muted-foreground">{runTotals(run)}</span>
                     </TableCell>
                     <TableCell className="text-right data">{formatUnits(run.matched)}</TableCell>
                     <TableCell className={cn("text-right data", problems(run) > 0 && "font-semibold text-warning")}>

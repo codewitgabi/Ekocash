@@ -11,7 +11,7 @@ import { getOverview, startOfLagosDay } from "@/lib/admin/overview"
 import { getAdminSettings } from "@/lib/admin/settings"
 import { requireStaff } from "@/lib/admin/session"
 import { formatDate } from "@/lib/dates"
-import { formatKobo } from "@/lib/money"
+import { formatKobo, formatMoney } from "@/lib/money"
 import { requestTime } from "@/lib/server-time"
 
 import { formatRate } from "./delivery-format"
@@ -35,7 +35,12 @@ export async function Overview() {
 
       <section aria-label="Today's numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <KpiTile label="Orders today" value={today.paidOrders} hint="Paid" icon={ReceiptTextIcon} />
-        <KpiTile label="Revenue today" value={formatKobo(today.revenueKobo)} icon={BanknoteIcon} />
+        <KpiTile
+          label="Revenue today"
+          value={formatKobo(today.revenueKobo)}
+          hint={today.revenuePesewas > 0 ? `Plus ${formatMoney(today.revenuePesewas, "GHS")} in cedis` : undefined}
+          icon={BanknoteIcon}
+        />
         <KpiTile
           label="Delivered automatically"
           value={today.deliveredAuto}

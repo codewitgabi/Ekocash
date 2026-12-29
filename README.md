@@ -2,7 +2,7 @@
 
 **The web storefront and staff console for buying Game Naira, delivered automatically to a player's in-game username.**
 
-Customers choose a package, pay with card or bank transfer through Flutterwave, and receive their Game Naira in a couple of minutes, at any hour. The delivery system on the backend sends every paid order itself. Staff watch it, pause it when needed, and decide on the rare sends that fail or that the game doesn't confirm.
+Customers in Nigeria and Ghana choose a package, pay in naira or Ghana cedis through Flutterwave (card, USSD, bank transfer or mobile money), and receive their Game Naira in a couple of minutes, at any hour. The delivery system on the backend sends every paid order itself. Staff watch it, pause it when needed, and decide on the rare sends that fail or that the game doesn't confirm.
 
 This repository is the **frontend**: a Next.js application that serves both the public shop and the staff console. The backend, which owns orders, payments, delivery, float and every business rule, is a separate service.
 
@@ -31,13 +31,13 @@ This repository is the **frontend**: a Next.js application that serves both the 
 
 | Area | What customers get |
 | --- | --- |
-| **Packages** | The active packages, priced in naira. Sold-out packages are marked as sold out. |
-| **Sign-in** | A one-time code sent by email, or Google. New customers complete a short profile. |
-| **Buying** | The in-game username entered twice to catch typos, a confirmation step, then checkout. |
-| **Checkout** | Card payment through Flutterwave, or a one-time bank account for the exact amount by transfer. |
+| **Packages** | The active packages, priced in naira, with the cedi price alongside while cedi orders are on. Sold-out packages are marked as sold out. |
+| **Sign-in** | A one-time code sent by email, or Google. New customers complete a short profile, including their country (Nigeria or Ghana). |
+| **Buying** | The in-game username entered twice to catch typos, a confirmation step where the customer picks naira or cedis (starting on their country's currency), then checkout. |
+| **Checkout** | Naira orders: card or USSD through Flutterwave, or a one-time bank account for the exact amount by transfer. Cedi orders: mobile money or card through Flutterwave. |
 | **Order status** | A live page that checks every few seconds: Created → Paid → Delivering → Delivered. If delivery can't go through, it explains why and shows the refund. |
 | **Tracking** | Orders can be found from an emailed link without signing in. |
-| **Account** | Order history, saved usernames, data export and account deletion. |
+| **Account** | Order history, saved usernames, country and phone, data export and account deletion. |
 | **Help** | How it works, FAQ, support form, and legal pages. |
 
 While delivery is paused, a banner tells customers. They can still order and pay, and orders are sent once delivery resumes, or refunded.
@@ -65,7 +65,7 @@ Staff sign in with a password plus an authenticator app (TOTP), with backup code
 | **Blocklist** | Emails, phone numbers, game usernames and IP addresses to block or watch |
 | **Audit log** | Every staff and system action. Read-only |
 | **Staff** | Invitations, roles, access, and two-step resets |
-| **Settings** | Packages, order limits, delivery behaviour, and site content |
+| **Settings** | Packages, the cedi rate, order limits for each currency, delivery behaviour, and site content |
 
 Staff get **real-time alerts** in the console (server-sent events) and, on devices they turn them on for, **Web Push notifications**, even when the console is closed. Alerts cover:
 - unconfirmed deliveries;
@@ -117,7 +117,7 @@ Staff get **real-time alerts** in the console (server-sent events) and, on devic
 | Framework | [Next.js 16](https://nextjs.org) (App Router, Cache Components, Partial Prerendering), React 19 |
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS 4, shadcn/ui on Base UI primitives |
-| Payments | Flutterwave (inline card checkout and bank transfer) |
+| Payments | Flutterwave (inline checkout for card, USSD and Ghana mobile money; bank transfer for naira) |
 | Bot protection | Cloudflare Turnstile |
 | Monitoring | Sentry (errors, traces, source maps) |
 | Notifications | Server-sent events and Web Push (service worker at `/admin/sw.js`) |
@@ -294,6 +294,14 @@ When every retry fails, the order goes on hold instead of being refunded, and ad
 ### Monitoring
 
 Errors and performance traces go to Sentry from the browser, the server and the edge runtime. Production builds upload source maps so stack traces stay readable.
+
+### Naira and cedis
+
+Every amount comes from the API in minor units of the order's own currency (kobo or pesewas), whatever the field is called, and the frontend only formats it with `formatMoney()` in `lib/money.ts`: `₦6,000`, `GH₵55.00`. Amounts in different currencies are never added together: the Overview and each reconciliation run show naira and cedi totals separately. A recorded payment carries its own currency. It differs from the order's only when Flutterwave took the wrong one, possibly one we don't sell in, such as USD. The order page then shows the payment in its own currency next to the order total.
+
+Cedi orders are on while **Settings → Limits** has a cedi rate (naira per cedi). Each package's cedi price is set by the API from that rate, and an order keeps the rate it was placed at, shown on its page in the console. Clearing the rate turns cedi orders off; a customer who was already on the confirm step is told and moved to naira. Naira and cedi orders each have their own caps and review threshold.
+
+Phone numbers can be Nigerian (`0803 123 4567`, stored as `+2348031234567`) or Ghanaian (`024 123 4567`, stored as `+233241234567`).
 
 ### Staff notifications
 

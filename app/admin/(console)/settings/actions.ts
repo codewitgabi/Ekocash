@@ -22,7 +22,8 @@ const MAX_MINOR = 100_000_000
 /** Naira per cedi the backend accepts. */
 const RATE_MIN = 1
 const RATE_MAX = 100_000
-const MAX_UNITS = 10_000_000
+/** Game Naira in one package, and the highest low-float warning; the backend's limit. */
+const MAX_UNITS = 5_000_000_000_000
 
 class Invalid extends Error {
   constructor(
@@ -273,7 +274,7 @@ export async function saveDelivery(prev: SettingsState, formData: FormData) {
         retryScheduleSeconds: retrySchedule(formData),
         autoPauseAfterFailures: whole(formData, "autoPauseAfterFailures", "auto-pause level", 100)!,
         refundAfterMinutes: between(formData, "refundAfterMinutes", "refund time", 5, 1_440),
-        lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS * 10, true),
+        lowFloatUnits: whole(formData, "lowFloatUnits", "low-float warning level", MAX_UNITS, true),
         deliveryTimeText: text(formData, "deliveryTimeText", "delivery time text", 80),
       })
     )

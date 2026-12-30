@@ -3,8 +3,8 @@
 export const FLOAT_LABEL_MAX = 40
 export const FLOAT_REF_MAX = 64
 export const FLOAT_NOTE_MAX = 300
-/** The most one top-up or count can be, to catch an extra zero. */
-export const FLOAT_UNITS_MAX = 100_000_000
+/** The most one top-up or count can be: the backend's top-up limit. */
+export const FLOAT_UNITS_MAX = 5_000_000_000_000
 export const LEDGER_PAGE_SIZE = 50
 
 export const TOPUP_SOURCES = [

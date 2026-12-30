@@ -2,13 +2,14 @@ import { cva } from "class-variance-authority"
 
 import { Badge } from "@/components/ui/badge"
 import { Price } from "@/components/order/Price"
-import { formatMoney } from "@/lib/money"
+import { ShortAmount } from "@/components/order/ShortAmount"
+import { formatMoney, formatMoneyShort } from "@/lib/money"
 import { Units } from "@/components/order/Units"
 import type { GamePackage } from "@/lib/packages"
 import { cn } from "@/lib/utils"
 
 const cardVariants = cva(
-  "group/package relative isolate flex flex-col rounded-3xl bg-muted text-foreground transition-[transform,box-shadow] duration-300",
+  "group/package @container/package relative isolate flex flex-col rounded-3xl bg-muted text-foreground transition-[transform,box-shadow] duration-300",
   {
     variants: {
       state: {
@@ -26,6 +27,10 @@ const TAG_LABEL = { popular: "Popular", "best-value": "Best value" } as const
 /**
  * Ticket-style package card. The call to action goes in `children` (a link,
  * a button, …) so each page decides what the card does.
+ *
+ * The layout follows the card's own width, not the screen's: the same card
+ * sits in one to four columns. Below 17rem the price takes its own row and
+ * the action spans the card, so a long price never squeezes against it.
  */
 export function PackageCard({ pkg, children, className }: { pkg: GamePackage; children?: React.ReactNode; className?: string }) {
   const state = !pkg.available ? "soldOut" : pkg.tag === "popular" ? "popular" : "default"
@@ -39,18 +44,20 @@ export function PackageCard({ pkg, children, className }: { pkg: GamePackage; ch
       </div>
 
       <div className="px-6 pt-5 pb-6">
-        <Units value={pkg.units} className="block text-4xl leading-none tracking-tight sm:text-5xl" />
+        <Units value={pkg.units} short className="block text-4xl leading-none tracking-tight @[17rem]/package:text-5xl" />
         <span className="mt-2 block text-sm text-muted-foreground">Game Naira</span>
       </div>
 
       <TicketPerforation />
 
-      <div className="flex min-h-20 items-center justify-between gap-3 px-6 pt-4 pb-6">
-        <div>
+      <div className="mt-auto flex min-h-20 flex-col items-stretch gap-3 px-6 pt-4 pb-6 @[17rem]/package:flex-row @[17rem]/package:items-center @[17rem]/package:justify-between">
+        <div className="min-w-0">
           <span className="block text-xs text-muted-foreground">You pay</span>
-          <Price amount={pkg.priceKobo} currency="NGN" className="text-xl" />
+          <Price amount={pkg.priceKobo} currency="NGN" short className="block text-xl whitespace-nowrap" />
           {pkg.pricePesewas !== null && (
-            <span className="block text-sm text-muted-foreground">or {formatMoney(pkg.pricePesewas, "GHS")}</span>
+            <span className="block text-sm whitespace-nowrap text-muted-foreground">
+              or <ShortAmount short={formatMoneyShort(pkg.pricePesewas, "GHS")} full={formatMoney(pkg.pricePesewas, "GHS")} />
+            </span>
           )}
         </div>
         {pkg.available ? children : <span className="text-sm font-medium text-muted-foreground">Back soon</span>}

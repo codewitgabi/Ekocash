@@ -20,7 +20,7 @@ export function BuyAgain({ pkg, country }: { pkg: GamePackage; country: Country 
           Buy again · {pkg.name} package
         </h2>
         <p className="mt-1 text-xl">
-          <Units value={pkg.units} /> Game Naira for <Price {...price} />
+          <Units value={pkg.units} short /> Game Naira for <Price {...price} short />
         </p>
       </div>
       <Link href={`/buy/${pkg.id}`} className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8")}>

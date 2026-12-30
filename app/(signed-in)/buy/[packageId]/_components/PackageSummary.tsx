@@ -12,10 +12,10 @@ export function PackageSummary({ pkg, country }: { pkg: GamePackage; country: Co
       <div>
         <p className="text-sm text-muted-foreground">{pkg.name} package</p>
         <p className="mt-1 text-2xl">
-          <Units value={pkg.units} /> <span className="text-base text-muted-foreground">Game Naira</span>
+          <Units value={pkg.units} short /> <span className="text-base text-muted-foreground">Game Naira</span>
         </p>
         <p className="mt-1 text-sm">
-          for <Price {...priceFor(pkg, country)} />
+          for <Price {...priceFor(pkg, country)} short />
         </p>
       </div>
       <Link href="/packages" className="inline-flex h-11 shrink-0 items-center text-sm text-link underline underline-offset-4">

@@ -81,3 +81,20 @@ export function formatRate(rate: string): string {
   const value = Number(rate)
   return Number.isFinite(value) ? `₦${rateDigits.format(value)}` : `₦${rate}`
 }
+
+/** From a billion up, shop pages shorten amounts: 1B, 5B, 100B, 1T. */
+const SHORT_FROM = 1_000_000_000
+const short = new Intl.NumberFormat("en-NG", { notation: "compact", maximumFractionDigits: 2 })
+const SYMBOLS: Partial<Record<string, string>> = { NGN: "₦", GHS: "GH₵" }
+
+/** 5_000_000_000 → "5B", 1_250_000_000_000 → "1.25T"; below a billion, the full number. */
+export function formatUnitsShort(value: number): string {
+  return value >= SHORT_FROM ? short.format(value) : formatUnits(value)
+}
+
+/** formatMoney, shortened from a billion naira or cedis: "₦1.5B", "GH₵13.64B". */
+export function formatMoneyShort(minor: number, currency: string): string {
+  const major = minor / 100
+  const symbol = SYMBOLS[currency]
+  return symbol && major >= SHORT_FROM ? `${symbol}${short.format(major)}` : formatMoney(minor, currency)
+}

@@ -5,10 +5,11 @@ import Link from "next/link"
 import { ArrowDownIcon } from "lucide-react"
 
 import { Price } from "@/components/order/Price"
+import { ShortAmount } from "@/components/order/ShortAmount"
 import { Units } from "@/components/order/Units"
 import { buttonVariants } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { formatMoney } from "@/lib/money"
+import { formatMoney, formatMoneyShort } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 export type CalculatorOption = {
@@ -50,9 +51,12 @@ export function PriceCalculatorBox({ options, defaultId }: { options: Calculator
       <div aria-live="polite" className="mt-6 flex flex-col gap-1">
         <div className="rounded-2xl bg-muted px-5 py-4">
           <span className="text-sm text-muted-foreground">You pay</span>
-          <Price amount={selected.priceKobo} currency="NGN" className="block text-3xl sm:text-4xl" />
+          <Price amount={selected.priceKobo} currency="NGN" short className="block text-3xl sm:text-4xl" />
           {selected.pricePesewas !== null && (
-            <span className="text-sm text-muted-foreground">or {formatMoney(selected.pricePesewas, "GHS")} in cedis</span>
+            <span className="text-sm text-muted-foreground">
+              or <ShortAmount short={formatMoneyShort(selected.pricePesewas, "GHS")} full={formatMoney(selected.pricePesewas, "GHS")} /> in
+              cedis
+            </span>
           )}
         </div>
         <span aria-hidden="true" className="mx-auto -my-3 flex size-8 items-center justify-center rounded-full border bg-card">
@@ -61,7 +65,7 @@ export function PriceCalculatorBox({ options, defaultId }: { options: Calculator
         <div className="rounded-2xl bg-muted px-5 py-4">
           <span className="text-sm text-muted-foreground">You get</span>
           <span className="block text-3xl sm:text-4xl">
-            <Units value={selected.units} /> <span className="text-xl font-normal text-muted-foreground">Game Naira</span>
+            <Units value={selected.units} short /> <span className="text-xl font-normal text-muted-foreground">Game Naira</span>
           </span>
         </div>
       </div>

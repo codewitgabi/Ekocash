@@ -1276,7 +1276,10 @@ async function route(req, res, url) {
         if (!name) fields.name = "required"
         else if (name.length > 30) fields.name = "too_long"
       }
-      if ((!partial || input.units !== undefined) && !(Number.isInteger(input.units) && input.units >= 1 && input.units <= 5_000_000_000_000))
+      if (
+        (!partial || input.units !== undefined) &&
+        !(Number.isInteger(input.units) && input.units >= 1 && input.units <= 5_000_000_000_000)
+      )
         fields.units = input.units == null ? "required" : "out_of_range"
       if (
         (!partial || input.priceKobo !== undefined) &&
